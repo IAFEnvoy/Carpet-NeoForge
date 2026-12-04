@@ -11,18 +11,18 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(Gui.class)
-public abstract class Gui_tablistMixin
-{
+public abstract class Gui_tablistMixin {
     @Shadow
     @Final
     private Minecraft minecraft;
 
-    @Shadow @Final private PlayerTabOverlay tabList;
+    @Shadow
+    @Final
+    private PlayerTabOverlay tabList;
 
     @Redirect(method = "extractTabList", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;isLocalServer()Z"))
-    private boolean onDraw(Minecraft minecraftClient)
-    {
-        return this.minecraft.isLocalServer() && !((PlayerListHudInterface) tabList).hasFooterOrHeader();
+    private boolean onDraw(Minecraft minecraftClient) {
+        return this.minecraft.isLocalServer() && !((PlayerListHudInterface) this.tabList).hasFooterOrHeader();
     }
 
 }

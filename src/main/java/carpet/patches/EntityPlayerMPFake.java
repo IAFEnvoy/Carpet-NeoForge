@@ -1,6 +1,8 @@
 package carpet.patches;
 
 import carpet.CarpetSettings;
+import carpet.fakes.ServerPlayerInterface;
+import carpet.utils.Messenger;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
@@ -37,8 +39,6 @@ import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
-import carpet.fakes.ServerPlayerInterface;
-import carpet.utils.Messenger;
 
 import java.util.HashSet;
 import java.util.Optional;
@@ -47,31 +47,30 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 @SuppressWarnings("EntityConstructor")
-public class EntityPlayerMPFake extends ServerPlayer
-{
+public class EntityPlayerMPFake extends ServerPlayer {
     private static final Set<String> spawning = new HashSet<>();
 
-    public Runnable fixStartingPosition = () -> {};
+    public Runnable fixStartingPosition = () -> {
+    };
     public boolean isAShadow;
 
     // Returns true if it was successful, false if couldn't spawn due to the player not existing in Mojang servers
-    public static boolean createFake(String username, MinecraftServer server, Vec3 pos, double yaw, double pitch, ResourceKey<Level> dimensionId, GameType gamemode, boolean flying)
-    {
+    public static boolean createFake(String username, MinecraftServer server, Vec3 pos, double yaw, double pitch, ResourceKey<Level> dimensionId, GameType gamemode, boolean flying) {
         //prolly half of that crap is not necessary, but it works
         ServerLevel worldIn = server.getLevel(dimensionId);
         server.services().nameToIdCache().resolveOfflineUsers(false);
         GameProfile gameprofile;
 
-            UUID uuid = OldUsersConverter.convertMobOwnerIfNecessary(server, username);
-            //NameAndId res = server.services().nameToIdCache().get(username).orElseThrow(); //findByName  .orElse(null)
-            if (uuid == null && CarpetSettings.allowSpawningOfflinePlayers) {
-                server.services().nameToIdCache().resolveOfflineUsers(server.isDedicatedServer() && server.usesAuthentication());
-                uuid = UUIDUtil.createOfflinePlayerUUID(username);
-            }
-            if (uuid == null) {
-                return false; // no uuid, no player
-            }
-            gameprofile = new GameProfile(uuid, username);
+        UUID uuid = OldUsersConverter.convertMobOwnerIfNecessary(server, username);
+        //NameAndId res = server.services().nameToIdCache().get(username).orElseThrow(); //findByName  .orElse(null)
+        if (uuid == null && CarpetSettings.allowSpawningOfflinePlayers) {
+            server.services().nameToIdCache().resolveOfflineUsers(server.isDedicatedServer() && server.usesAuthentication());
+            uuid = UUIDUtil.createOfflinePlayerUUID(username);
+        }
+        if (uuid == null) {
+            return false; // no uuid, no player
+        }
+        gameprofile = new GameProfile(uuid, username);
 
 
         //GameProfile finalGP = gameprofile;
@@ -85,16 +84,14 @@ public class EntityPlayerMPFake extends ServerPlayer
         fetchGameProfile(server, gameprofile.id()).whenCompleteAsync((p, t) -> {
             // Always remove the name, even if exception occurs
             spawning.remove(name);
-            if (t != null)
-            {
+            if (t != null) {
                 return;
             }
 
             GameProfile current;
             if (p.name().isEmpty()) {
                 current = gameprofile;
-            }
-            else {
+            } else {
                 current = p;
             }
 
@@ -122,12 +119,10 @@ public class EntityPlayerMPFake extends ServerPlayer
         return resolvableProfile.resolveProfile(server.services().profileResolver());
     }
 
-    private static void loadPlayerData(EntityPlayerMPFake player)
-    {
-        try (ProblemReporter.ScopedCollector scopedCollector = new ProblemReporter.ScopedCollector(player.problemPath(), CarpetSettings.LOG))
-        {
+    private static void loadPlayerData(EntityPlayerMPFake player) {
+        try (ProblemReporter.ScopedCollector scopedCollector = new ProblemReporter.ScopedCollector(player.problemPath(), CarpetSettings.LOG)) {
             Optional<ValueInput> optional = player.level().getServer().getPlayerList().loadPlayerData(player.nameAndId()).map((compoundTag) -> TagValueInput.create(scopedCollector, player.registryAccess(), compoundTag));
-            optional.ifPresent( valueInput -> {
+            optional.ifPresent(valueInput -> {
                 player.load(valueInput);
                 player.loadAndSpawnEnderPearls(valueInput);
                 player.loadAndSpawnParentVehicle(valueInput);
@@ -135,8 +130,7 @@ public class EntityPlayerMPFake extends ServerPlayer
         }
     }
 
-    public static EntityPlayerMPFake createShadow(MinecraftServer server, ServerPlayer player)
-    {
+    public static EntityPlayerMPFake createShadow(MinecraftServer server, ServerPlayer player) {
         player.connection.disconnect(Component.translatable("multiplayer.disconnect.duplicate_login"));
         ServerLevel worldIn = player.level();//.getWorld(player.dimension);
         GameProfile gameprofile = player.getGameProfile();
@@ -161,37 +155,31 @@ public class EntityPlayerMPFake extends ServerPlayer
         return playerShadow;
     }
 
-    public static EntityPlayerMPFake respawnFake(MinecraftServer server, ServerLevel level, GameProfile profile, ClientInformation cli)
-    {
+    public static EntityPlayerMPFake respawnFake(MinecraftServer server, ServerLevel level, GameProfile profile, ClientInformation cli) {
         return new EntityPlayerMPFake(server, level, profile, cli, false);
     }
 
-    public static boolean isSpawningPlayer(String username)
-    {
+    public static boolean isSpawningPlayer(String username) {
         return spawning.contains(username);
     }
 
-    private EntityPlayerMPFake(MinecraftServer server, ServerLevel worldIn, GameProfile profile, ClientInformation cli, boolean shadow)
-    {
+    private EntityPlayerMPFake(MinecraftServer server, ServerLevel worldIn, GameProfile profile, ClientInformation cli, boolean shadow) {
         super(server, worldIn, profile, cli);
         this.isAShadow = shadow;
     }
 
     @Override
-    public void onEquipItem(final EquipmentSlot slot, final ItemStack previous, final ItemStack stack)
-    {
-        if (!isUsingItem()) super.onEquipItem(slot, previous, stack);
+    public void onEquipItem(final EquipmentSlot slot, final ItemStack previous, final ItemStack stack) {
+        if (!this.isUsingItem()) super.onEquipItem(slot, previous, stack);
     }
 
     @Override
-    public void kill(ServerLevel level)
-    {
-        kill(Messenger.s("Killed"));
+    public void kill(ServerLevel level) {
+        this.kill(Messenger.s("Killed"));
     }
 
-    public void kill(Component reason)
-    {
-        shakeOff();
+    public void kill(Component reason) {
+        this.shakeOff();
 
         if (reason.getContents() instanceof TranslatableContents text && text.getKey().equals("multiplayer.disconnect.duplicate_login")) {
             this.connection.onDisconnect(new DisconnectionDetails(reason));
@@ -203,20 +191,15 @@ public class EntityPlayerMPFake extends ServerPlayer
     }
 
     @Override
-    public void tick()
-    {
-        if (this.level().getServer().getTickCount() % 10 == 0)
-        {
+    public void tick() {
+        if (this.level().getServer().getTickCount() % 10 == 0) {
             this.connection.resetPosition();
             this.level().getChunkSource().move(this);
         }
-        try
-        {
+        try {
             super.tick();
             this.doTick();
-        }
-        catch (NullPointerException ignored)
-        {
+        } catch (NullPointerException ignored) {
             // happens with that paper port thingy - not sure what that would fix, but hey
             // the game not gonna crash violently.
         }
@@ -237,28 +220,24 @@ public class EntityPlayerMPFake extends ServerPlayer
         }
     }
 
-    private void shakeOff()
-    {
-        if (getVehicle() instanceof Player) stopRiding();
-        for (Entity passenger : getIndirectPassengers())
-        {
+    private void shakeOff() {
+        if (this.getVehicle() instanceof Player) this.stopRiding();
+        for (Entity passenger : this.getIndirectPassengers()) {
             if (passenger instanceof Player) passenger.stopRiding();
         }
     }
 
     @Override
-    public void die(DamageSource cause)
-    {
-        shakeOff();
+    public void die(DamageSource cause) {
+        this.shakeOff();
         super.die(cause);
-        setHealth(20);
+        this.setHealth(20);
         this.foodData = new FoodData();
-        kill(this.getCombatTracker().getDeathMessage());
+        this.kill(this.getCombatTracker().getDeathMessage());
     }
 
     @Override
-    public String getIpAddress()
-    {
+    public String getIpAddress() {
         return "127.0.0.1";
     }
 
@@ -269,23 +248,22 @@ public class EntityPlayerMPFake extends ServerPlayer
 
     @Override
     protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {
-        doCheckFallDamage(0.0, y, 0.0, onGround);
+        this.doCheckFallDamage(0.0, y, 0.0, onGround);
     }
 
     @Override
-    public ServerPlayer teleport(TeleportTransition serverLevel)
-    {
+    public ServerPlayer teleport(TeleportTransition serverLevel) {
         super.teleport(serverLevel);
-        if (wonGame) {
+        if (this.wonGame) {
             ServerboundClientCommandPacket p = new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN);
-            connection.handleClientCommand(p);
+            this.connection.handleClientCommand(p);
         }
 
         // If above branch was taken, *this* has been removed and replaced, the new instance has been set
         // on 'our' connection (which is now theirs, but we still have a ref).
-        if (connection.player.isChangingDimension()) {
-            connection.player.hasChangedDimension();
+        if (this.connection.player.isChangingDimension()) {
+            this.connection.player.hasChangedDimension();
         }
-        return connection.player;
+        return this.connection.player;
     }
 }

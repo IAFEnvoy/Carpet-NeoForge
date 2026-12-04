@@ -4,7 +4,6 @@ import carpet.fakes.EntityInterface;
 import carpet.fakes.ServerPlayerInterface;
 import carpet.script.EntityEventsGroup;
 import com.mojang.authlib.GameProfile;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,14 +24,10 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import static carpet.script.CarpetEventServer.Event.PLAYER_CHANGES_DIMENSION;
-import static carpet.script.CarpetEventServer.Event.PLAYER_DIES;
-import static carpet.script.CarpetEventServer.Event.PLAYER_FINISHED_USING_ITEM;
-import static carpet.script.CarpetEventServer.Event.STATISTICS;
+import static carpet.script.CarpetEventServer.Event.*;
 
 @Mixin(ServerPlayer.class)
-public abstract class ServerPlayer_scarpetEventMixin extends Player implements ServerPlayerInterface
-{
+public abstract class ServerPlayer_scarpetEventMixin extends Player implements ServerPlayerInterface {
     // to denote if the player reference is valid
 
     @Unique
@@ -44,42 +39,36 @@ public abstract class ServerPlayer_scarpetEventMixin extends Player implements S
 
     //@Shadow protected abstract void completeUsingItem();
 
-    @Shadow public boolean wonGame;
+    @Shadow
+    public boolean wonGame;
 
     @Redirect(method = "completeUsingItem", at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/world/entity/player/Player;completeUsingItem()V"
     ))
-    private void finishedUsingItem(Player playerEntity)
-    {
-        if (PLAYER_FINISHED_USING_ITEM.isNeeded())
-        {
-            InteractionHand hand = getUsedItemHand();
-            if(!PLAYER_FINISHED_USING_ITEM.onItemAction((ServerPlayer) (Object)this, hand, getUseItem())) {
+    private void finishedUsingItem(Player playerEntity) {
+        if (PLAYER_FINISHED_USING_ITEM.isNeeded()) {
+            InteractionHand hand = this.getUsedItemHand();
+            if (!PLAYER_FINISHED_USING_ITEM.onItemAction((ServerPlayer) (Object) this, hand, this.getUseItem())) {
                 // do vanilla
                 super.completeUsingItem();
             }
-        }
-        else
-        {
+        } else {
             // do vanilla
             super.completeUsingItem();
         }
     }
 
     @Inject(method = "awardStat", at = @At("HEAD"))
-    private void grabStat(Stat<?> stat, int amount, CallbackInfo ci)
-    {
-        STATISTICS.onPlayerStatistic((ServerPlayer) (Object)this, stat, amount);
+    private void grabStat(Stat<?> stat, int amount, CallbackInfo ci) {
+        STATISTICS.onPlayerStatistic((ServerPlayer) (Object) this, stat, amount);
     }
 
     @Inject(method = "die", at = @At("HEAD"))
-    private void onDeathEvent(DamageSource source, CallbackInfo ci)
-    {
-        ((EntityInterface)this).getEventContainer().onEvent(EntityEventsGroup.Event.ON_DEATH, source.getMsgId());
-        if (PLAYER_DIES.isNeeded())
-        {
-            PLAYER_DIES.onPlayerEvent((ServerPlayer) (Object)this);
+    private void onDeathEvent(DamageSource source, CallbackInfo ci) {
+        ((EntityInterface) this).getEventContainer().onEvent(EntityEventsGroup.Event.ON_DEATH, source.getMsgId());
+        if (PLAYER_DIES.isNeeded()) {
+            PLAYER_DIES.onPlayerEvent((ServerPlayer) (Object) this);
         }
     }
 
@@ -87,38 +76,32 @@ public abstract class ServerPlayer_scarpetEventMixin extends Player implements S
     private ResourceKey<Level> previousDimension;
 
     @Inject(method = "teleport", at = @At("HEAD"))
-    private void logPreviousCoordinates(TeleportTransition serverWorld, CallbackInfoReturnable<Entity> cir)
-    {
-        previousLocation = position();
-        previousDimension = level().dimension();  //dimension type
+    private void logPreviousCoordinates(TeleportTransition serverWorld, CallbackInfoReturnable<Entity> cir) {
+        this.previousLocation = this.position();
+        this.previousDimension = this.level().dimension();  //dimension type
     }
 
     @Inject(method = "teleport", at = @At("RETURN"))
-    private void atChangeDimension(TeleportTransition destinationP, CallbackInfoReturnable<Entity> cir)
-    {
-        if (PLAYER_CHANGES_DIMENSION.isNeeded())
-        {
-            ServerPlayer player = (ServerPlayer) (Object)this;
+    private void atChangeDimension(TeleportTransition destinationP, CallbackInfoReturnable<Entity> cir) {
+        if (PLAYER_CHANGES_DIMENSION.isNeeded()) {
+            ServerPlayer player = (ServerPlayer) (Object) this;
             TeleportTransition destinationTransition = destinationP;
             ServerLevel destination = destinationTransition.newLevel();
             Vec3 to = null;
-            if (!wonGame || previousDimension != Level.END || destination.dimension() != Level.OVERWORLD)
-            {
-                to = position();
+            if (!this.wonGame || this.previousDimension != Level.END || destination.dimension() != Level.OVERWORLD) {
+                to = this.position();
             }
-            PLAYER_CHANGES_DIMENSION.onDimensionChange(player, previousLocation, to, previousDimension, destination.dimension());
+            PLAYER_CHANGES_DIMENSION.onDimensionChange(player, this.previousLocation, to, this.previousDimension, destination.dimension());
         }
-    };
-
-    @Override
-    public void invalidateEntityObjectReference()
-    {
-        isInvalidReference = true;
     }
 
     @Override
-    public boolean isInvalidEntityObject()
-    {
-        return isInvalidReference;
+    public void invalidateEntityObjectReference() {
+        this.isInvalidReference = true;
+    }
+
+    @Override
+    public boolean isInvalidEntityObject() {
+        return this.isInvalidReference;
     }
 }

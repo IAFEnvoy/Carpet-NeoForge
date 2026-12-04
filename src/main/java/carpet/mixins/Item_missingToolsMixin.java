@@ -15,12 +15,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Item.class)
-public class Item_missingToolsMixin
-{
+public class Item_missingToolsMixin {
     @Inject(method = "getDestroySpeed", at = @At("HEAD"), cancellable = true)
     public void getDestroySpeed(ItemStack itemStack, BlockState blockState, CallbackInfoReturnable<Float> cir) {
-        if (CarpetSettings.missingTools && blockState.getSoundType() == SoundType.GLASS && itemStack.is(ItemTags.PICKAXES))
-        {
+        if (CarpetSettings.missingTools && blockState.getSoundType() == SoundType.GLASS && itemStack.is(ItemTags.PICKAXES)) {
             Tool tool = itemStack.get(DataComponents.TOOL);
             if (tool != null) {
                 cir.setReturnValue(tool.getMiningSpeed(Blocks.STONE.defaultBlockState()));

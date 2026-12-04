@@ -13,8 +13,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 @Mixin(StructureBlockEntity.class)
-public abstract class StructureBlockEntity_limitsMixin
-{
+public abstract class StructureBlockEntity_limitsMixin {
     @ModifyConstant(
             method = "loadAdditional",
             constant = @Constant(intValue = StructureBlockEntity.MAX_SIZE_PER_AXIS)

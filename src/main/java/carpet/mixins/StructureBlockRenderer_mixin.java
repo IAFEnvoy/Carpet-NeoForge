@@ -11,11 +11,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(BlockEntityWithBoundingBoxRenderer.class)
-public abstract class StructureBlockRenderer_mixin implements BlockEntityRenderer<StructureBlockEntity, BlockEntityWithBoundingBoxRenderState>
-{
+public abstract class StructureBlockRenderer_mixin implements BlockEntityRenderer<StructureBlockEntity, BlockEntityWithBoundingBoxRenderState> {
     @Inject(method = "getViewDistance", at = @At("HEAD"), cancellable = true)
-    void newLimit(CallbackInfoReturnable<Integer> cir)
-    {
+    void newLimit(CallbackInfoReturnable<Integer> cir) {
         if (CarpetSettings.structureBlockOutlineDistance != 96)
             cir.setReturnValue(CarpetSettings.structureBlockOutlineDistance);
     }

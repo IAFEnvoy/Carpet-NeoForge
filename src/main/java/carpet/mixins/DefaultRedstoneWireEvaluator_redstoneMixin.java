@@ -8,13 +8,12 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(DefaultRedstoneWireEvaluator.class)
-public abstract class DefaultRedstoneWireEvaluator_redstoneMixin implements DefaultRedstoneWireEvaluatorInferface
-{
-    @Shadow protected abstract int calculateTargetStrength(final Level level, final BlockPos blockPos);
+public abstract class DefaultRedstoneWireEvaluator_redstoneMixin implements DefaultRedstoneWireEvaluatorInferface {
+    @Shadow
+    protected abstract int calculateTargetStrength(final Level level, final BlockPos blockPos);
 
     @Override
-    public int calculateTargetStrengthCM(final Level level, final BlockPos pos)
-    {
-        return calculateTargetStrength(level, pos);
+    public int calculateTargetStrengthCM(final Level level, final BlockPos pos) {
+        return this.calculateTargetStrength(level, pos);
     }
 }

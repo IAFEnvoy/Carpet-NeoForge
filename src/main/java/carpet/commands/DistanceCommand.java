@@ -12,16 +12,14 @@ import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
-public class DistanceCommand
-{
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext commandBuildContext)
-    {
+public class DistanceCommand {
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext commandBuildContext) {
         LiteralArgumentBuilder<CommandSourceStack> command = literal("distance").
                 requires((player) -> CommandHelper.canUseCommand(player, CarpetSettings.commandDistance)).
                 then(literal("from").
-                        executes( (c) -> DistanceCalculator.setStart(c.getSource(), c.getSource().getPosition())).
+                        executes((c) -> DistanceCalculator.setStart(c.getSource(), c.getSource().getPosition())).
                         then(argument("from", Vec3Argument.vec3()).
-                                executes( (c) -> DistanceCalculator.setStart(
+                                executes((c) -> DistanceCalculator.setStart(
                                         c.getSource(),
                                         Vec3Argument.getVec3(c, "from"))).
                                 then(literal("to").
@@ -30,15 +28,15 @@ public class DistanceCommand
                                                 Vec3Argument.getVec3(c, "from"),
                                                 c.getSource().getPosition())).
                                         then(argument("to", Vec3Argument.vec3()).
-                                                executes( (c) -> DistanceCalculator.distance(
+                                                executes((c) -> DistanceCalculator.distance(
                                                         c.getSource(),
                                                         Vec3Argument.getVec3(c, "from"),
                                                         Vec3Argument.getVec3(c, "to")
                                                 )))))).
                 then(literal("to").
-                        executes( (c) -> DistanceCalculator.setEnd(c.getSource(), c.getSource().getPosition()) ).
+                        executes((c) -> DistanceCalculator.setEnd(c.getSource(), c.getSource().getPosition())).
                         then(argument("to", Vec3Argument.vec3()).
-                                executes( (c) -> DistanceCalculator.setEnd(c.getSource(), Vec3Argument.getVec3(c, "to")))));
+                                executes((c) -> DistanceCalculator.setEnd(c.getSource(), Vec3Argument.getVec3(c, "to")))));
         dispatcher.register(command);
     }
 }

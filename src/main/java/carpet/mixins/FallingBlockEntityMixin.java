@@ -13,30 +13,30 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(FallingBlockEntity.class)
-public abstract class FallingBlockEntityMixin extends Entity
-{
+public abstract class FallingBlockEntityMixin extends Entity {
     private TrajectoryLogHelper logHelper;
-    public FallingBlockEntityMixin(EntityType<?> entityType_1, Level world_1) { super(entityType_1, world_1); }
+
+    public FallingBlockEntityMixin(EntityType<?> entityType_1, Level world_1) {
+        super(entityType_1, world_1);
+    }
 
     @Inject(method = "<init>(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V", at = @At("RETURN"))
-    private void addLogger(EntityType<? extends Projectile> entityType_1, Level world_1, CallbackInfo ci)
-    {
+    private void addLogger(EntityType<? extends Projectile> entityType_1, Level world_1, CallbackInfo ci) {
         if (LoggerRegistry.__fallingBlocks && !world_1.isClientSide())
-            logHelper = new TrajectoryLogHelper("fallingBlocks");
+            this.logHelper = new TrajectoryLogHelper("fallingBlocks");
     }
 
     @Inject(method = "tick", at = @At("HEAD"))
-    private void tickCheck(CallbackInfo ci)
-    {
-        if (LoggerRegistry.__fallingBlocks && logHelper != null)
-            logHelper.onTick(getX(), getY(), getZ(), getDeltaMovement());
+    private void tickCheck(CallbackInfo ci) {
+        if (LoggerRegistry.__fallingBlocks && this.logHelper != null)
+            this.logHelper.onTick(this.getX(), this.getY(), this.getZ(), this.getDeltaMovement());
     }
 
     @Override
     public void remove(Entity.RemovalReason arg) // reason
     {
         super.remove(arg);
-        if (LoggerRegistry.__fallingBlocks && logHelper != null)
-            logHelper.onFinish();
+        if (LoggerRegistry.__fallingBlocks && this.logHelper != null)
+            this.logHelper.onFinish();
     }
 }

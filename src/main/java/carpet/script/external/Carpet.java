@@ -9,10 +9,7 @@ import carpet.fakes.MinecraftServerInterface;
 import carpet.logging.HUDController;
 import carpet.network.ServerNetworkHandler;
 import carpet.patches.EntityPlayerMPFake;
-import carpet.script.CarpetEventServer;
-import carpet.script.CarpetExpression;
-import carpet.script.CarpetScriptHost;
-import carpet.script.CarpetScriptServer;
+import carpet.script.*;
 import carpet.script.Module;
 import carpet.script.exception.InternalExpressionException;
 import carpet.script.exception.LoadException;
@@ -21,95 +18,76 @@ import carpet.script.value.StringValue;
 import carpet.utils.CarpetProfiler;
 import carpet.utils.Messenger;
 import carpet.utils.ModVersionPredicate;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforgespi.language.IModInfo;
 import org.apache.maven.artifact.versioning.ArtifactVersion;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
-
 import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
 import java.nio.file.FileVisitOption;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Stream;
 
-public class Carpet
-{
-    public static Map<String, Component> getScarpetHeaders()
-    {
+public class Carpet {
+    public static Map<String, Component> getScarpetHeaders() {
         return HUDController.scarpet_headers;
     }
 
-    public static Map<String, Component> getScarpetFooters()
-    {
+    public static Map<String, Component> getScarpetFooters() {
         return HUDController.scarpet_footers;
     }
 
-    public static void updateScarpetHUDs(MinecraftServer server, List<ServerPlayer> players)
-    {
+    public static void updateScarpetHUDs(MinecraftServer server, List<ServerPlayer> players) {
         HUDController.update_hud(server, players);
     }
 
-    public static Component Messenger_compose(Object... messages)
-    {
+    public static Component Messenger_compose(Object... messages) {
         return Messenger.c(messages);
     }
 
-    public static void Messenger_message(CommandSourceStack source, Object... messages)
-    {
+    public static void Messenger_message(CommandSourceStack source, Object... messages) {
         Messenger.m(source, messages);
     }
 
-    public static ThreadLocal<Boolean> getImpendingFillSkipUpdates()
-    {
+    public static ThreadLocal<Boolean> getImpendingFillSkipUpdates() {
         return CarpetSettings.impendingFillSkipUpdates;
     }
 
-    public static Runnable startProfilerSection(String name)
-    {
+    public static Runnable startProfilerSection(String name) {
         CarpetProfiler.ProfilerToken token = CarpetProfiler.start_section(null, name, CarpetProfiler.TYPE.GENERAL);
         return () -> CarpetProfiler.end_current_section(token);
     }
 
     // not needed in vanilla
-    public static void MinecraftServer_addScriptServer(MinecraftServer server, CarpetScriptServer scriptServer)
-    {
+    public static void MinecraftServer_addScriptServer(MinecraftServer server, CarpetScriptServer scriptServer) {
         ((MinecraftServerInterface) server).addScriptServer(scriptServer);
     }
 
-    public static boolean isValidCarpetPlayer(ServerPlayer player)
-    {
+    public static boolean isValidCarpetPlayer(ServerPlayer player) {
         return ServerNetworkHandler.isValidCarpetPlayer(player);
     }
 
-    public static String getPlayerStatus(ServerPlayer player)
-    {
+    public static String getPlayerStatus(ServerPlayer player) {
         return ServerNetworkHandler.getPlayerStatus(player);
     }
 
-    public static MapValue getAllCarpetRules()
-    {
+    public static MapValue getAllCarpetRules() {
         Collection<CarpetRule<?>> rules = CarpetServer.settingsManager.getCarpetRules();
         MapValue carpetRules = new MapValue(Collections.emptyList());
         rules.forEach(rule -> carpetRules.put(new StringValue(rule.name()), new StringValue(RuleHelper.toRuleString(rule.value()))));
         CarpetServer.extensions.forEach(e -> {
             SettingsManager manager = e.extensionSettingsManager();
-            if (manager == null)
-            {
+            if (manager == null) {
                 return;
             }
             manager.getCarpetRules().forEach(rule -> carpetRules.put(new StringValue(manager.identifier() + ":" + rule.name()), new StringValue(RuleHelper.toRuleString(rule.value()))));
@@ -117,54 +95,43 @@ public class Carpet
         return carpetRules;
     }
 
-    public static String getCarpetVersion()
-    {
+    public static String getCarpetVersion() {
         return CarpetSettings.carpetVersion;
     }
 
     @Nullable
-    public static String isModdedPlayer(Player p)
-    {
-        if (p instanceof final EntityPlayerMPFake fake)
-        {
+    public static String isModdedPlayer(Player p) {
+        if (p instanceof final EntityPlayerMPFake fake) {
             return fake.isAShadow ? "shadow" : "fake";
         }
         return null;
     }
 
-    public static void handleExtensionsAPI(CarpetExpression expression)
-    {
+    public static void handleExtensionsAPI(CarpetExpression expression) {
         CarpetServer.extensions.forEach(e -> e.scarpetApi(expression));
     }
 
-    public static boolean getFillUpdates()
-    {
+    public static boolean getFillUpdates() {
         return CarpetSettings.fillUpdates;
     }
 
-    public static boolean isDebugEnabled()
-    {
+    public static boolean isDebugEnabled() {
         return CarpetSettings.superSecretSetting;
     }
 
     @Nullable
-    public static Module fetchGlobalModule(String name, boolean allowLibraries) throws IOException
-    {
-        if (FMLEnvironment.getDist() == Dist.CLIENT)
-        {
+    public static Module fetchGlobalModule(String name, boolean allowLibraries) throws IOException {
+        if (FMLEnvironment.getDist() == Dist.CLIENT) {
             Path globalFolder = FMLPaths.CONFIGDIR.get().resolve("carpet/scripts");
-            if (!Files.exists(globalFolder))
-            {
+            if (!Files.exists(globalFolder)) {
                 Files.createDirectories(globalFolder);
             }
-            try (Stream<Path> folderWalker = Files.walk(globalFolder))
-            {
+            try (Stream<Path> folderWalker = Files.walk(globalFolder)) {
                 Optional<Path> scriptPath = folderWalker
                         .filter(script -> script.getFileName().toString().equalsIgnoreCase(name + ".sc") ||
                                 (allowLibraries && script.getFileName().toString().equalsIgnoreCase(name + ".scl")))
                         .findFirst();
-                if (scriptPath.isPresent())
-                {
+                if (scriptPath.isPresent()) {
                     return Module.fromPath(scriptPath.get());
                 }
             }
@@ -172,17 +139,13 @@ public class Carpet
         return null;
     }
 
-    public static void addGlobalModules(final List<String> moduleNames, boolean includeBuiltIns) throws IOException
-    {
-        if (includeBuiltIns && (FMLEnvironment.getDist() == Dist.CLIENT))
-        {
+    public static void addGlobalModules(final List<String> moduleNames, boolean includeBuiltIns) throws IOException {
+        if (includeBuiltIns && (FMLEnvironment.getDist() == Dist.CLIENT)) {
             Path globalScripts = FMLPaths.CONFIGDIR.get().resolve("carpet/scripts");
-            if (!Files.exists(globalScripts))
-            {
+            if (!Files.exists(globalScripts)) {
                 Files.createDirectories(globalScripts);
             }
-            try (Stream<Path> folderWalker = Files.walk(globalScripts, FileVisitOption.FOLLOW_LINKS))
-            {
+            try (Stream<Path> folderWalker = Files.walk(globalScripts, FileVisitOption.FOLLOW_LINKS)) {
                 folderWalker
                         .filter(f -> f.toString().endsWith(".sc"))
                         .forEach(f -> moduleNames.add(f.getFileName().toString().replaceFirst("\\.sc$", "").toLowerCase(Locale.ROOT)));
@@ -190,26 +153,20 @@ public class Carpet
         }
     }
 
-    public static void assertRequirementMet(CarpetScriptHost host, String requiredModId, String stringPredicate)
-    {
+    public static void assertRequirementMet(CarpetScriptHost host, String requiredModId, String stringPredicate) {
         ModVersionPredicate predicate;
-        try
-        {
+        try {
             predicate = ModVersionPredicate.parse(stringPredicate);
-        }
-        catch (IllegalArgumentException e)
-        {
+        } catch (IllegalArgumentException e) {
             throw new InternalExpressionException("Failed to parse version conditions for '" + requiredModId + "' in 'requires': " + e.getMessage());
         }
 
         IModInfo mod = ModList.get().getMods().stream()
                 .filter(info -> info.getModId().equals(requiredModId))
                 .findFirst().orElse(null);
-        if (mod != null)
-        {
+        if (mod != null) {
             ArtifactVersion presentVersion = mod.getVersion();
-            if (predicate.test(presentVersion))
-            {
+            if (predicate.test(presentVersion)) {
                 return;
             }
         }
@@ -218,26 +175,22 @@ public class Carpet
 
     // to be ran once during CarpetEventServer.Event static init
     public static void initCarpetEvents() {
-        CarpetEventServer.Event carpetRuleChanges = new CarpetEventServer.Event("carpet_rule_changes", 2, true)
-        {
+        CarpetEventServer.Event carpetRuleChanges = new CarpetEventServer.Event("carpet_rule_changes", 2, true) {
             @Override
-            public void handleAny(final Object... args)
-            {
+            public void handleAny(final Object... args) {
                 CarpetRule<?> rule = (CarpetRule<?>) args[0];
                 CommandSourceStack source = (CommandSourceStack) args[1];
                 String id = rule.settingsManager().identifier();
                 String namespace;
-                if (!id.equals("carpet"))
-                {
+                if (!id.equals("carpet")) {
                     namespace = id + ":";
-                } else
-                {
+                } else {
                     namespace = "";
                 }
-                handler.call(() -> Arrays.asList(
-                                new StringValue(namespace + rule.name()),
-                                new StringValue(RuleHelper.toRuleString(rule.value()))
-                        ), () -> source);
+                this.handler.call(() -> Arrays.asList(
+                        new StringValue(namespace + rule.name()),
+                        new StringValue(RuleHelper.toRuleString(rule.value()))
+                ), () -> source);
             }
         };
         SettingsManager.registerGlobalRuleObserver((source, changedRule, userInput) -> carpetRuleChanges.handleAny(changedRule, source));

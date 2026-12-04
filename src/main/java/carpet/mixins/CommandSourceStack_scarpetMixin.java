@@ -12,11 +12,21 @@ import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(CommandSourceStack.class)
 public class CommandSourceStack_scarpetMixin implements CommandSourceStackInterface {
-    @Mutable @Shadow private boolean silent;
-    @Mutable @Shadow private CommandResultCallback resultCallback;
-    @Mutable @Shadow private EntityAnchorArgument.Anchor anchor;
-    @Mutable @Shadow private CommandSigningContext signingContext;
-    @Mutable @Shadow private TaskChainer chatMessageChainer;
+    @Mutable
+    @Shadow
+    private boolean silent;
+    @Mutable
+    @Shadow
+    private CommandResultCallback resultCallback;
+    @Mutable
+    @Shadow
+    private EntityAnchorArgument.Anchor anchor;
+    @Mutable
+    @Shadow
+    private CommandSigningContext signingContext;
+    @Mutable
+    @Shadow
+    private TaskChainer chatMessageChainer;
 
     @Override
     public void setupPrivates(boolean bl, CommandResultCallback commandResultCallback, EntityAnchorArgument.Anchor anchor, CommandSigningContext commandSigningContext, TaskChainer taskChainer) {

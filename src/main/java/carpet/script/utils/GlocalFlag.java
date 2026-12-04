@@ -1,21 +1,19 @@
 package carpet.script.utils;
 
 import org.jspecify.annotations.Nullable;
+
 import java.util.function.Supplier;
 
-public class GlocalFlag extends ThreadLocal<Boolean>
-{
+public class GlocalFlag extends ThreadLocal<Boolean> {
     private final boolean initial;
 
-    public GlocalFlag(boolean initial)
-    {
+    public GlocalFlag(boolean initial) {
         this.initial = initial;
     }
 
     @Override
-    public Boolean initialValue()
-    {
-        return initial;
+    public Boolean initialValue() {
+        return this.initial;
     }
 
     /**
@@ -25,50 +23,38 @@ public class GlocalFlag extends ThreadLocal<Boolean>
      * @param <T>    - returned value of that action, whatever that might be
      * @return result of the action
      */
-    public <T> T getWhileDisabled(Supplier<T> action)
-    {
-        return whileValueReturn(!initial, action);
+    public <T> T getWhileDisabled(Supplier<T> action) {
+        return this.whileValueReturn(!this.initial, action);
     }
 
-    private <T> T whileValueReturn(boolean what, Supplier<T> action)
-    {
+    private <T> T whileValueReturn(boolean what, Supplier<T> action) {
         T result;
         boolean previous;
-        synchronized (this)
-        {
-            previous = get();
-            set(what);
+        synchronized (this) {
+            previous = this.get();
+            this.set(what);
         }
-        try
-        {
+        try {
             result = action.get();
-        }
-        finally
-        {
-            set(previous);
+        } finally {
+            this.set(previous);
         }
         return result;
     }
 
     @Nullable
-    public <T> T runIfEnabled(Supplier<T> action)
-    {
-        synchronized (this)
-        {
-            if (get() != initial)
-            {
+    public <T> T runIfEnabled(Supplier<T> action) {
+        synchronized (this) {
+            if (this.get() != this.initial) {
                 return null;
             }
-            set(!initial);
+            this.set(!this.initial);
         }
         T result;
-        try
-        {
+        try {
             result = action.get();
-        }
-        finally
-        {
-            set(initial);
+        } finally {
+            this.set(this.initial);
         }
         return result;
     }

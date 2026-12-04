@@ -9,13 +9,13 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(BlockInput.class)
-public class BlockInput_scarpetMixin implements BlockStateArgumentInterface
-{
-    @Shadow @Final private @Nullable CompoundTag tag;
+public class BlockInput_scarpetMixin implements BlockStateArgumentInterface {
+    @Shadow
+    @Final
+    private @Nullable CompoundTag tag;
 
     @Override
-    public CompoundTag getCMTag()
-    {
-        return tag;
+    public CompoundTag getCMTag() {
+        return this.tag;
     }
 }

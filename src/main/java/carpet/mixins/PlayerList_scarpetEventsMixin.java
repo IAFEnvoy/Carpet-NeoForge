@@ -20,13 +20,13 @@ import static carpet.script.CarpetEventServer.Event.PLAYER_MESSAGE;
 import static carpet.script.CarpetEventServer.Event.PLAYER_RESPAWNS;
 
 @Mixin(PlayerList.class)
-public class PlayerList_scarpetEventsMixin
-{
-    @Shadow @Final private MinecraftServer server;
+public class PlayerList_scarpetEventsMixin {
+    @Shadow
+    @Final
+    private MinecraftServer server;
 
     @Inject(method = "respawn", at = @At("HEAD"))
-    private void onResp(ServerPlayer serverPlayer, boolean olive, Entity.RemovalReason removalReason, CallbackInfoReturnable<ServerPlayer> cir)
-    {
+    private void onResp(ServerPlayer serverPlayer, boolean olive, Entity.RemovalReason removalReason, CallbackInfoReturnable<ServerPlayer> cir) {
         PLAYER_RESPAWNS.onPlayerEvent(serverPlayer);
     }
 
@@ -35,8 +35,7 @@ public class PlayerList_scarpetEventsMixin
             cancellable = true)
     private void cancellableChatMessageEvent(PlayerChatMessage message, ServerPlayer player, ChatType.Bound params, CallbackInfo ci) {
         // having this earlier breaks signatures
-        if (PLAYER_MESSAGE.isNeeded())
-        {
+        if (PLAYER_MESSAGE.isNeeded()) {
             if (PLAYER_MESSAGE.onPlayerMessage(player, message.signedContent())) ci.cancel();
         }
     }
@@ -45,14 +44,12 @@ public class PlayerList_scarpetEventsMixin
             value = "INVOKE",
             target = "Lnet/minecraft/server/level/ServerPlayer;initInventoryMenu()V"
     ))
-    private void invalidatePreviousInstance(ServerPlayer player, boolean alive, Entity.RemovalReason removalReason, CallbackInfoReturnable<ServerPlayer> cir)
-    {
-        ((ServerPlayerInterface)player).invalidateEntityObjectReference();
+    private void invalidatePreviousInstance(ServerPlayer player, boolean alive, Entity.RemovalReason removalReason, CallbackInfoReturnable<ServerPlayer> cir) {
+        ((ServerPlayerInterface) player).invalidateEntityObjectReference();
     }
 
     @Inject(method = "reloadResources", at = @At("HEAD"))
-    private void reloadCommands(CallbackInfo ci)
-    {
-        Vanilla.MinecraftServer_getScriptServer(server).reAddCommands();
+    private void reloadCommands(CallbackInfo ci) {
+        Vanilla.MinecraftServer_getScriptServer(this.server).reAddCommands();
     }
 }

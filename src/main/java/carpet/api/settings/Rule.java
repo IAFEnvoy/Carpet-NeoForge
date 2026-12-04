@@ -1,10 +1,6 @@
 package carpet.api.settings;
 
-import java.lang.annotation.Documented;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
+import java.lang.annotation.*;
 
 /**
  * Any field in this class annotated with this class is interpreted as a carpet rule.
@@ -21,11 +17,10 @@ import java.lang.annotation.Target;
 @Documented
 @Target(ElementType.FIELD)
 @Retention(RetentionPolicy.RUNTIME)
-public @interface Rule
-{
+public @interface Rule {
     /**
      * <p>An array of categories the rule is in, as {@link String strings}.</p>
-     * 
+     *
      * <p>Those must have a corresponding translation key. Categories provided in Carpet's {@link RuleCategory} already
      * have translation key.</p>
      */
@@ -43,9 +38,9 @@ public @interface Rule
      * For enums, its always strict, same for booleans - no need to set that for them.
      */
     boolean strict() default true;
-    
+
     /**
-     * If specified, the rule will automatically enable or disable 
+     * If specified, the rule will automatically enable or disable
      * a builtin Scarpet Rule App with this name.
      */
     String appSource() default "";
@@ -60,21 +55,22 @@ public @interface Rule
      * <p>A class or list of classes implementing {@link Condition} that will have their {@link Condition#shouldRegister()} method
      * executed while the rule is being parsed in {@link SettingsManager#parseSettingsClass(Class)}, that will cause the rule to be skipped
      * if it evaluates to false</p>
-     * 
+     *
      * @see Condition
      */
     Class<? extends Condition>[] conditions() default {};
-    
+
     /**
      * <p>Represents a condition that must be met for a rule to be registered in a {@link SettingsManager} via
      * {@link SettingsManager#parseSettingsClass(Class)}</p>
-     * 
+     *
      * @see Rule#conditions()
      * @see #shouldRegister()
      */
     interface Condition {
         /**
          * <p>Returns whether the rule that has had this {@link Condition} added should register.</p>
+         *
          * @return {@code true} to register the rule, {@code false} otherwise
          */
         boolean shouldRegister();

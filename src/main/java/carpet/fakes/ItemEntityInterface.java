@@ -1,6 +1,5 @@
 package carpet.fakes;
 
-public interface ItemEntityInterface
-{
+public interface ItemEntityInterface {
     int getPickupDelayCM();
 }

@@ -23,10 +23,8 @@ public class Explosion_xpFromBlocksMixin {
             target = "Lnet/minecraft/world/level/block/state/BlockState;spawnAfterBreak(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/ItemStack;Z)V"
     ))
     private void spawnXPAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool,
-                                  boolean dropExperience, Operation<Void> original, @Local(argsOnly = true) Explosion explosion)
-    {
-        if (!CarpetSettings.xpFromExplosions)
-        {
+                                   boolean dropExperience, Operation<Void> original, @Local(argsOnly = true) Explosion explosion) {
+        if (!CarpetSettings.xpFromExplosions) {
             original.call(state, level, pos, tool, dropExperience);
             return;
         }
@@ -36,8 +34,7 @@ public class Explosion_xpFromBlocksMixin {
         BlockEntity blockEntity = state.hasBlockEntity() ? level.getBlockEntity(pos) : null;
         int experience = state.getExpDrop(level, pos, blockEntity, explosion.getIndirectSourceEntity(), tool);
         original.call(state, level, pos, tool, experience <= 0);
-        if (experience > 0)
-        {
+        if (experience > 0) {
             state.getBlock().popExperience(level, pos, EnchantmentHelper.processBlockExperience(level, tool, experience));
         }
     }

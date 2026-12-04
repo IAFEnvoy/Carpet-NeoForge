@@ -13,11 +13,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(AbstractCraftingMenu.class)
-public class AbstractCraftingMenu_scarpetMixin
-{
-    @Inject(method = "handlePlacement",at = @At("HEAD"), cancellable = true)
+public class AbstractCraftingMenu_scarpetMixin {
+    @Inject(method = "handlePlacement", at = @At("HEAD"), cancellable = true)
     private void selectRecipeCallback(boolean craftAll, boolean b, RecipeHolder<?> recipe, ServerLevel serverLevel, Inventory player, CallbackInfoReturnable<RecipeBookMenu.PostPlaceAction> cir) {
-        if(((AbstractContainerMenuInterface) this).callSelectRecipeListener((ServerPlayer) player.player ,recipe,craftAll))
+        if (((AbstractContainerMenuInterface) this).callSelectRecipeListener((ServerPlayer) player.player, recipe, craftAll))
             cir.setReturnValue(RecipeBookMenu.PostPlaceAction.NOTHING);
     }
 }

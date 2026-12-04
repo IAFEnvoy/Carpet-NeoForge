@@ -6,20 +6,18 @@ import joptsimple.OptionSet;
 import joptsimple.OptionSpec;
 import joptsimple.util.PathConverter;
 import net.neoforged.fml.loading.FMLLoader;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.PrintStream;
-import java.lang.System;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 /**
  * Provides a command line interface to generate a dump with all rules
- * in a pretty markdown format to a specified file, with an optional 
+ * in a pretty markdown format to a specified file, with an optional
  * category filter
  *
  */

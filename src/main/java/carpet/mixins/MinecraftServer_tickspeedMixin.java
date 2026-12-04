@@ -11,8 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = MinecraftServer.class, priority = Integer.MAX_VALUE - 10)
-public abstract class MinecraftServer_tickspeedMixin extends ReentrantBlockableEventLoop<TickTask> implements MinecraftServerInterface
-{
+public abstract class MinecraftServer_tickspeedMixin extends ReentrantBlockableEventLoop<TickTask> implements MinecraftServerInterface {
 
 
     CarpetProfiler.ProfilerToken currentSection;
@@ -26,10 +25,8 @@ public abstract class MinecraftServer_tickspeedMixin extends ReentrantBlockableE
     // replace 50L will be a hassle
     @Inject(method = "runServer", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
             target = "Lnet/minecraft/util/profiling/Profiler;get()Lnet/minecraft/util/profiling/ProfilerFiller;"))
-    private void modifiedRunLoop(CallbackInfo ci)
-    {
-        if (CarpetProfiler.tick_health_requested != 0L)
-        {
+    private void modifiedRunLoop(CallbackInfo ci) {
+        if (CarpetProfiler.tick_health_requested != 0L) {
             CarpetProfiler.start_tick_profiling();
         }
     }
@@ -40,9 +37,8 @@ public abstract class MinecraftServer_tickspeedMixin extends ReentrantBlockableE
             target = "Lnet/minecraft/server/MinecraftServer;saveEverything(ZZZ)Z", // save
             shift = At.Shift.BEFORE
     ))
-    private void startAutosave(final CallbackInfo ci)
-    {
-        currentSection = CarpetProfiler.start_section(null, "Autosave", CarpetProfiler.TYPE.GENERAL);
+    private void startAutosave(final CallbackInfo ci) {
+        this.currentSection = CarpetProfiler.start_section(null, "Autosave", CarpetProfiler.TYPE.GENERAL);
     }
 
     @Inject(method = "autoSave", at = @At(
@@ -50,39 +46,34 @@ public abstract class MinecraftServer_tickspeedMixin extends ReentrantBlockableE
             target = "Lnet/minecraft/server/MinecraftServer;saveEverything(ZZZ)Z",
             shift = At.Shift.AFTER
     ))
-    private void finishAutosave(final CallbackInfo ci)
-    {
-        CarpetProfiler.end_current_section(currentSection);
+    private void finishAutosave(final CallbackInfo ci) {
+        CarpetProfiler.end_current_section(this.currentSection);
     }
 
     @Inject(method = "tickConnection", at = @At("HEAD"))
-    private void startNetwork(final CallbackInfo ci)
-    {
-        currentSection = CarpetProfiler.start_section(null, "Network", CarpetProfiler.TYPE.GENERAL);
+    private void startNetwork(final CallbackInfo ci) {
+        this.currentSection = CarpetProfiler.start_section(null, "Network", CarpetProfiler.TYPE.GENERAL);
     }
 
     @Inject(method = "tickConnection", at = @At("RETURN"))
-    private void finishNetwork(final CallbackInfo ci)
-    {
-        CarpetProfiler.end_current_section(currentSection);
+    private void finishNetwork(final CallbackInfo ci) {
+        CarpetProfiler.end_current_section(this.currentSection);
     }
 
     @Inject(method = "waitUntilNextTick", at = @At("HEAD"))
-    private void startAsync(CallbackInfo ci)
-    {
-        currentSection = CarpetProfiler.start_section(null, "Async Tasks", CarpetProfiler.TYPE.GENERAL);
+    private void startAsync(CallbackInfo ci) {
+        this.currentSection = CarpetProfiler.start_section(null, "Async Tasks", CarpetProfiler.TYPE.GENERAL);
     }
+
     @Inject(method = "waitUntilNextTick", at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/server/MinecraftServer;managedBlock(Ljava/util/function/BooleanSupplier;)V",
             shift = At.Shift.BEFORE
     ))
-    private void stopAsync(CallbackInfo ci)
-    {
-        if (CarpetProfiler.tick_health_requested != 0L)
-        {
-            CarpetProfiler.end_current_section(currentSection);
-            CarpetProfiler.end_tick_profiling((MinecraftServer) (Object)this);
+    private void stopAsync(CallbackInfo ci) {
+        if (CarpetProfiler.tick_health_requested != 0L) {
+            CarpetProfiler.end_current_section(this.currentSection);
+            CarpetProfiler.end_tick_profiling((MinecraftServer) (Object) this);
         }
     }
 }

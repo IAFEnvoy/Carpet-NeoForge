@@ -18,25 +18,23 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Player.class)
-public abstract class Player_antiCheatDisabledMixin extends LivingEntity
-{
-    protected Player_antiCheatDisabledMixin(final EntityType<? extends LivingEntity> entityType, final Level level)
-    {
+public abstract class Player_antiCheatDisabledMixin extends LivingEntity {
+    protected Player_antiCheatDisabledMixin(final EntityType<? extends LivingEntity> entityType, final Level level) {
         super(entityType, level);
     }
 
-    @Shadow public abstract void startFallFlying();
+    @Shadow
+    public abstract void startFallFlying();
 
-    @Shadow public abstract Inventory getInventory();
+    @Shadow
+    public abstract Inventory getInventory();
 
     @Inject(method = "tryToStartFallFlying", at = @At("HEAD"), cancellable = true)
-    private void allowDeploys(CallbackInfoReturnable<Boolean> cir)
-    {
-        if (CarpetSettings.antiCheatDisabled && (Object)this instanceof ServerPlayer sp && sp.level().getServer().isDedicatedServer())
-        {
-            ItemStack itemStack_1 = equipment.get(EquipmentSlot.CHEST);
+    private void allowDeploys(CallbackInfoReturnable<Boolean> cir) {
+        if (CarpetSettings.antiCheatDisabled && (Object) this instanceof ServerPlayer sp && sp.level().getServer().isDedicatedServer()) {
+            ItemStack itemStack_1 = this.equipment.get(EquipmentSlot.CHEST);
             if (itemStack_1.getItem() == Items.ELYTRA && !itemStack_1.nextDamageWillBreak()) {
-                startFallFlying();
+                this.startFallFlying();
                 cir.setReturnValue(true);
             }
         }

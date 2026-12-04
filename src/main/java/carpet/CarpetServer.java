@@ -1,29 +1,13 @@
 package carpet;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.function.Consumer;
-
-import carpet.commands.CounterCommand;
-import carpet.commands.DistanceCommand;
-import carpet.commands.DrawCommand;
-import carpet.commands.InfoCommand;
-import carpet.commands.LogCommand;
-import carpet.commands.MobAICommand;
-import carpet.commands.PerimeterInfoCommand;
-import carpet.commands.PlayerCommand;
-import carpet.commands.ProfileCommand;
-import carpet.script.ScriptCommand;
-import carpet.commands.SpawnCommand;
-import carpet.commands.TestCommand;
-import carpet.network.ServerNetworkHandler;
-import carpet.helpers.HopperCounter;
-import carpet.logging.LoggerRegistry;
-import carpet.script.CarpetScriptServer;
 import carpet.api.settings.SettingsManager;
+import carpet.commands.*;
+import carpet.helpers.HopperCounter;
 import carpet.logging.HUDController;
+import carpet.logging.LoggerRegistry;
+import carpet.network.ServerNetworkHandler;
+import carpet.script.CarpetScriptServer;
+import carpet.script.ScriptCommand;
 import carpet.script.external.Carpet;
 import carpet.script.external.Vanilla;
 import carpet.script.utils.ParticleParser;
@@ -31,8 +15,6 @@ import carpet.utils.MobAI;
 import carpet.utils.SpawnReporter;
 import carpet.utils.Translations;
 import com.mojang.brigadier.CommandDispatcher;
-
-import net.neoforged.fml.loading.FMLEnvironment;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -40,8 +22,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.commands.PerfCommand;
 import net.minecraft.server.level.ServerPlayer;
-
+import net.neoforged.fml.loading.FMLEnvironment;
 import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 
 public class CarpetServer // static for now - easier to handle all around the code, its one anyways
 {
@@ -54,15 +40,14 @@ public class CarpetServer // static for now - easier to handle all around the co
      * Registers a {@link CarpetExtension} to be managed by Carpet.<br>
      * Should be called before Carpet's startup, like in Fabric Loader's
      * {@link net.fabricmc.api.ModInitializer} entrypoint
+     *
      * @param extension The instance of a {@link CarpetExtension} to be registered
      */
-    public static void manageExtension(CarpetExtension extension)
-    {
+    public static void manageExtension(CarpetExtension extension) {
         extensions.add(extension);
         // Stop the stupid practice of extensions mixing into Carpet just to register themselves
         if (StackWalker.getInstance().walk(stream -> stream.skip(1)
-                .anyMatch(el -> el.getClassName() == CarpetServer.class.getName())))
-        {
+                .anyMatch(el -> el.getClassName() == CarpetServer.class.getName()))) {
             CarpetSettings.LOG.warn("""
                     Extension '%s' is registering itself using a mixin into Carpet instead of a regular ModInitializer!
                     This is stupid and will crash the game in future versions!""".formatted(extension.getClass().getSimpleName()));
@@ -72,8 +57,7 @@ public class CarpetServer // static for now - easier to handle all around the co
     // Separate from onServerLoaded, because a server can be loaded multiple times in singleplayer
     // Gets called by Fabric Loader from a ServerModInitializer and a ClientModInitializer, in both to allow extensions 
     // to register before this call in a ModInitializer (declared in fabric.mod.json)
-    public static void onGameStarted()
-    {
+    public static void onGameStarted() {
         CarpetSettings.initVersion();
         settingsManager = new SettingsManager(CarpetSettings.carpetVersion, "carpet", "Carpet Mod");
         settingsManager.parseSettingsClass(CarpetSettings.class);
@@ -82,9 +66,8 @@ public class CarpetServer // static for now - easier to handle all around the co
         CarpetScriptServer.parseFunctionClasses();
     }
 
-    public static void onServerLoaded(MinecraftServer server)
-    {
-        CarpetServer.minecraft_server = server;
+    public static void onServerLoaded(MinecraftServer server) {
+        minecraft_server = server;
         // shoudl not be needed - that bit needs refactoring, but not now.
         SpawnReporter.resetSpawnStats(server, true);
 
@@ -97,8 +80,7 @@ public class CarpetServer // static for now - easier to handle all around the co
         //TickSpeed.reset();
     }
 
-    public static void onServerLoadedWorlds(MinecraftServer minecraftServer)
-    {
+    public static void onServerLoadedWorlds(MinecraftServer minecraftServer) {
         HopperCounter.resetAll(minecraftServer, true);
         extensions.forEach(e -> e.onServerLoadedWorlds(minecraftServer));
         // initialize scarpet rules after all extensions are loaded
@@ -106,8 +88,7 @@ public class CarpetServer // static for now - easier to handle all around the co
         scriptServer.initializeForWorld();
     }
 
-    public static void tick(MinecraftServer server)
-    {
+    public static void tick(MinecraftServer server) {
         HUDController.update_hud(server, null);
         if (scriptServer != null) scriptServer.tick();
 
@@ -117,8 +98,7 @@ public class CarpetServer // static for now - easier to handle all around the co
         extensions.forEach(e -> e.onTick(server));
     }
 
-    public static void registerCarpetCommands(CommandDispatcher<CommandSourceStack> dispatcher, Commands.CommandSelection environment, CommandBuildContext commandBuildContext)
-    {
+    public static void registerCarpetCommands(CommandDispatcher<CommandSourceStack> dispatcher, Commands.CommandSelection environment, CommandBuildContext commandBuildContext) {
         if (settingsManager == null) // bootstrap dev initialization check
         {
             return;
@@ -144,22 +124,20 @@ public class CarpetServer // static for now - easier to handle all around the co
 
         if (environment != Commands.CommandSelection.DEDICATED)
             PerfCommand.register(dispatcher);
-        
+
         if (!FMLEnvironment.isProduction())
             TestCommand.register(dispatcher);
         // todo 1.16 - re-registerer apps if that's a reload operation.
     }
 
-    public static void onPlayerLoggedIn(ServerPlayer player)
-    {
+    public static void onPlayerLoggedIn(ServerPlayer player) {
         ServerNetworkHandler.onPlayerJoin(player);
         LoggerRegistry.playerConnected(player);
         extensions.forEach(e -> e.onPlayerLoggedIn(player));
         scriptServer.onPlayerJoin(player);
     }
 
-    public static void onPlayerLoggedOut(ServerPlayer player, Component reason)
-    {
+    public static void onPlayerLoggedOut(ServerPlayer player, Component reason) {
         ServerNetworkHandler.onPlayerLoggedOut(player);
         LoggerRegistry.playerDisconnected(player);
         extensions.forEach(e -> e.onPlayerLoggedOut(player));
@@ -170,18 +148,15 @@ public class CarpetServer // static for now - easier to handle all around the co
         }
     }
 
-    public static void clientPreClosing()
-    {
+    public static void clientPreClosing() {
         if (scriptServer != null) scriptServer.onClose();
         scriptServer = null;
     }
 
-    public static void onServerClosed(@Nullable MinecraftServer server)
-    {
+    public static void onServerClosed(@Nullable MinecraftServer server) {
         // this for whatever reason gets called multiple times even when joining on SP
         // so we allow to pass multiple times gating it only on existing server ref
-        if (minecraft_server != null)
-        {
+        if (minecraft_server != null) {
             if (scriptServer != null) scriptServer.onClose();
             // this is a mess, will cleanip onlly when global reference is gone
             if (server != null && !Vanilla.MinecraftServer_getScriptServer(server).stopAll) {
@@ -198,33 +173,28 @@ public class CarpetServer // static for now - easier to handle all around the co
             minecraft_server = null;
         }
     }
-    public static void onServerDoneClosing(MinecraftServer server)
-    {
+
+    public static void onServerDoneClosing(MinecraftServer server) {
         forEachManager(SettingsManager::detachServer);
     }
 
     // not API
     // carpet's included
-    public static void forEachManager(Consumer<SettingsManager> consumer)
-    {
+    public static void forEachManager(Consumer<SettingsManager> consumer) {
         consumer.accept(settingsManager);
-        for (CarpetExtension e : extensions)
-        {
+        for (CarpetExtension e : extensions) {
             SettingsManager manager = e.extensionSettingsManager();
-            if (manager != null)
-            {
+            if (manager != null) {
                 consumer.accept(manager);
             }
         }
     }
 
-    public static void registerExtensionLoggers()
-    {
+    public static void registerExtensionLoggers() {
         extensions.forEach(CarpetExtension::registerLoggers);
     }
 
-    public static void onReload(MinecraftServer server)
-    {
+    public static void onReload(MinecraftServer server) {
         Translations.updateLanguage();
         scriptServer.reload(server);
         extensions.forEach(e -> e.onReload(server));

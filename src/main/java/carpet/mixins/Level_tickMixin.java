@@ -2,6 +2,9 @@ package carpet.mixins;
 
 import carpet.fakes.LevelInterface;
 import carpet.utils.CarpetProfiler;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.redstone.CollectingNeighborUpdater;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,15 +17,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.level.Level;
 
 @Mixin(Level.class)
-public abstract class Level_tickMixin implements LevelInterface
-{
-    @Shadow @Final public boolean isClientSide;
-    @Shadow @Final protected CollectingNeighborUpdater neighborUpdater;
+public abstract class Level_tickMixin implements LevelInterface {
+    @Shadow
+    @Final
+    public boolean isClientSide;
+    @Shadow
+    @Final
+    protected CollectingNeighborUpdater neighborUpdater;
     CarpetProfiler.ProfilerToken currentSection;
     CarpetProfiler.ProfilerToken entitySection;
 
@@ -35,30 +38,28 @@ public abstract class Level_tickMixin implements LevelInterface
     }
 
     @Override
-    public Map<EntityType<?>, Entity> getPrecookedMobs()
-    {
-        return precookedMobs;
+    public Map<EntityType<?>, Entity> getPrecookedMobs() {
+        return this.precookedMobs;
     }
 
     @Inject(method = "tickBlockEntities", at = @At("HEAD"))
     private void startBlockEntities(CallbackInfo ci) {
-        currentSection = CarpetProfiler.start_section((Level) (Object) this, "Block Entities", CarpetProfiler.TYPE.GENERAL);
+        this.currentSection = CarpetProfiler.start_section((Level) (Object) this, "Block Entities", CarpetProfiler.TYPE.GENERAL);
     }
 
     @Inject(method = "tickBlockEntities", at = @At("TAIL"))
     private void endBlockEntities(CallbackInfo ci) {
-        CarpetProfiler.end_current_section(currentSection);
+        CarpetProfiler.end_current_section(this.currentSection);
     }
 
     @Inject(method = "guardEntityTick", at = @At("HEAD"), cancellable = true)
-    private void startEntity(Consumer<Entity> consumer_1, Entity e, CallbackInfo ci)
-    {
-        entitySection =  CarpetProfiler.start_entity_section((Level) (Object) this, e, CarpetProfiler.TYPE.ENTITY);
+    private void startEntity(Consumer<Entity> consumer_1, Entity e, CallbackInfo ci) {
+        this.entitySection = CarpetProfiler.start_entity_section((Level) (Object) this, e, CarpetProfiler.TYPE.ENTITY);
     }
 
     @Inject(method = "guardEntityTick", at = @At("TAIL"))
     private void endEntity(Consumer<Entity> call, Entity e, CallbackInfo ci) {
-        CarpetProfiler.end_current_entity_section(entitySection);
+        CarpetProfiler.end_current_entity_section(this.entitySection);
     }
 
 

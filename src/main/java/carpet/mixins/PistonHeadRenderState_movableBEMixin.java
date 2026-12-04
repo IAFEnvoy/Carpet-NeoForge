@@ -8,9 +8,10 @@ import org.spongepowered.asm.mixin.Mixin;
 @Mixin(PistonHeadRenderState.class)
 public class PistonHeadRenderState_movableBEMixin implements PistonHeadRenderStateInterface {
     private BlockEntityRenderState blockEntityRenderState;
+
     @Override
     public BlockEntityRenderState getMovedBERenderState() {
-        return blockEntityRenderState;
+        return this.blockEntityRenderState;
     }
 
     @Override

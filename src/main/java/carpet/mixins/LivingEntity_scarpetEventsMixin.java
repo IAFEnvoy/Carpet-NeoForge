@@ -20,22 +20,21 @@ import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 import static carpet.script.CarpetEventServer.Event.PLAYER_DEALS_DAMAGE;
 
 @Mixin(LivingEntity.class)
-public abstract class LivingEntity_scarpetEventsMixin extends Entity implements LivingEntityInterface
-{
+public abstract class LivingEntity_scarpetEventsMixin extends Entity implements LivingEntityInterface {
 
-    @Shadow protected abstract void jumpFromGround();
+    @Shadow
+    protected abstract void jumpFromGround();
 
-    @Shadow protected boolean jumping;
+    @Shadow
+    protected boolean jumping;
 
-    public LivingEntity_scarpetEventsMixin(EntityType<?> type, Level world)
-    {
+    public LivingEntity_scarpetEventsMixin(EntityType<?> type, Level world) {
         super(type, world);
     }
 
     @Inject(method = "die", at = @At("HEAD"))
-    private void onDeathCall(DamageSource damageSource_1, CallbackInfo ci)
-    {
-        ((EntityInterface)this).getEventContainer().onEvent(EntityEventsGroup.Event.ON_DEATH, damageSource_1.getMsgId());
+    private void onDeathCall(DamageSource damageSource_1, CallbackInfo ci) {
+        ((EntityInterface) this).getEventContainer().onEvent(EntityEventsGroup.Event.ON_DEATH, damageSource_1.getMsgId());
     }
 
     @Inject(method = "actuallyHurt", cancellable = true, locals = LocalCapture.CAPTURE_FAILHARD, at = @At(
@@ -43,31 +42,27 @@ public abstract class LivingEntity_scarpetEventsMixin extends Entity implements 
             target = "Lnet/minecraft/world/entity/LivingEntity;getDamageAfterArmorAbsorb(Lnet/minecraft/world/damagesource/DamageSource;F)F",
             shift = At.Shift.BEFORE
     ))
-    private void entityTakingDamage(ServerLevel serverLevel, DamageSource source, float amount, CallbackInfo ci)
-    {
-        ((EntityInterface)this).getEventContainer().onEvent(EntityEventsGroup.Event.ON_DAMAGE, amount, source);
+    private void entityTakingDamage(ServerLevel serverLevel, DamageSource source, float amount, CallbackInfo ci) {
+        ((EntityInterface) this).getEventContainer().onEvent(EntityEventsGroup.Event.ON_DAMAGE, amount, source);
         // this is not applicable since its not a playr for sure
         //if (entity instanceof ServerPlayerEntity && PLAYER_TAKES_DAMAGE.isNeeded())
         //{
         //    PLAYER_TAKES_DAMAGE.onDamage(entity, float_2, damageSource_1);
         //}
-        if (source.getEntity() instanceof ServerPlayer && PLAYER_DEALS_DAMAGE.isNeeded())
-        {
-            if(PLAYER_DEALS_DAMAGE.onDamage(this, amount, source)) {
+        if (source.getEntity() instanceof ServerPlayer && PLAYER_DEALS_DAMAGE.isNeeded()) {
+            if (PLAYER_DEALS_DAMAGE.onDamage(this, amount, source)) {
                 ci.cancel();
             }
         }
     }
 
     @Override
-    public void doJumpCM()
-    {
-        jumpFromGround();
+    public void doJumpCM() {
+        this.jumpFromGround();
     }
 
     @Override
-    public boolean isJumpingCM()
-    {
-        return jumping;
+    public boolean isJumpingCM() {
+        return this.jumping;
     }
 }

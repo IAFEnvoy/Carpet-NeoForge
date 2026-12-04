@@ -7,7 +7,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ServerboundSetStructureBlockPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.StructureBlockEntity;
-
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -18,9 +17,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerboundSetStructureBlockPacket.class)
 public class ServerboundSetStructureBlockPacketMixin {
-    @Mutable @Final @Shadow
+    @Mutable
+    @Final
+    @Shadow
     private BlockPos offset;
-    @Mutable @Final @Shadow
+    @Mutable
+    @Final
+    @Shadow
     private Vec3i size;
 
     @Inject(
@@ -28,10 +31,10 @@ public class ServerboundSetStructureBlockPacketMixin {
             at = @At("TAIL")
     )
     private void structureBlockLimitsRead(FriendlyByteBuf buf, CallbackInfo ci) {
-        if (buf.readableBytes() == 6*4) {
+        if (buf.readableBytes() == 6 * 4) {
             // This will throw an exception if carpet is not installed on client
-            offset = new BlockPos(Mth.clamp(buf.readInt(), -CarpetSettings.structureBlockLimit, CarpetSettings.structureBlockLimit), Mth.clamp(buf.readInt(), -CarpetSettings.structureBlockLimit, CarpetSettings.structureBlockLimit), Mth.clamp(buf.readInt(), -CarpetSettings.structureBlockLimit, CarpetSettings.structureBlockLimit));
-            size = new Vec3i(Mth.clamp(buf.readInt(), 0, CarpetSettings.structureBlockLimit), Mth.clamp(buf.readInt(), 0, CarpetSettings.structureBlockLimit), Mth.clamp(buf.readInt(), 0, CarpetSettings.structureBlockLimit));
+            this.offset = new BlockPos(Mth.clamp(buf.readInt(), -CarpetSettings.structureBlockLimit, CarpetSettings.structureBlockLimit), Mth.clamp(buf.readInt(), -CarpetSettings.structureBlockLimit, CarpetSettings.structureBlockLimit), Mth.clamp(buf.readInt(), -CarpetSettings.structureBlockLimit, CarpetSettings.structureBlockLimit));
+            this.size = new Vec3i(Mth.clamp(buf.readInt(), 0, CarpetSettings.structureBlockLimit), Mth.clamp(buf.readInt(), 0, CarpetSettings.structureBlockLimit), Mth.clamp(buf.readInt(), 0, CarpetSettings.structureBlockLimit));
         }
     }
 
@@ -41,8 +44,7 @@ public class ServerboundSetStructureBlockPacketMixin {
     )
     private void structureBlockLimitsWrite(FriendlyByteBuf buf, CallbackInfo ci) {
         //client method, only applicable if with carpet is on the server, or running locally
-        if (CarpetSettings.structureBlockLimit != StructureBlockEntity.MAX_SIZE_PER_AXIS)
-        {
+        if (CarpetSettings.structureBlockLimit != StructureBlockEntity.MAX_SIZE_PER_AXIS) {
             buf.writeInt(this.offset.getX());
             buf.writeInt(this.offset.getY());
             buf.writeInt(this.offset.getZ());

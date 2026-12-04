@@ -1,97 +1,38 @@
 package carpet.script.api;
 
-import carpet.script.CarpetContext;
-import carpet.script.CarpetScriptServer;
-import carpet.script.Context;
-import carpet.script.Expression;
-import carpet.script.Fluff;
-import carpet.script.external.Carpet;
-import carpet.script.external.Vanilla;
-import carpet.script.utils.Colors;
-import carpet.script.utils.FeatureGenerator;
+import carpet.script.*;
 import carpet.script.argument.BlockArgument;
 import carpet.script.argument.Vector3Argument;
 import carpet.script.exception.InternalExpressionException;
 import carpet.script.exception.ThrowStatement;
 import carpet.script.exception.Throwables;
-import carpet.script.utils.BiomeInfo;
-import carpet.script.utils.InputValidator;
-import carpet.script.utils.WorldTools;
-import carpet.script.value.BlockValue;
-import carpet.script.value.BooleanValue;
-import carpet.script.value.EntityValue;
-import carpet.script.value.ListValue;
-import carpet.script.value.MapValue;
-import carpet.script.value.NBTSerializableValue;
-import carpet.script.value.NumericValue;
-import carpet.script.value.StringValue;
-import carpet.script.value.Value;
-import carpet.script.value.ValueConversions;
-
+import carpet.script.external.Carpet;
+import carpet.script.external.Vanilla;
+import carpet.script.utils.*;
+import carpet.script.value.*;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.Util;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet;
-import net.minecraft.core.QuartPos;
-import net.minecraft.core.Registry;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.*;
 import net.minecraft.core.particles.ExplosionParticleInfo;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.level.DistanceManager;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.level.Ticket;
-import net.minecraft.server.level.TicketType;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.ItemTags;
-import net.minecraft.tags.TagKey;
-import net.minecraft.util.ProblemReporter;
-import net.minecraft.util.random.WeightedList;
-import net.minecraft.world.level.ServerExplosion;
-import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.chunk.PalettedContainer;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.level.levelgen.DensityFunction;
-import net.minecraft.world.level.levelgen.DensityFunctions;
-import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
-import net.minecraft.world.level.levelgen.NoiseRouter;
-import net.minecraft.world.level.levelgen.RandomState;
-import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.levelgen.structure.StructureType;
-import net.minecraft.world.level.saveddata.WeatherData;
-import net.minecraft.world.level.storage.TagValueInput;
-import org.apache.commons.lang3.mutable.MutableBoolean;
-import org.apache.commons.lang3.tuple.Pair;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
-import java.util.function.BiFunction;
-import java.util.function.BiPredicate;
-import java.util.function.Function;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
-
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.protocol.game.ClientboundExplodePacket;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.*;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.util.Util;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -100,19 +41,10 @@ import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiRecord;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.entity.item.FallingBlockEntity;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.ShearsItem;
-import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.item.*;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Explosion;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.level.NaturalSpawner;
+import net.minecraft.world.level.*;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
@@ -125,25 +57,37 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.WorldgenRandom;
+import net.minecraft.world.level.chunk.PalettedContainer;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.*;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.pathfinder.PathComputationType;
-import net.minecraft.world.level.storage.ServerLevelData;
+import net.minecraft.world.level.saveddata.WeatherData;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
-
+import org.apache.commons.lang3.mutable.MutableBoolean;
+import org.apache.commons.lang3.tuple.Pair;
 import org.jspecify.annotations.Nullable;
+
+import java.util.*;
+import java.util.function.BiFunction;
+import java.util.function.BiPredicate;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static carpet.script.utils.WorldTools.canHasChunk;
 
-public class WorldAccess
-{
+public class WorldAccess {
     private static final Map<String, Direction> DIRECTION_MAP = Arrays.stream(Direction.values()).collect(Collectors.toMap(Direction::getName, Function.identity()));
 
-    static
-    {
+    static {
         DIRECTION_MAP.put("y", Direction.UP);
         DIRECTION_MAP.put("z", Direction.SOUTH);
         DIRECTION_MAP.put("x", Direction.EAST);
@@ -162,15 +106,12 @@ public class WorldAccess
             String name,
             List<Value> params,
             BiPredicate<BlockState, BlockPos> test
-    )
-    {
+    ) {
         CarpetContext cc = (CarpetContext) c;
-        if (params.isEmpty())
-        {
+        if (params.isEmpty()) {
             throw new InternalExpressionException("'" + name + "' requires at least one parameter");
         }
-        if (params.get(0) instanceof final BlockValue bv)
-        {
+        if (params.get(0) instanceof final BlockValue bv) {
             return BooleanValue.of(test.test(bv.getBlockState(), bv.getPos()));
         }
         BlockValue block = BlockArgument.findIn(cc, params, 0).block;
@@ -182,15 +123,12 @@ public class WorldAccess
             String name,
             List<Value> params,
             BiFunction<BlockState, BlockPos, String> test
-    )
-    {
+    ) {
         CarpetContext cc = (CarpetContext) c;
-        if (params.isEmpty())
-        {
+        if (params.isEmpty()) {
             throw new InternalExpressionException("'" + name + "' requires at least one parameter");
         }
-        if (params.get(0) instanceof final BlockValue bv)
-        {
+        if (params.get(0) instanceof final BlockValue bv) {
             return StringValue.of(test.apply(bv.getBlockState(), bv.getPos()));
         }
         BlockValue block = BlockArgument.findIn(cc, params, 0).block;
@@ -202,21 +140,15 @@ public class WorldAccess
             String name,
             List<Value> params,
             Fluff.TriFunction<BlockState, BlockPos, Level, Value> test
-    )
-    {
+    ) {
         CarpetContext cc = (CarpetContext) c;
-        if (params.isEmpty())
-        {
+        if (params.isEmpty()) {
             throw new InternalExpressionException("'" + name + "' requires at least one parameter");
         }
-        if (params.get(0) instanceof final BlockValue bv)
-        {
-            try
-            {
+        if (params.get(0) instanceof final BlockValue bv) {
+            try {
                 return test.apply(bv.getBlockState(), bv.getPos(), cc.level());
-            }
-            catch (NullPointerException ignored)
-            {
+            } catch (NullPointerException ignored) {
                 throw new InternalExpressionException("'" + name + "' function requires a block that is positioned in the world");
             }
         }
@@ -225,49 +157,39 @@ public class WorldAccess
     }
 
     private static <T extends Comparable<T>> BlockState setProperty(Property<T> property, String name, String value,
-                                                                    BlockState bs)
-    {
+                                                                    BlockState bs) {
         Optional<T> optional = property.getValue(value);
-        if (optional.isEmpty())
-        {
+        if (optional.isEmpty()) {
             throw new InternalExpressionException(value + " is not a valid value for property " + name);
         }
         return bs.setValue(property, optional.get());
     }
 
-    private static void nullCheck(Value v, String name)
-    {
-        if (v.isNull())
-        {
+    private static void nullCheck(Value v, String name) {
+        if (v.isNull()) {
             throw new IllegalArgumentException(name + " cannot be null");
         }
     }
 
-    private static float numberGetOrThrow(Value v)
-    {
+    private static float numberGetOrThrow(Value v) {
         double num = v.readDoubleNumber();
-        if (Double.isNaN(num))
-        {
+        if (Double.isNaN(num)) {
             throw new IllegalArgumentException(v.getString() + " needs to be a numeric value");
         }
         return (float) num;
     }
 
-    private static void theBooYah(ServerLevel level)
-    {
-        synchronized (level)
-        {
+    private static void theBooYah(ServerLevel level) {
+        synchronized (level) {
             level.getChunkSource().getGeneratorState().ensureStructuresGenerated();
         }
     }
 
-    public static void apply(Expression expression)
-    {
+    public static void apply(Expression expression) {
         expression.addContextFunction("block", -1, (c, t, lv) ->
         {
             CarpetContext cc = (CarpetContext) c;
-            if (lv.isEmpty())
-            {
+            if (lv.isEmpty()) {
                 throw new InternalExpressionException("Block requires at least one parameter");
             }
             BlockValue retval = BlockArgument.findIn(cc, lv, 0, true).block;
@@ -279,8 +201,7 @@ public class WorldAccess
 
         expression.addContextFunction("block_data", -1, (c, t, lv) ->
         {
-            if (lv.isEmpty())
-            {
+            if (lv.isEmpty()) {
                 throw new InternalExpressionException("Block requires at least one parameter");
             }
             return NBTSerializableValue.of(BlockArgument.findIn((CarpetContext) c, lv, 0, true).block.getData());
@@ -290,19 +211,16 @@ public class WorldAccess
         expression.addContextFunction("poi", -1, (c, t, lv) ->
         {
             CarpetContext cc = (CarpetContext) c;
-            if (lv.isEmpty())
-            {
+            if (lv.isEmpty()) {
                 throw new InternalExpressionException("'poi' requires at least one parameter");
             }
             BlockArgument locator = BlockArgument.findIn(cc, lv, 0, false);
             BlockPos pos = locator.block.getPos();
             PoiManager store = cc.level().getPoiManager();
             Registry<PoiType> poiReg = cc.registry(Registries.POINT_OF_INTEREST_TYPE);
-            if (lv.size() == locator.offset)
-            {
+            if (lv.size() == locator.offset) {
                 Optional<Holder<PoiType>> foo = store.getType(pos);
-                if (foo.isEmpty())
-                {
+                if (foo.isEmpty()) {
                     return Value.NULL;
                 }
                 PoiType poiType = foo.get().value();
@@ -322,41 +240,31 @@ public class WorldAccess
                 );
             }
             int radius = NumericValue.asNumber(lv.get(locator.offset)).getInt();
-            if (radius < 0)
-            {
+            if (radius < 0) {
                 return ListValue.of();
             }
             Predicate<Holder<PoiType>> condition = p -> true;
             PoiManager.Occupancy status = PoiManager.Occupancy.ANY;
             boolean inColumn = false;
-            if (locator.offset + 1 < lv.size())
-            {
+            if (locator.offset + 1 < lv.size()) {
                 String poiType = lv.get(locator.offset + 1).getString().toLowerCase(Locale.ROOT);
-                if (!"any".equals(poiType))
-                {
+                if (!"any".equals(poiType)) {
                     PoiType type = poiReg.getOptional(InputValidator.identifierOf(poiType))
                             .orElseThrow(() -> new ThrowStatement(poiType, Throwables.UNKNOWN_POI));
                     condition = tt -> tt.value() == type;
                 }
-                if (locator.offset + 2 < lv.size())
-                {
+                if (locator.offset + 2 < lv.size()) {
                     String statusString = lv.get(locator.offset + 2).getString().toLowerCase(Locale.ROOT);
-                    if ("occupied".equals(statusString))
-                    {
+                    if ("occupied".equals(statusString)) {
                         status = PoiManager.Occupancy.IS_OCCUPIED;
-                    }
-                    else if ("available".equals(statusString))
-                    {
+                    } else if ("available".equals(statusString)) {
                         status = PoiManager.Occupancy.HAS_SPACE;
-                    }
-                    else if (!("any".equals(statusString)))
-                    {
+                    } else if (!("any".equals(statusString))) {
                         throw new InternalExpressionException(
                                 "Incorrect POI occupation status " + status + " use `any`, " + "`occupied` or `available`"
                         );
                     }
-                    if (locator.offset + 3 < lv.size())
-                    {
+                    if (locator.offset + 3 < lv.size()) {
                         inColumn = lv.get(locator.offset + 3).getBoolean();
                     }
                 }
@@ -377,22 +285,18 @@ public class WorldAccess
         expression.addContextFunction("set_poi", -1, (c, t, lv) ->
         {
             CarpetContext cc = (CarpetContext) c;
-            if (lv.isEmpty())
-            {
+            if (lv.isEmpty()) {
                 throw new InternalExpressionException("'set_poi' requires at least one parameter");
             }
             BlockArgument locator = BlockArgument.findIn(cc, lv, 0, false);
             BlockPos pos = locator.block.getPos();
-            if (lv.size() < locator.offset)
-            {
+            if (lv.size() < locator.offset) {
                 throw new InternalExpressionException("'set_poi' requires the new poi type or null, after position argument");
             }
             Value poi = lv.get(locator.offset);
             PoiManager store = cc.level().getPoiManager();
-            if (poi.isNull())
-            {   // clear poi information
-                if (store.getType(pos).isEmpty())
-                {
+            if (poi.isNull()) {   // clear poi information
+                if (store.getType(pos).isEmpty()) {
                     return Value.FALSE;
                 }
                 store.remove(pos);
@@ -406,28 +310,23 @@ public class WorldAccess
             Holder<PoiType> holder = poiReg.getOrThrow(ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE, resource));
 
             int occupancy = 0;
-            if (locator.offset + 1 < lv.size())
-            {
+            if (locator.offset + 1 < lv.size()) {
                 occupancy = (int) NumericValue.asNumber(lv.get(locator.offset + 1)).getLong();
-                if (occupancy < 0)
-                {
+                if (occupancy < 0) {
                     throw new InternalExpressionException("Occupancy cannot be negative");
                 }
             }
-            if (store.getType(pos).isPresent())
-            {
+            if (store.getType(pos).isPresent()) {
                 store.remove(pos);
             }
             store.add(pos, holder);
             // setting occupancy for a
             // again - don't want to mix in unnecessarily - peeps not gonna use it that often so not worries about it.
-            if (occupancy > 0)
-            {
+            if (occupancy > 0) {
                 int finalO = occupancy;
                 store.getInSquare(tt -> tt.value() == type, pos, 1, PoiManager.Occupancy.ANY
                 ).filter(p -> p.getPos().equals(pos)).findFirst().ifPresent(p -> {
-                    for (int i = 0; i < finalO; i++)
-                    {
+                    for (int i = 0; i < finalO; i++) {
                         Vanilla.PoiRecord_callAcquireTicket(p);
                     }
                 });
@@ -447,21 +346,19 @@ public class WorldAccess
 
             Value weather = lv.get(0);
             WeatherData worldProperties = server.getWeatherData();
-            if (lv.size() == 1)
-            {
-                return new NumericValue(switch (weather.getString().toLowerCase(Locale.ROOT))
-                {
+            if (lv.size() == 1) {
+                return new NumericValue(switch (weather.getString().toLowerCase(Locale.ROOT)) {
                     case "clear" -> worldProperties.getClearWeatherTime();
-                    case "rain" -> world.isRaining() ? worldProperties.getRainTime() : 0;//cos if not it gives 1 for some reason
+                    case "rain" ->
+                            world.isRaining() ? worldProperties.getRainTime() : 0;//cos if not it gives 1 for some reason
                     case "thunder" -> world.isThundering() ? worldProperties.getThunderTime() : 0;//same dealio here
-                    default -> throw new InternalExpressionException("Weather can only be 'clear', 'rain' or 'thunder'");
+                    default ->
+                            throw new InternalExpressionException("Weather can only be 'clear', 'rain' or 'thunder'");
                 });
             }
-            if (lv.size() == 2)
-            {
+            if (lv.size() == 2) {
                 int ticks = NumericValue.asNumber(lv.get(1), "tick_time in 'weather'").getInt();
-                switch (weather.getString().toLowerCase(Locale.ROOT))
-                {
+                switch (weather.getString().toLowerCase(Locale.ROOT)) {
                     case "clear" -> server.setWeatherParameters(ticks, 0, false, false);
                     case "rain" -> server.setWeatherParameters(0, ticks, true, false);
                     case "thunder" -> server.setWeatherParameters(
@@ -470,7 +367,8 @@ public class WorldAccess
                             true,
                             true
                     );
-                    default -> throw new InternalExpressionException("Weather can only be 'clear', 'rain' or 'thunder'");
+                    default ->
+                            throw new InternalExpressionException("Weather can only be 'clear', 'rain' or 'thunder'");
                 }
                 return NumericValue.of(ticks);
             }
@@ -479,20 +377,16 @@ public class WorldAccess
 
         expression.addUnaryFunction("pos", v ->
         {
-            if (v instanceof final BlockValue bv)
-            {
+            if (v instanceof final BlockValue bv) {
                 BlockPos pos = bv.getPos();
-                if (pos == null)
-                {
+                if (pos == null) {
                     throw new InternalExpressionException("Cannot fetch position of an unrealized block");
                 }
                 return ValueConversions.of(pos);
             }
-            if (v instanceof final EntityValue ev)
-            {
+            if (v instanceof final EntityValue ev) {
                 Entity e = ev.getEntity();
-                if (e == null)
-                {
+                if (e == null) {
                     throw new InternalExpressionException("Null entity");
                 }
                 return ValueConversions.of(e.position());
@@ -504,19 +398,16 @@ public class WorldAccess
         {
             BlockArgument locator = BlockArgument.findIn((CarpetContext) c, lv, 0);
             BlockPos pos = locator.block.getPos();
-            if (lv.size() <= locator.offset)
-            {
+            if (lv.size() <= locator.offset) {
                 throw new InternalExpressionException("'pos_offset' needs at least position, and direction");
             }
             String directionString = lv.get(locator.offset).getString();
             Direction dir = DIRECTION_MAP.get(directionString);
-            if (dir == null)
-            {
+            if (dir == null) {
                 throw new InternalExpressionException("Unknown direction: " + directionString);
             }
             int howMuch = 1;
-            if (lv.size() > locator.offset + 1)
-            {
+            if (lv.size() > locator.offset + 1) {
                 howMuch = (int) NumericValue.asNumber(lv.get(locator.offset + 1)).getLong();
             }
             return ValueConversions.of(pos.relative(dir, howMuch));
@@ -584,8 +475,7 @@ public class WorldAccess
         expression.addContextFunction("top", -1, (c, t, lv) ->
         {
             String type = lv.get(0).getString().toLowerCase(Locale.ROOT);
-            Heightmap.Types htype = switch (type)
-            {
+            Heightmap.Types htype = switch (type) {
                 //case "light": htype = Heightmap.Type.LIGHT_BLOCKING; break;  //investigate
                 case "motion" -> Heightmap.Types.MOTION_BLOCKING;
                 case "terrain" -> Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
@@ -615,8 +505,7 @@ public class WorldAccess
             BlockArgument locator = BlockArgument.findIn((CarpetContext) c, lv, 0);
             BlockPos pos = locator.block.getPos();
             boolean force = false;
-            if (lv.size() > locator.offset)
-            {
+            if (lv.size() > locator.offset) {
                 force = lv.get(locator.offset).getBoolean();
             }
             return BooleanValue.of(canHasChunk(((CarpetContext) c).level(), ChunkPos.containing(pos), null, force));
@@ -627,8 +516,7 @@ public class WorldAccess
             BlockArgument blockArgument = BlockArgument.findIn((CarpetContext) c, lv, 0);
             BlockPos pos = blockArgument.block.getPos();
             boolean forceLoad = false;
-            if (lv.size() > blockArgument.offset)
-            {
+            if (lv.size() > blockArgument.offset) {
                 forceLoad = lv.get(blockArgument.offset).getBoolean();
             }
             ChunkAccess chunk = ((CarpetContext) c).level().getChunk(pos.getX() >> 4, pos.getZ() >> 4, ChunkStatus.EMPTY, forceLoad);
@@ -642,13 +530,10 @@ public class WorldAccess
             Long2ObjectOpenHashMap<List<Ticket>> levelTickets = Vanilla.ChunkTicketManager_getTicketsByPosition(foo);
 
             List<Value> res = new ArrayList<>();
-            if (lv.isEmpty())
-            {
-                for (long key : levelTickets.keySet())
-                {
+            if (lv.isEmpty()) {
+                for (long key : levelTickets.keySet()) {
                     ChunkPos chpos = ChunkPos.unpack(key);
-                    for (Ticket ticket : levelTickets.get(key))
-                    {
+                    for (Ticket ticket : levelTickets.get(key)) {
                         res.add(ListValue.of(
                                 new StringValue(ticket.getType().toString()),
                                 new NumericValue(33 - ticket.getTicketLevel()),
@@ -657,16 +542,12 @@ public class WorldAccess
                         ));
                     }
                 }
-            }
-            else
-            {
+            } else {
                 BlockArgument blockArgument = BlockArgument.findIn((CarpetContext) c, lv, 0);
                 BlockPos pos = blockArgument.block.getPos();
                 List<Ticket> tickets = levelTickets.get(ChunkPos.containing(pos).pack());
-                if (tickets != null)
-                {
-                    for (Ticket ticket : tickets)
-                    {
+                if (tickets != null) {
+                    for (Ticket ticket : tickets) {
                         res.add(ListValue.of(
                                 new StringValue(ticket.getType().toString()),
                                 new NumericValue(33 - ticket.getTicketLevel())
@@ -706,8 +587,7 @@ public class WorldAccess
                 booleanStateTest(c, "random_tick", lv, (s, p) ->
                 {
                     ServerLevel w = ((CarpetContext) c).level();
-                    if (s.isRandomlyTicking() || s.getFluidState().isRandomlyTicking())
-                    {
+                    if (s.isRandomlyTicking() || s.getFluidState().isRandomlyTicking()) {
                         s.randomTick(w, p, w.getRandom());
                     }
                     return true;
@@ -716,8 +596,7 @@ public class WorldAccess
         // lazy cause its parked execution
         expression.addLazyFunction("without_updates", 1, (c, t, lv) ->
         {
-            if (Carpet.getImpendingFillSkipUpdates().get())
-            {
+            if (Carpet.getImpendingFillSkipUpdates().get()) {
                 return lv.get(0);
             }
             Value[] result = new Value[]{Value.NULL};
@@ -725,13 +604,10 @@ public class WorldAccess
             {
                 ThreadLocal<Boolean> skipUpdates = Carpet.getImpendingFillSkipUpdates();
                 boolean previous = skipUpdates.get();
-                try
-                {
+                try {
                     skipUpdates.set(true);
                     result[0] = lv.get(0).evalValue(c, t);
-                }
-                finally
-                {
+                } finally {
                     skipUpdates.set(previous);
                 }
             });
@@ -747,25 +623,18 @@ public class WorldAccess
             BlockState sourceBlockState = sourceLocator.block.getBlockState();
             BlockState targetBlockState = world.getBlockState(targetLocator.block.getPos());
             CompoundTag data = null;
-            if (lv.size() > sourceLocator.offset)
-            {
+            if (lv.size() > sourceLocator.offset) {
                 List<Value> args = new ArrayList<>();
-                for (int i = sourceLocator.offset, m = lv.size(); i < m; i++)
-                {
+                for (int i = sourceLocator.offset, m = lv.size(); i < m; i++) {
                     args.add(lv.get(i));
                 }
-                if (args.get(0) instanceof final ListValue list)
-                {
-                    if (args.size() == 2 && NBTSerializableValue.fromValue(args.get(1)) instanceof final NBTSerializableValue nbtsv)
-                    {
+                if (args.get(0) instanceof final ListValue list) {
+                    if (args.size() == 2 && NBTSerializableValue.fromValue(args.get(1)) instanceof final NBTSerializableValue nbtsv) {
                         data = nbtsv.getCompoundTag();
                     }
                     args = list.getItems();
-                }
-                else if (args.get(0) instanceof final MapValue map)
-                {
-                    if (args.size() == 2 && NBTSerializableValue.fromValue(args.get(1)) instanceof final NBTSerializableValue nbtsv)
-                    {
+                } else if (args.get(0) instanceof final MapValue map) {
+                    if (args.size() == 2 && NBTSerializableValue.fromValue(args.get(1)) instanceof final NBTSerializableValue nbtsv) {
                         data = nbtsv.getCompoundTag();
                     }
                     Map<Value, Value> state = map.getMap();
@@ -775,21 +644,16 @@ public class WorldAccess
                         mapargs.add(v);
                     });
                     args = mapargs;
-                }
-                else
-                {
-                    if ((args.size() & 1) == 1 && NBTSerializableValue.fromValue(args.get(args.size() - 1)) instanceof final NBTSerializableValue nbtsv)
-                    {
+                } else {
+                    if ((args.size() & 1) == 1 && NBTSerializableValue.fromValue(args.get(args.size() - 1)) instanceof final NBTSerializableValue nbtsv) {
                         data = nbtsv.getCompoundTag();
                     }
                 }
                 StateDefinition<Block, BlockState> states = sourceBlockState.getBlock().getStateDefinition();
-                for (int i = 0; i < args.size() - 1; i += 2)
-                {
+                for (int i = 0; i < args.size() - 1; i += 2) {
                     String paramString = args.get(i).getString();
                     Property<?> property = states.getProperty(paramString);
-                    if (property == null)
-                    {
+                    if (property == null) {
                         throw new InternalExpressionException("Property " + paramString + " doesn't apply to " + sourceLocator.block.getString());
                     }
                     String paramValue = args.get(i + 1).getString();
@@ -797,14 +661,12 @@ public class WorldAccess
                 }
             }
 
-            if (data == null)
-            {
+            if (data == null) {
                 data = sourceLocator.block.getData();
             }
             CompoundTag finalData = data;
 
-            if (sourceBlockState == targetBlockState && data == null)
-            {
+            if (sourceBlockState == targetBlockState && data == null) {
                 return Value.FALSE;
             }
             BlockState finalSourceBlockState = sourceBlockState;
@@ -812,12 +674,10 @@ public class WorldAccess
             Boolean[] result = new Boolean[]{true};
             cc.server().executeBlocking(() ->
             {
-                boolean success = world.setBlock(targetPos, finalSourceBlockState, Block.UPDATE_CLIENTS  | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS );
-                if (finalData != null)
-                {
+                boolean success = world.setBlock(targetPos, finalSourceBlockState, Block.UPDATE_CLIENTS | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
+                if (finalData != null) {
                     BlockEntity be = world.getBlockEntity(targetPos);
-                    if (be != null)
-                    {
+                    if (be != null) {
                         CompoundTag destTag = finalData.copy();
                         destTag.putInt("x", targetPos.getX());
                         destTag.putInt("y", targetPos.getY());
@@ -841,8 +701,7 @@ public class WorldAccess
             ServerLevel world = cc.level();
             BlockArgument locator = BlockArgument.findIn(cc, lv, 0);
             BlockState state = locator.block.getBlockState();
-            if (state.isAir())
-            {
+            if (state.isAir()) {
                 return Value.FALSE;
             }
             BlockPos where = locator.block.getPos();
@@ -850,15 +709,11 @@ public class WorldAccess
             long how = 0;
             Item item = Items.DIAMOND_PICKAXE;
             boolean playerBreak = false;
-            if (lv.size() > locator.offset)
-            {
+            if (lv.size() > locator.offset) {
                 Value val = lv.get(locator.offset);
-                if (val instanceof final NumericValue number)
-                {
+                if (val instanceof final NumericValue number) {
                     how = number.getLong();
-                }
-                else
-                {
+                } else {
                     playerBreak = true;
                     String itemString = val.getString();
                     item = cc.registry(Registries.ITEM).getOptional(InputValidator.identifierOf(itemString))
@@ -866,78 +721,61 @@ public class WorldAccess
                 }
             }
             CompoundTag tag = null;
-            if (lv.size() > locator.offset + 1)
-            {
-                if (!playerBreak)
-                {
+            if (lv.size() > locator.offset + 1) {
+                if (!playerBreak) {
                     throw new InternalExpressionException("tag is not necessary with 'destroy' with no item");
                 }
                 Value tagValue = lv.get(locator.offset + 1);
-                if (!tagValue.isNull())
-                {
+                if (!tagValue.isNull()) {
                     tag = tagValue instanceof final NBTSerializableValue nbtsv
                             ? nbtsv.getCompoundTag()
                             : NBTSerializableValue.parseStringOrFail(tagValue.getString()).getCompoundTag();
                 }
             }
             ItemStack tool;
-            if (tag != null)
-            {
+            if (tag != null) {
                 tool = ItemStack.CODEC.parse(regs.createSerializationContext(NbtOps.INSTANCE), tag).getOrThrow(s -> new InternalExpressionException("Failed to parse item stack data: " + s));
-            }
-            else
-            {
+            } else {
                 tool = new ItemStack(item, 1);
             }
-            if (playerBreak && state.getDestroySpeed(world, where) < 0.0)
-            {
+            if (playerBreak && state.getDestroySpeed(world, where) < 0.0) {
                 return Value.FALSE;
             }
             boolean removed = world.removeBlock(where, false);
-            if (!removed)
-            {
+            if (!removed) {
                 return Value.FALSE;
             }
             world.levelEvent(null, 2001, where, Block.getId(state));
 
             final MutableBoolean toolBroke = new MutableBoolean(false);
             boolean dropLoot = true;
-            if (playerBreak)
-            {
+            if (playerBreak) {
                 boolean isUsingEffectiveTool = !state.requiresCorrectToolForDrops() || tool.isCorrectToolForDrops(state);
                 //postMine() durability from item classes
                 float hardness = state.getDestroySpeed(world, where);
                 int damageAmount = 0;
-                if ((tool.is(ItemTags.PICKAXES) && hardness > 0.0) || item instanceof ShearsItem)
-                {
+                if ((tool.is(ItemTags.PICKAXES) && hardness > 0.0) || item instanceof ShearsItem) {
                     damageAmount = 1;
-                }
-                else if (item instanceof TridentItem || tool.is(ItemTags.SWORDS))
-                {
+                } else if (item instanceof TridentItem || tool.is(ItemTags.SWORDS)) {
                     damageAmount = 2;
                 }
                 final int finalDamageAmount = damageAmount;
-                tool.hurtAndBreak(damageAmount, world, null, (i) ->  { if (finalDamageAmount > 0) toolBroke.setTrue(); } );
-                if (!isUsingEffectiveTool)
-                {
+                tool.hurtAndBreak(damageAmount, world, null, (i) -> {
+                    if (finalDamageAmount > 0) toolBroke.setTrue();
+                });
+                if (!isUsingEffectiveTool) {
                     dropLoot = false;
                 }
             }
 
-            if (dropLoot)
-            {
-                if (how < 0 || (tag != null && EnchantmentHelper.getItemEnchantmentLevel(world.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), tool) > 0))
-                {
+            if (dropLoot) {
+                if (how < 0 || (tag != null && EnchantmentHelper.getItemEnchantmentLevel(world.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), tool) > 0)) {
                     Block.popResource(world, where, new ItemStack(state.getBlock()));
-                }
-                else
-                {
-                    if (how > 0)
-                    {
+                } else {
+                    if (how > 0) {
                         tool.enchant(world.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FORTUNE), (int) how);
                     }
-                    if (DUMMY_ENTITY == null)
-                    {
+                    if (DUMMY_ENTITY == null) {
                         DUMMY_ENTITY = new FallingBlockEntity(EntityType.FALLING_BLOCK, null);
                     }
                     Block.dropResources(state, world, where, be, DUMMY_ENTITY, tool);
@@ -947,8 +785,7 @@ public class WorldAccess
             {
                 return Value.TRUE;
             }
-            if (toolBroke.booleanValue())
-            {
+            if (toolBroke.booleanValue()) {
                 return Value.NULL;
             }
             return new NBTSerializableValue(() -> ItemStack.CODEC.encodeStart(regs.createSerializationContext(NbtOps.INSTANCE), tool).getOrThrow(s -> new InternalExpressionException("Failed to parse item stack data: " + s)));
@@ -957,20 +794,17 @@ public class WorldAccess
 
         expression.addContextFunction("harvest", -1, (c, t, lv) ->
         {
-            if (lv.size() < 2)
-            {
+            if (lv.size() < 2) {
                 throw new InternalExpressionException("'harvest' takes at least 2 parameters: entity and block, or position, to harvest");
             }
             CarpetContext cc = (CarpetContext) c;
             Level world = cc.level();
             Value entityValue = lv.get(0);
-            if (!(entityValue instanceof final EntityValue ev))
-            {
+            if (!(entityValue instanceof final EntityValue ev)) {
                 return Value.FALSE;
             }
             Entity e = ev.getEntity();
-            if (!(e instanceof final ServerPlayer player))
-            {
+            if (!(e instanceof final ServerPlayer player)) {
                 return Value.FALSE;
             }
             BlockArgument locator = BlockArgument.findIn(cc, lv, 1);
@@ -978,12 +812,10 @@ public class WorldAccess
             BlockState state = locator.block.getBlockState();
             Block block = state.getBlock();
             boolean success = false;
-            if (!((block == Blocks.BEDROCK || block == Blocks.BARRIER) && player.gameMode.isSurvival()))
-            {
+            if (!((block == Blocks.BEDROCK || block == Blocks.BARRIER) && player.gameMode.isSurvival())) {
                 success = player.gameMode.destroyBlock(where);
             }
-            if (success)
-            {
+            if (success) {
                 world.levelEvent(null, 2001, where, Block.getId(state));
             }
             return BooleanValue.of(success);
@@ -997,8 +829,7 @@ public class WorldAccess
 
         expression.addContextFunction("create_explosion", -1, (c, t, lv) ->
         {
-            if (lv.isEmpty())
-            {
+            if (lv.isEmpty()) {
                 throw new InternalExpressionException("'create_explosion' requires at least a position to explode");
             }
             CarpetContext cc = (CarpetContext) c;
@@ -1009,61 +840,41 @@ public class WorldAccess
             LivingEntity attacker = null;
             Vector3Argument location = Vector3Argument.findIn(lv, 0, false, true);
             Vec3 pos = location.vec;
-            if (lv.size() > location.offset)
-            {
+            if (lv.size() > location.offset) {
                 powah = NumericValue.asNumber(lv.get(location.offset), "explosion power").getFloat();
-                if (powah < 0)
-                {
+                if (powah < 0) {
                     throw new InternalExpressionException("Explosion power cannot be negative");
                 }
-                if (lv.size() > location.offset + 1)
-                {
+                if (lv.size() > location.offset + 1) {
                     String strval = lv.get(location.offset + 1).getString();
-                    try
-                    {
+                    try {
                         mode = Explosion.BlockInteraction.valueOf(strval.toUpperCase(Locale.ROOT));
-                    }
-                    catch (IllegalArgumentException ile)
-                    {
+                    } catch (IllegalArgumentException ile) {
                         throw new InternalExpressionException("Illegal explosions block behaviour: " + strval);
                     }
-                    if (lv.size() > location.offset + 2)
-                    {
+                    if (lv.size() > location.offset + 2) {
                         createFire = lv.get(location.offset + 2).getBoolean();
-                        if (lv.size() > location.offset + 3)
-                        {
+                        if (lv.size() > location.offset + 3) {
                             Value enVal = lv.get(location.offset + 3);
-                            if (!enVal.isNull())
-                            {
-                                if (enVal instanceof final EntityValue ev)
-                                {
+                            if (!enVal.isNull()) {
+                                if (enVal instanceof final EntityValue ev) {
                                     source = ev.getEntity();
-                                }
-                                else
-                                {
+                                } else {
                                     throw new InternalExpressionException("Fourth parameter of the explosion has to be an entity, not " + enVal.getTypeString());
                                 }
                             }
-                            if (lv.size() > location.offset + 4)
-                            {
+                            if (lv.size() > location.offset + 4) {
                                 enVal = lv.get(location.offset + 4);
-                                if (!enVal.isNull())
-                                {
-                                    if (enVal instanceof final EntityValue ev)
-                                    {
+                                if (!enVal.isNull()) {
+                                    if (enVal instanceof final EntityValue ev) {
                                         Entity attackingEntity = ev.getEntity();
-                                        if (attackingEntity instanceof final LivingEntity le)
-                                        {
+                                        if (attackingEntity instanceof final LivingEntity le) {
                                             attacker = le;
-                                        }
-                                        else
-                                        {
+                                        } else {
                                             throw new InternalExpressionException("Attacking entity needs to be a living thing, " +
                                                     ValueConversions.of(cc.registry(Registries.ENTITY_TYPE).getKey(attackingEntity.getType())).getString() + " ain't it.");
                                         }
-                                    }
-                                    else
-                                    {
+                                    } else {
                                         throw new InternalExpressionException("Fifth parameter of the explosion has to be a living entity, not " + enVal.getTypeString());
                                     }
                                 }
@@ -1075,13 +886,10 @@ public class WorldAccess
             LivingEntity theAttacker = attacker;
 
             // copy of ServerWorld.createExplosion #TRACK#
-            ServerExplosion serverExplosion = new ServerExplosion(cc.level(), source, null, null, pos, powah, createFire, mode)
-            {
+            ServerExplosion serverExplosion = new ServerExplosion(cc.level(), source, null, null, pos, powah, createFire, mode) {
                 @Override
                 @Nullable
-                public
-                LivingEntity getIndirectSourceEntity()
-                {
+                public LivingEntity getIndirectSourceEntity() {
                     return theAttacker;
                 }
             };
@@ -1090,7 +898,7 @@ public class WorldAccess
 
             for (ServerPlayer serverPlayer : cc.level().players()) {
                 if (serverPlayer.distanceToSqr(pos) < 4096.0) {
-                    Optional<Vec3> optional = Optional.ofNullable((Vec3)serverExplosion.getHitPlayers().get(serverPlayer));
+                    Optional<Vec3> optional = Optional.ofNullable(serverExplosion.getHitPlayers().get(serverPlayer));
                     serverPlayer.connection.send(new ClientboundExplodePacket(pos, powah, i, optional, particleOptions3, SoundEvents.GENERIC_EXPLODE, DEFAULT_EXPLOSION_BLOCK_PARTICLES));
                 }
             }
@@ -1100,8 +908,7 @@ public class WorldAccess
         // TODO rename to use_item
         expression.addContextFunction("place_item", -1, (c, t, lv) ->
         {
-            if (lv.size() < 2)
-            {
+            if (lv.size() < 2) {
                 throw new InternalExpressionException("'place_item' takes at least 2 parameters: item and block, or position, to place onto");
             }
             CarpetContext cc = (CarpetContext) c;
@@ -1114,33 +921,25 @@ public class WorldAccess
                     ? lv.get(locator.offset).getString()
                     : stackArg.getItem() != Items.PAINTING ? "up" : "north";
             boolean sneakPlace = false;
-            if (lv.size() > locator.offset + 1)
-            {
+            if (lv.size() > locator.offset + 1) {
                 sneakPlace = lv.get(locator.offset + 1).getBoolean();
             }
 
             BlockValue.PlacementContext ctx = BlockValue.PlacementContext.from(cc.level(), where, facing, sneakPlace, stackArg);
 
-            if (!(stackArg.getItem() instanceof final BlockItem blockItem))
-            {
+            if (!(stackArg.getItem() instanceof final BlockItem blockItem)) {
                 InteractionResult useResult = ctx.getItemInHand().useOn(ctx);
-                if (useResult == InteractionResult.CONSUME || useResult == InteractionResult.SUCCESS)
-                {
+                if (useResult == InteractionResult.CONSUME || useResult == InteractionResult.SUCCESS) {
                     return Value.TRUE;
                 }
-            }
-            else
-            { // not sure we need special case for block items, since useOnBlock can do that as well
-                if (!ctx.canPlace())
-                {
+            } else { // not sure we need special case for block items, since useOnBlock can do that as well
+                if (!ctx.canPlace()) {
                     return Value.FALSE;
                 }
                 BlockState placementState = blockItem.getBlock().getStateForPlacement(ctx);
-                if (placementState != null)
-                {
+                if (placementState != null) {
                     Level level = ctx.getLevel();
-                    if (placementState.canSurvive(level, where))
-                    {
+                    if (placementState.canSurvive(level, where)) {
                         level.setBlock(where, placementState, 2);
                         SoundType blockSoundGroup = placementState.getSoundType();
                         level.playSound(null, where, blockSoundGroup.getPlaceSound(), SoundSource.BLOCKS, (blockSoundGroup.getVolume() + 1.0F) / 2.0F, blockSoundGroup.getPitch() * 0.8F);
@@ -1170,11 +969,9 @@ public class WorldAccess
             BlockArgument locator = BlockArgument.findIn((CarpetContext) c, lv, 0, true);
             BlockState state = locator.block.getBlockState();
             StateDefinition<Block, BlockState> states = state.getBlock().getStateDefinition();
-            if (locator.offset == lv.size())
-            {
+            if (locator.offset == lv.size()) {
                 Map<Value, Value> properties = new HashMap<>();
-                for (Property<?> p : states.getProperties())
-                {
+                for (Property<?> p : states.getProperties()) {
                     properties.put(StringValue.of(p.getName()), ValueConversions.fromProperty(state, p));
                 }
                 return MapValue.wrap(properties);
@@ -1188,8 +985,7 @@ public class WorldAccess
         {
             CarpetContext cc = (CarpetContext) c;
             Registry<Block> blocks = cc.registry(Registries.BLOCK);
-            if (lv.isEmpty())
-            {
+            if (lv.isEmpty()) {
                 return ListValue.wrap(blocks.listElements().map(blockReference -> ValueConversions.of(blockReference.key().identifier())));
             }
             Identifier tag = InputValidator.identifierOf(lv.get(0).getString());
@@ -1201,13 +997,11 @@ public class WorldAccess
         {
             CarpetContext cc = (CarpetContext) c;
             Registry<Block> blocks = cc.registry(Registries.BLOCK);
-            if (lv.isEmpty())
-            {
+            if (lv.isEmpty()) {
                 return ListValue.wrap(blocks.getTags().map(ValueConversions::of));
             }
             BlockArgument blockLocator = BlockArgument.findIn(cc, lv, 0, true);
-            if (blockLocator.offset == lv.size())
-            {
+            if (blockLocator.offset == lv.size()) {
                 Block target = blockLocator.block.getBlockState().getBlock();
                 return ListValue.wrap(blocks.getTags().filter(e -> e.stream().anyMatch(h -> (h.value() == target))).map(ValueConversions::of));
             }
@@ -1219,8 +1013,7 @@ public class WorldAccess
         expression.addContextFunction("biome", -1, (c, t, lv) -> {
             CarpetContext cc = (CarpetContext) c;
             ServerLevel world = cc.level();
-            if (lv.isEmpty())
-            {
+            if (lv.isEmpty()) {
                 return ListValue.wrap(cc.registry(Registries.BIOME).listElements().map(biomeReference -> ValueConversions.of(biomeReference.key().identifier())));
             }
 
@@ -1229,8 +1022,7 @@ public class WorldAccess
             if (lv.size() == 1
                     && lv.get(0) instanceof final MapValue map
                     && biomeSource instanceof final MultiNoiseBiomeSource mnbs
-            )
-            {
+            ) {
                 Value temperature = map.get(new StringValue("temperature"));
                 nullCheck(temperature, "temperature");
 
@@ -1264,28 +1056,22 @@ public class WorldAccess
 
             BlockArgument locator = BlockArgument.findIn(cc, lv, 0, false, false, true);
 
-            if (locator.replacement != null)
-            {
+            if (locator.replacement != null) {
                 biome = world.registryAccess().lookupOrThrow(Registries.BIOME).getValue(InputValidator.identifierOf(locator.replacement));
-                if (biome == null)
-                {
+                if (biome == null) {
                     throw new ThrowStatement(locator.replacement, Throwables.UNKNOWN_BIOME);
                 }
-            }
-            else
-            {
+            } else {
                 biome = world.getBiome(locator.block.getPos()).value();
             }
             // in locatebiome
-            if (locator.offset == lv.size())
-            {
+            if (locator.offset == lv.size()) {
                 Identifier biomeId = cc.registry(Registries.BIOME).getKey(biome);
                 return NBTSerializableValue.nameFromRegistryId(biomeId);
             }
             String biomeFeature = lv.get(locator.offset).getString();
             BiFunction<ServerLevel, Biome, Value> featureProvider = BiomeInfo.biomeFeatures.get(biomeFeature);
-            if (featureProvider == null)
-            {
+            if (featureProvider == null) {
                 throw new InternalExpressionException("Unknown biome feature: " + biomeFeature);
             }
             return featureProvider.apply(world, biome);
@@ -1295,8 +1081,7 @@ public class WorldAccess
         {
             CarpetContext cc = (CarpetContext) c;
             BlockArgument locator = BlockArgument.findIn(cc, lv, 0);
-            if (lv.size() == locator.offset)
-            {
+            if (lv.size() == locator.offset) {
                 throw new InternalExpressionException("'set_biome' needs a biome name as an argument");
             }
             String biomeName = lv.get(locator.offset).getString();
@@ -1304,8 +1089,7 @@ public class WorldAccess
             Holder<Biome> biome = cc.registry(Registries.BIOME).get(ResourceKey.create(Registries.BIOME, InputValidator.identifierOf(biomeName)))
                     .orElseThrow(() -> new ThrowStatement(biomeName, Throwables.UNKNOWN_BIOME));
             boolean doImmediateUpdate = true;
-            if (lv.size() > locator.offset + 1)
-            {
+            if (lv.size() > locator.offset + 1) {
                 doImmediateUpdate = lv.get(locator.offset + 1).getBoolean();
             }
             ServerLevel world = cc.level();
@@ -1314,21 +1098,17 @@ public class WorldAccess
             int biomeX = QuartPos.fromBlock(pos.getX());
             int biomeY = QuartPos.fromBlock(pos.getY());
             int biomeZ = QuartPos.fromBlock(pos.getZ());
-            try
-            {
+            try {
                 int i = QuartPos.fromBlock(chunk.getMinY());
                 int j = i + QuartPos.fromBlock(chunk.getHeight()) - 1;
                 int k = Mth.clamp(biomeY, i, j);
                 int l = chunk.getSectionIndex(QuartPos.toBlock(k));
                 // accessing outside of the interface - might be dangerous in the future.
                 ((PalettedContainer<Holder<Biome>>) chunk.getSection(l).getBiomes()).set(biomeX & 3, k & 3, biomeZ & 3, biome);
-            }
-            catch (Throwable var8)
-            {
+            } catch (Throwable var8) {
                 return Value.FALSE;
             }
-            if (doImmediateUpdate)
-            {
+            if (doImmediateUpdate) {
                 WorldTools.forceChunkUpdate(pos, world);
             }
             chunk.markUnsaved();
@@ -1350,8 +1130,7 @@ public class WorldAccess
             BlockPos pos = locator.block.getPos();
             Map<Structure, LongSet> references = world.getChunk(pos.getX() >> 4, pos.getZ() >> 4, ChunkStatus.STRUCTURE_REFERENCES).getAllReferences();
             Registry<Structure> reg = cc.registry(Registries.STRUCTURE);
-            if (lv.size() == locator.offset)
-            {
+            if (lv.size() == locator.offset) {
                 return ListValue.wrap(references.entrySet().stream().
                         filter(e -> e.getValue() != null && !e.getValue().isEmpty()).
                         map(e -> NBTSerializableValue.nameFromRegistryId(reg.getKey(e.getKey())))
@@ -1359,13 +1138,11 @@ public class WorldAccess
             }
             String simpleStructureName = lv.get(locator.offset).getString().toLowerCase(Locale.ROOT);
             Structure structureName = reg.getValue(InputValidator.identifierOf(simpleStructureName));
-            if (structureName == null)
-            {
+            if (structureName == null) {
                 return Value.NULL;
             }
             LongSet structureReferences = references.get(structureName);
-            if (structureReferences == null || structureReferences.isEmpty())
-            {
+            if (structureReferences == null || structureReferences.isEmpty()) {
                 return ListValue.of();
             }
             return ListValue.wrap(structureReferences.longStream().mapToObj(l -> ListValue.of(
@@ -1389,64 +1166,47 @@ public class WorldAccess
             boolean needSize = false;
             boolean singleOutput = false;
             Registry<Structure> reg = cc.registry(Registries.STRUCTURE);
-            if (lv.size() > locator.offset)
-            {
+            if (lv.size() > locator.offset) {
                 Value requested = lv.get(locator.offset);
-                if (!requested.isNull())
-                {
+                if (!requested.isNull()) {
                     String reqString = requested.getString();
                     Identifier id = InputValidator.identifierOf(reqString);
                     Structure requestedStructure = reg.getValue(id);
-                    if (requestedStructure != null)
-                    {
+                    if (requestedStructure != null) {
                         singleOutput = true;
                         structure.add(requestedStructure);
-                    }
-                    else
-                    {
+                    } else {
                         StructureType<?> sss = cc.registry(Registries.STRUCTURE_TYPE).getValue(id);
                         reg.entrySet().stream().filter(e -> e.getValue().type() == sss).forEach(e -> structure.add(e.getValue()));
                     }
-                    if (structure.isEmpty())
-                    {
+                    if (structure.isEmpty()) {
                         throw new ThrowStatement(reqString, Throwables.UNKNOWN_STRUCTURE);
                     }
 
-                }
-                else
-                {
+                } else {
                     structure.addAll(reg.entrySet().stream().map(Map.Entry::getValue).toList());
                 }
-                if (lv.size() > locator.offset + 1)
-                {
+                if (lv.size() > locator.offset + 1) {
                     needSize = lv.get(locator.offset + 1).getBoolean();
                 }
-            }
-            else
-            {
+            } else {
                 structure.addAll(reg.entrySet().stream().map(Map.Entry::getValue).toList());
             }
-            if (singleOutput)
-            {
+            if (singleOutput) {
                 StructureStart start = FeatureGenerator.shouldStructureStartAt(world, pos, structure.get(0), needSize);
                 return start == null ? Value.NULL : !needSize ? Value.TRUE : ValueConversions.of(start, cc.registryAccess());
             }
             Map<Value, Value> ret = new HashMap<>();
-            for (Structure str : structure)
-            {
+            for (Structure str : structure) {
                 StructureStart start;
-                try
-                {
+                try {
                     start = FeatureGenerator.shouldStructureStartAt(world, pos, str, needSize);
-                }
-                catch (NullPointerException npe)
-                {
+                } catch (NullPointerException npe) {
                     CarpetScriptServer.LOG.error("Failed to detect structure: " + reg.getKey(str));
                     start = null;
                 }
 
-                if (start == null)
-                {
+                if (start == null) {
                     continue;
                 }
 
@@ -1464,14 +1224,11 @@ public class WorldAccess
             BlockPos pos = locator.block.getPos();
             Map<Structure, StructureStart> structures = world.getChunk(pos.getX() >> 4, pos.getZ() >> 4, ChunkStatus.STRUCTURE_STARTS).getAllStarts();
             Registry<Structure> reg = cc.registry(Registries.STRUCTURE);
-            if (lv.size() == locator.offset)
-            {
+            if (lv.size() == locator.offset) {
                 Map<Value, Value> structureList = new HashMap<>();
-                for (Map.Entry<Structure, StructureStart> entry : structures.entrySet())
-                {
+                for (Map.Entry<Structure, StructureStart> entry : structures.entrySet()) {
                     StructureStart start = entry.getValue();
-                    if (start == StructureStart.INVALID_START)
-                    {
+                    if (start == StructureStart.INVALID_START) {
                         continue;
                     }
                     BoundingBox box = start.getBoundingBox();
@@ -1494,14 +1251,12 @@ public class WorldAccess
             ServerLevel world = cc.level();
             BlockPos pos = locator.block.getPos();
 
-            if (lv.size() == locator.offset)
-            {
+            if (lv.size() == locator.offset) {
                 throw new InternalExpressionException("'set_structure requires at least position and a structure name");
             }
             String structureName = lv.get(locator.offset).getString().toLowerCase(Locale.ROOT);
             Structure configuredStructure = FeatureGenerator.resolveConfiguredStructure(structureName, world, pos);
-            if (configuredStructure == null)
-            {
+            if (configuredStructure == null) {
                 throw new ThrowStatement(structureName, Throwables.UNKNOWN_STRUCTURE);
             }
             // good 'ol pointer
@@ -1510,8 +1265,7 @@ public class WorldAccess
             ((CarpetContext) c).server().executeBlocking(() ->
             {
                 Map<Structure, StructureStart> structures = world.getChunk(pos).getAllStarts();
-                if (lv.size() == locator.offset + 1)
-                {
+                if (lv.size() == locator.offset + 1) {
                     boolean res = FeatureGenerator.plopGrid(configuredStructure, ((CarpetContext) c).level(), locator.block.getPos());
                     result[0] = res ? Value.TRUE : Value.FALSE;
                     return;
@@ -1519,8 +1273,7 @@ public class WorldAccess
                 Value newValue = lv.get(locator.offset + 1);
                 if (newValue.isNull()) // remove structure
                 {
-                    if (!structures.containsKey(configuredStructure))
-                    {
+                    if (!structures.containsKey(configuredStructure)) {
                         return;
                     }
                     StructureStart start = structures.get(configuredStructure);
@@ -1534,8 +1287,7 @@ public class WorldAccess
                             // getting a chunk will convert it to full, allowing to modify references
                             Map<Structure, LongSet> references =
                                     world.getChunk(chpos.getWorldPosition()).getAllReferences();
-                            if (references.containsKey(configuredStructure) && references.get(configuredStructure) != null)
-                            {
+                            if (references.containsKey(configuredStructure) && references.get(configuredStructure) != null) {
                                 references.get(configuredStructure).remove(structureChunkPos.pack());
                             }
                         }
@@ -1627,8 +1379,7 @@ public class WorldAccess
             BlockArgument locator = BlockArgument.findIn(cc, lv, 0);
             BlockPos pos = locator.block.getPos();
             double requiredCharge = 1;
-            if (lv.size() > locator.offset)
-            {
+            if (lv.size() > locator.offset) {
                 requiredCharge = NumericValue.asNumber(lv.get(locator.offset)).getDouble();
             }
             NaturalSpawner.SpawnState charger = cc.level().getChunkSource().getLastSpawnState();
@@ -1641,19 +1392,16 @@ public class WorldAccess
             CarpetContext cc = (CarpetContext) c;
             BlockArgument locator = BlockArgument.findIn(cc, lv, 0);
             BlockPos pos = locator.block.getPos();
-            if (lv.size() != locator.offset + 2)
-            {
+            if (lv.size() != locator.offset + 2) {
                 throw new InternalExpressionException("'add_chunk_ticket' requires block position, ticket type and radius");
             }
             String type = lv.get(locator.offset).getString();
             TicketType ticket = ticketTypes.get(type.toLowerCase(Locale.ROOT));
-            if (ticket == null)
-            {
+            if (ticket == null) {
                 throw new InternalExpressionException("Unknown ticket type: " + type);
             }
             int radius = NumericValue.asNumber(lv.get(locator.offset + 1)).getInt();
-            if (radius < 1 || radius > 32)
-            {
+            if (radius < 1 || radius > 32) {
                 throw new InternalExpressionException("Ticket radius should be between 1 and 32 chunks");
             }
             // due to types we will wing it:
@@ -1661,13 +1409,10 @@ public class WorldAccess
             if (ticket == TicketType.PORTAL) // portal
             {
                 cc.level().getChunkSource().addTicketWithRadius(TicketType.PORTAL, target, radius);
-            }
-            else if (ticket == TicketType.ENDER_PEARL) // post teleport
+            } else if (ticket == TicketType.ENDER_PEARL) // post teleport
             {
                 cc.level().getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, target, radius);
-            }
-            else
-            {
+            } else {
                 cc.level().getChunkSource().addTicketWithRadius(TicketType.UNKNOWN, target, radius);
             }
             return new NumericValue(ticket.timeout());
@@ -1676,16 +1421,14 @@ public class WorldAccess
         expression.addContextFunction("sample_noise", -1, (c, t, lv) ->
         {
             CarpetContext cc = (CarpetContext) c;
-            if (lv.isEmpty())
-            {
+            if (lv.isEmpty()) {
                 return ListValue.wrap(cc.registry(Registries.DENSITY_FUNCTION).keySet().stream().map(ValueConversions::of));
             }
             ServerLevel level = cc.level();
             BlockArgument locator = BlockArgument.findIn(cc, lv, 0);
             BlockPos pos = locator.block.getPos();
             String[] densityFunctionQueries = lv.stream().skip(locator.offset).map(Value::getString).toArray(String[]::new);
-            if (densityFunctionQueries.length == 0)
-            {
+            if (densityFunctionQueries.length == 0) {
                 return ListValue.wrap(cc.registry(Registries.DENSITY_FUNCTION).keySet().stream().map(ValueConversions::of));
             }
             NoiseRouter router = level.getChunkSource().randomState().router();
@@ -1695,10 +1438,8 @@ public class WorldAccess
         });
     }
 
-    public static double sampleNoise(NoiseRouter router, ServerLevel level, String what, BlockPos pos)
-    {
-        DensityFunction densityFunction = switch (what)
-        {
+    public static double sampleNoise(NoiseRouter router, ServerLevel level, String what, BlockPos pos) {
+        DensityFunction densityFunction = switch (what) {
             case "barrier_noise" -> router.barrierNoise();
             case "fluid_level_floodedness_noise" -> router.fluidLevelFloodednessNoise();
             case "fluid_level_spread_noise" -> router.fluidLevelSpreadNoise();
@@ -1725,36 +1466,33 @@ public class WorldAccess
         String densityFunctionQuery = pair.getValue();
         ChunkGenerator generator = level.getChunkSource().getGenerator();
 
-        if (generator instanceof final NoiseBasedChunkGenerator noiseBasedChunkGenerator)
-        {
+        if (generator instanceof final NoiseBasedChunkGenerator noiseBasedChunkGenerator) {
             Registry<DensityFunction> densityFunctionRegistry = level.registryAccess().lookupOrThrow(Registries.DENSITY_FUNCTION);
             NoiseRouter router = noiseBasedChunkGenerator.generatorSettings().value().noiseRouter();
-            DensityFunction densityFunction = switch (densityFunctionQuery)
-                    {
-                        case "barrier_noise" -> router.barrierNoise();
-                        case "fluid_level_floodedness_noise" -> router.fluidLevelFloodednessNoise();
-                        case "fluid_level_spread_noise" -> router.fluidLevelSpreadNoise();
-                        case "lava_noise" -> router.lavaNoise();
-                        case "temperature" -> router.temperature();
-                        case "vegetation" -> router.vegetation();
-                        case "continents" -> router.continents();
-                        case "erosion" -> router.erosion();
-                        case "depth" -> router.depth();
-                        case "ridges" -> router.ridges();
-                        case "preliminary_surface_level" -> router.preliminarySurfaceLevel();
-                        case "final_density" -> router.finalDensity();
-                        case "vein_toggle" -> router.veinToggle();
-                        case "vein_ridged" -> router.veinRidged();
-                        case "vein_gap" -> router.veinGap();
-                        default -> {
-                            DensityFunction result = densityFunctionRegistry.getValue(InputValidator.identifierOf(densityFunctionQuery));
-                            if (result == null)
-                            {
-                                throw new InternalExpressionException("Density function '" + densityFunctionQuery + "' is not defined in the registies.");
-                            }
-                            yield result;
-                        }
-                    };
+            DensityFunction densityFunction = switch (densityFunctionQuery) {
+                case "barrier_noise" -> router.barrierNoise();
+                case "fluid_level_floodedness_noise" -> router.fluidLevelFloodednessNoise();
+                case "fluid_level_spread_noise" -> router.fluidLevelSpreadNoise();
+                case "lava_noise" -> router.lavaNoise();
+                case "temperature" -> router.temperature();
+                case "vegetation" -> router.vegetation();
+                case "continents" -> router.continents();
+                case "erosion" -> router.erosion();
+                case "depth" -> router.depth();
+                case "ridges" -> router.ridges();
+                case "preliminary_surface_level" -> router.preliminarySurfaceLevel();
+                case "final_density" -> router.finalDensity();
+                case "vein_toggle" -> router.veinToggle();
+                case "vein_ridged" -> router.veinRidged();
+                case "vein_gap" -> router.veinGap();
+                default -> {
+                    DensityFunction result = densityFunctionRegistry.getValue(InputValidator.identifierOf(densityFunctionQuery));
+                    if (result == null) {
+                        throw new InternalExpressionException("Density function '" + densityFunctionQuery + "' is not defined in the registies.");
+                    }
+                    yield result;
+                }
+            };
 
             RandomState randomState = RandomState.create(
                     noiseBasedChunkGenerator.generatorSettings().value(),

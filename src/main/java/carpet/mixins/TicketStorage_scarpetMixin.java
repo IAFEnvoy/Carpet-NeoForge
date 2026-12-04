@@ -11,13 +11,13 @@ import org.spongepowered.asm.mixin.Shadow;
 import java.util.List;
 
 @Mixin(TicketStorage.class)
-public class TicketStorage_scarpetMixin implements TicketsFetcherInterface
-{
-    @Shadow @Final private Long2ObjectOpenHashMap<List<Ticket>> tickets;
+public class TicketStorage_scarpetMixin implements TicketsFetcherInterface {
+    @Shadow
+    @Final
+    private Long2ObjectOpenHashMap<List<Ticket>> tickets;
 
     @Override
-    public Long2ObjectOpenHashMap<List<Ticket>> getTicketsByPosition()
-    {
-        return tickets;
+    public Long2ObjectOpenHashMap<List<Ticket>> getTicketsByPosition() {
+        return this.tickets;
     }
 }

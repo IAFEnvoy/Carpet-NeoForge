@@ -1,11 +1,8 @@
 package carpet.mixins;
 
-import carpet.fakes.BlockPistonBehaviourInterface;
-import org.spongepowered.asm.mixin.Mixin;
-
 import carpet.CarpetSettings;
 import carpet.CarpetSettings.ChainStoneMode;
-
+import carpet.fakes.BlockPistonBehaviourInterface;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
@@ -15,6 +12,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChainBlock;
 import net.minecraft.world.level.block.EndRodBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(ChainBlock.class)
 public class ChainBlock_customStickyMixin implements BlockPistonBehaviourInterface {
@@ -25,7 +23,7 @@ public class ChainBlock_customStickyMixin implements BlockPistonBehaviourInterfa
     }
 
     public boolean isStickyBlock(BlockState state) {
-        return isSticky(state);
+        return this.isSticky(state);
     }
 
     @Override
@@ -39,7 +37,7 @@ public class ChainBlock_customStickyMixin implements BlockPistonBehaviourInterfa
         if (CarpetSettings.chainStone == ChainStoneMode.STICK_TO_ALL) {
             return true;
         }
-        if (neighborState.is((Block)(Object)this)) {
+        if (neighborState.is((Block) (Object) this)) {
             return axis == neighborState.getValue(ChainBlock.AXIS);
         }
         if (neighborState.is(Blocks.END_ROD)) {

@@ -12,15 +12,13 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(BlockBehaviour.BlockStateBase.class)
-public abstract class BlockBehaviourBlockStateBase_mixin
-{
-    @Shadow public abstract Block getBlock();
+public abstract class BlockBehaviourBlockStateBase_mixin {
+    @Shadow
+    public abstract Block getBlock();
 
     @Inject(method = "getPistonPushReaction", at = @At("HEAD"), cancellable = true)
-    private void onGetPistonPushReaction(CallbackInfoReturnable<PushReaction> cir)
-    {
-        if (CarpetSettings.movableAmethyst && getBlock() instanceof BuddingAmethystBlock)
-        {
+    private void onGetPistonPushReaction(CallbackInfoReturnable<PushReaction> cir) {
+        if (CarpetSettings.movableAmethyst && this.getBlock() instanceof BuddingAmethystBlock) {
             cir.setReturnValue(PushReaction.NORMAL);
         }
     }

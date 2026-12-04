@@ -6,7 +6,6 @@ import carpet.CarpetSettings;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
-
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -29,8 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * resources for very early calls (such as the rule dump) where the server has not
  * loaded its data packs yet.</p>
  */
-public class Translations
-{
+public class Translations {
     /**
      * Per-language translations contributed by {@link CarpetExtension}s.
      * Server I18n only reads resource packs, so extension-provided maps are overlaid
@@ -45,8 +43,7 @@ public class Translations
     /**
      * Translates a key using Carpet's configured fallback language.
      */
-    public static String tr(String key)
-    {
+    public static String tr(String key) {
         return tr((CommandSourceStack) null, key);
     }
 
@@ -54,8 +51,7 @@ public class Translations
      * Translates a key, returning {@code str} when the key is not present.
      * This overload is the historical "default value" overload, not a format-argument overload.
      */
-    public static String tr(String key, String str)
-    {
+    public static String tr(String key, String str) {
         String translated = tr((CommandSourceStack) null, key);
         return translated.equals(key) ? str : translated;
     }
@@ -64,23 +60,18 @@ public class Translations
      * Translates a key for the language of {@code source} (or Carpet's configured
      * language when the source is not a player) and applies the supplied format arguments.
      */
-    public static String tr(CommandSourceStack source, String key, Object... args)
-    {
+    public static String tr(CommandSourceStack source, String key, Object... args) {
         String language = languageFor(source);
         String translation = extensionTranslations(language).get(key);
-        if (translation == null)
-        {
+        if (translation == null) {
             translation = extensionTranslations(DEFAULT_LANGUAGE).get(key);
         }
-        if (translation == null)
-        {
+        if (translation == null) {
             translation = serverI18nTranslate(language, key);
-            if (translation.equals(key))
-            {
+            if (translation.equals(key)) {
                 // Server I18n has no data before the server loads its packs (e.g. rule dumps).
                 String defaultTranslation = getDefaultTranslation(key);
-                if (defaultTranslation != null)
-                {
+                if (defaultTranslation != null) {
                     translation = defaultTranslation;
                 }
             }
@@ -88,24 +79,20 @@ public class Translations
         return args.length == 0 ? translation : String.format(translation, args);
     }
 
-    public static String trOrNull(String key)
-    {
+    public static String trOrNull(String key) {
         String translated = tr(key);
         return translated.equals(key) ? null : translated;
     }
 
-    public static boolean hasTranslations()
-    {
+    public static boolean hasTranslations() {
         return getDefaultTranslation(TranslationKeys.VERSION) != null;
     }
 
-    public static boolean hasTranslation(String key)
-    {
+    public static boolean hasTranslation(String key) {
         return !tr(key).equals(key);
     }
 
-    public static Map<String, String> getTranslationFromResourcePath(String path)
-    {
+    public static Map<String, String> getTranslationFromResourcePath(String path) {
         InputStream langFile = Translations.class.getClassLoader().getResourceAsStream(path);
         if (langFile == null) {
             // we don't have that language
@@ -113,34 +100,29 @@ public class Translations
         }
         Gson gson = new GsonBuilder().setLenient().create();
         return gson.fromJson(new InputStreamReader(langFile, StandardCharsets.UTF_8),
-                new TypeToken<Map<String, String>>() {});
+                new TypeToken<Map<String, String>>() {
+                });
     }
 
     /**
      * Clears the cache of extension-provided translations, so extensions can reload
      * their language data on {@code /reload}.
      */
-    public static void updateLanguage()
-    {
+    public static void updateLanguage() {
         EXTENSION_TRANSLATIONS.clear();
     }
 
-    public static boolean isValidLanguage(String newValue)
-    {
+    public static boolean isValidLanguage(String newValue) {
         // will put some validations for availble languages at some point
         return true;
     }
 
-    private static String languageFor(CommandSourceStack source)
-    {
-        if (source != null && source.isPlayer())
-        {
+    private static String languageFor(CommandSourceStack source) {
+        if (source != null && source.isPlayer()) {
             ServerPlayer player = source.getPlayer();
-            if (player != null)
-            {
+            if (player != null) {
                 String language = player.clientInformation().language();
-                if (language != null && !language.isEmpty())
-                {
+                if (language != null && !language.isEmpty()) {
                     return language;
                 }
             }
@@ -148,44 +130,34 @@ public class Translations
         return CarpetSettings.language;
     }
 
-    private static Map<String, String> extensionTranslations(String language)
-    {
+    private static Map<String, String> extensionTranslations(String language) {
         return EXTENSION_TRANSLATIONS.computeIfAbsent(language, Translations::loadExtensionTranslations);
     }
 
-    private static Map<String, String> loadExtensionTranslations(String language)
-    {
+    private static Map<String, String> loadExtensionTranslations(String language) {
         Map<String, String> translations = new HashMap<>();
-        for (CarpetExtension ext : CarpetServer.extensions)
-        {
+        for (CarpetExtension ext : CarpetServer.extensions) {
             Map<String, String> extMappings = ext.canHasTranslations(language);
-            if (extMappings != null)
-            {
+            if (extMappings != null) {
                 extMappings.forEach(translations::putIfAbsent);
             }
         }
         return translations;
     }
 
-    private static String serverI18nTranslate(String language, String key)
-    {
-        try
-        {
+    private static String serverI18nTranslate(String language, String key) {
+        try {
             return ServerI18nBridge.translate(language, key);
-        }
-        catch (LinkageError ignored)
-        {
+        } catch (LinkageError ignored) {
             // Server I18n is a server-side dependency; a client-only Carpet install
             // falls back to the bundled en_us resources below.
             return key;
         }
     }
 
-    private static String getDefaultTranslation(String key)
-    {
+    private static String getDefaultTranslation(String key) {
         Map<String, String> translations = DEFAULT_TRANSLATIONS;
-        if (translations == null)
-        {
+        if (translations == null) {
             translations = getTranslationFromResourcePath("data/carpet/lang/en_us.json");
             DEFAULT_TRANSLATIONS = translations;
         }

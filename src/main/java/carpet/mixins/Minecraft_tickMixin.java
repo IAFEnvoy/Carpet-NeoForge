@@ -8,11 +8,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Minecraft.class)
-public class Minecraft_tickMixin
-{
+public class Minecraft_tickMixin {
     @Inject(method = "getTickTargetMillis", at = @At("HEAD"), cancellable = true)
-    private void onGetTickTargetMillis(final float f, final CallbackInfoReturnable<Float> cir)
-    {
+    private void onGetTickTargetMillis(final float f, final CallbackInfoReturnable<Float> cir) {
         if (!CarpetSettings.smoothClientAnimations) {
             cir.setReturnValue(f);
         }

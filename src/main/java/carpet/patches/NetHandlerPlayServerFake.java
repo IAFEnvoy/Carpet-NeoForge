@@ -9,31 +9,27 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.entity.Relative;
+
 import java.util.Set;
 
-public class NetHandlerPlayServerFake extends ServerGamePacketListenerImpl
-{
-    public NetHandlerPlayServerFake(final MinecraftServer minecraftServer, final Connection connection, final ServerPlayer serverPlayer, final CommonListenerCookie i)
-    {
+public class NetHandlerPlayServerFake extends ServerGamePacketListenerImpl {
+    public NetHandlerPlayServerFake(final MinecraftServer minecraftServer, final Connection connection, final ServerPlayer serverPlayer, final CommonListenerCookie i) {
         super(minecraftServer, connection, serverPlayer, i);
     }
 
     @Override
-    public void disconnect(Component message)
-    {
-        if (message.getContents() instanceof TranslatableContents text && (text.getKey().equals("multiplayer.disconnect.idling") || text.getKey().equals("multiplayer.disconnect.duplicate_login")))
-        {
-            ((EntityPlayerMPFake) player).kill(message);
+    public void disconnect(Component message) {
+        if (message.getContents() instanceof TranslatableContents text && (text.getKey().equals("multiplayer.disconnect.idling") || text.getKey().equals("multiplayer.disconnect.duplicate_login"))) {
+            ((EntityPlayerMPFake) this.player).kill(message);
         }
     }
 
     @Override
-    public void teleport(PositionMoveRotation positionMoveRotation, Set<Relative> set)
-    {
+    public void teleport(PositionMoveRotation positionMoveRotation, Set<Relative> set) {
         super.teleport(positionMoveRotation, set);
-        if (player.level().getPlayerByUUID(player.getUUID()) != null) {
-            resetPosition();
-            player.level().getChunkSource().move(player);
+        if (this.player.level().getPlayerByUUID(this.player.getUUID()) != null) {
+            this.resetPosition();
+            this.player.level().getChunkSource().move(this.player);
         }
     }
 

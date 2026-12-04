@@ -9,11 +9,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientCommonPacketListenerImpl.class)
-public class ClientCommonPacketListenerImpl_customPacketMixin
-{
+public class ClientCommonPacketListenerImpl_customPacketMixin {
     @Inject(method = "onDisconnect", at = @At("HEAD"))
-    private void onCMDisconnected(DisconnectionDetails reason, CallbackInfo ci)
-    {
+    private void onCMDisconnected(DisconnectionDetails reason, CallbackInfo ci) {
         CarpetClient.disconnect();
     }
 }

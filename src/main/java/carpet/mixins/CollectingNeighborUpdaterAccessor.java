@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface CollectingNeighborUpdaterAccessor {
     @Accessor("count")
     void setCount(int count);
+
     @Accessor("maxChainedNeighborUpdates")
     int getMaxChainedNeighborUpdates();
 }

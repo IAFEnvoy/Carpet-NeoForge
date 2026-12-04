@@ -17,12 +17,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.DyeItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.item.*;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.Level;
@@ -32,13 +27,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.MapColor;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static java.util.Map.entry;
@@ -48,8 +37,7 @@ import static java.util.Map.entry;
  * colour in MC.
  */
 
-public class HopperCounter
-{
+public class HopperCounter {
     /**
      * A map of all the {@link HopperCounter} counters.
      */
@@ -61,11 +49,9 @@ public class HopperCounter
 
     public static final TextColor WHITE = TextColor.fromLegacyFormat(ChatFormatting.WHITE);
 
-    static
-    {
+    static {
         EnumMap<DyeColor, HopperCounter> counterMap = new EnumMap<>(DyeColor.class);
-        for (DyeColor color : DyeColor.values())
-        {
+        for (DyeColor color : DyeColor.values()) {
             counterMap.put(color, new HopperCounter(color));
         }
         COUNTERS = Collections.unmodifiableMap(counterMap);
@@ -97,13 +83,11 @@ public class HopperCounter
     private long startMillis;
     // private PubSubInfoProvider<Long> pubSubProvider;
 
-    private HopperCounter(DyeColor color)
-    {
-        startTick = -1;
+    private HopperCounter(DyeColor color) {
+        this.startTick = -1;
         this.color = color;
         String hexColor = Integer.toHexString(color.getTextColor() & 0xFFFFFF); // don't get alpha
-        if (hexColor.length() < 6)
-        {
+        if (hexColor.length() < 6) {
             hexColor = "0".repeat(6 - hexColor.length()) + hexColor;
         }
         this.coloredName = '#' + hexColor + ' ' + color.getName();
@@ -114,26 +98,23 @@ public class HopperCounter
      * {@link HopperCounter#startMillis} variables are initialised, so you can place the counters and then start the farm
      * after all the collection is sorted out.
      */
-    public void add(MinecraftServer server, ItemStack stack)
-    {
-        if (startTick < 0)
-        {
-            startTick = server.overworld().getGameTime();
-            startMillis = System.currentTimeMillis();
+    public void add(MinecraftServer server, ItemStack stack) {
+        if (this.startTick < 0) {
+            this.startTick = server.overworld().getGameTime();
+            this.startMillis = System.currentTimeMillis();
         }
         Item item = stack.getItem();
-        counter.put(item, counter.getLong(item) + stack.getCount());
+        this.counter.put(item, this.counter.getLong(item) + stack.getCount());
         // pubSubProvider.publish();
     }
 
     /**
      * Resets the counter, clearing its items but keeping the clock running.
      */
-    public void reset(MinecraftServer server)
-    {
-        counter.clear();
-        startTick = server.overworld().getGameTime();
-        startMillis = System.currentTimeMillis();
+    public void reset(MinecraftServer server) {
+        this.counter.clear();
+        this.startTick = server.overworld().getGameTime();
+        this.startMillis = System.currentTimeMillis();
         // pubSubProvider.publish();
     }
 
@@ -142,13 +123,10 @@ public class HopperCounter
      *
      * @param fresh Whether or not to start the clocks going immediately or later.
      */
-    public static void resetAll(MinecraftServer server, boolean fresh)
-    {
-        for (HopperCounter counter : COUNTERS.values())
-        {
+    public static void resetAll(MinecraftServer server, boolean fresh) {
+        for (HopperCounter counter : COUNTERS.values()) {
             counter.reset(server);
-            if (fresh)
-            {
+            if (fresh) {
                 counter.startTick = -1;
             }
         }
@@ -157,24 +135,19 @@ public class HopperCounter
     /**
      * Prints all the counters to chat, nicely formatted, and you can choose whether to diplay in in game time or IRL time
      */
-    public static List<Component> formatAll(MinecraftServer server, boolean realtime)
-    {
+    public static List<Component> formatAll(MinecraftServer server, boolean realtime) {
         List<Component> text = new ArrayList<>();
 
-        for (HopperCounter counter : COUNTERS.values())
-        {
+        for (HopperCounter counter : COUNTERS.values()) {
             List<Component> temp = counter.format(server, realtime, false);
-            if (temp.size() > 1)
-            {
-                if (!text.isEmpty())
-                {
+            if (temp.size() > 1) {
+                if (!text.isEmpty()) {
                     text.add(Messenger.s(""));
                 }
                 text.addAll(temp);
             }
         }
-        if (text.isEmpty())
-        {
+        if (text.isEmpty()) {
             text.add(Messenger.s("No items have been counted yet."));
         }
         return text;
@@ -184,43 +157,37 @@ public class HopperCounter
      * Prints a single counter's contents and timings to chat, with the option to keep it short (so no item breakdown,
      * only rates). Again, realtime displays IRL time as opposed to in game time.
      */
-    public List<Component> format(MinecraftServer server, boolean realTime, boolean brief)
-    {
-        long ticks = Math.max(realTime ? (System.currentTimeMillis() - startMillis) / 50 : server.overworld().getGameTime() - startTick, 1);
-        if (startTick < 0 || ticks == 0)
-        {
-            if (brief)
-            {
-                return Collections.singletonList(Messenger.c("b" + coloredName, "w : ", "gi -, -/h, - min "));
+    public List<Component> format(MinecraftServer server, boolean realTime, boolean brief) {
+        long ticks = Math.max(realTime ? (System.currentTimeMillis() - this.startMillis) / 50 : server.overworld().getGameTime() - this.startTick, 1);
+        if (this.startTick < 0 || ticks == 0) {
+            if (brief) {
+                return Collections.singletonList(Messenger.c("b" + this.coloredName, "w : ", "gi -, -/h, - min "));
             }
-            return Collections.singletonList(Messenger.c(coloredName, "w  hasn't started counting yet"));
+            return Collections.singletonList(Messenger.c(this.coloredName, "w  hasn't started counting yet"));
         }
-        long total = getTotalItems();
-        if (total == 0)
-        {
-            if (brief)
-            {
-                return Collections.singletonList(Messenger.c("b" + coloredName, "w : ", "wb 0", "w , ", "wb 0", "w /h, ", String.format("wb %.1f ", ticks / (20.0 * 60.0)), "w min"));
+        long total = this.getTotalItems();
+        if (total == 0) {
+            if (brief) {
+                return Collections.singletonList(Messenger.c("b" + this.coloredName, "w : ", "wb 0", "w , ", "wb 0", "w /h, ", String.format("wb %.1f ", ticks / (20.0 * 60.0)), "w min"));
             }
-            return Collections.singletonList(Messenger.c("w No items for ", coloredName, String.format("w  yet (%.2f min.%s)",
+            return Collections.singletonList(Messenger.c("w No items for ", this.coloredName, String.format("w  yet (%.2f min.%s)",
                             ticks / (20.0 * 60.0), (realTime ? " - real time" : "")),
-                    "nb  [X]", "^g reset", "!/counter " + color.getName() + " reset"));
+                    "nb  [X]", "^g reset", "!/counter " + this.color.getName() + " reset"));
         }
-        if (brief)
-        {
-            return Collections.singletonList(Messenger.c("b" + coloredName, "w : ",
+        if (brief) {
+            return Collections.singletonList(Messenger.c("b" + this.coloredName, "w : ",
                     "wb " + total, "w , ",
                     "wb " + (total * (20 * 60 * 60) / ticks), "w /h, ",
                     String.format("wb %.1f ", ticks / (20.0 * 60.0)), "w min"
             ));
         }
         List<Component> items = new ArrayList<>();
-        items.add(Messenger.c("w Items for ", coloredName,
+        items.add(Messenger.c("w Items for ", this.coloredName,
                 "w  (", String.format("wb %.2f", ticks * 1.0 / (20 * 60)), "w  min" + (realTime ? " - real time" : "") + "), ",
                 "w total: ", "wb " + total, "w , (", String.format("wb %.1f", total * 1.0 * (20 * 60 * 60) / ticks), "w /h):",
-                "nb [X]", "^g reset", "!/counter " + color + " reset"
+                "nb [X]", "^g reset", "!/counter " + this.color + " reset"
         ));
-        items.addAll(counter.object2LongEntrySet().stream().sorted((e, f) -> Long.compare(f.getLongValue(), e.getLongValue())).map(e ->
+        items.addAll(this.counter.object2LongEntrySet().stream().sorted((e, f) -> Long.compare(f.getLongValue(), e.getLongValue())).map(e ->
         {
             Item item = e.getKey();
             MutableComponent itemName = Component.translatable(item.getDescriptionId());
@@ -240,25 +207,20 @@ public class HopperCounter
      * Converts a colour to have a low brightness and uniform colour, so when it prints the items in different colours
      * it's not too flashy and bright, but enough that it's not dull to look at.
      */
-    public static int appropriateColor(int color)
-    {
-        if (color == 0)
-        {
+    public static int appropriateColor(int color) {
+        if (color == 0) {
             return MapColor.SNOW.col;
         }
         int r = (color >> 16 & 255);
         int g = (color >> 8 & 255);
         int b = (color & 255);
-        if (r < 70)
-        {
+        if (r < 70) {
             r = 70;
         }
-        if (g < 70)
-        {
+        if (g < 70) {
             g = 70;
         }
-        if (b < 70)
-        {
+        if (b < 70) {
             b = 70;
         }
         return (r << 16) + (g << 8) + b;
@@ -358,36 +320,27 @@ public class HopperCounter
     /**
      * Gets the colour to print an item in when printing its count in a hopper counter.
      */
-    public static TextColor fromItem(Item item, RegistryAccess registryAccess)
-    {
-        if (DEFAULTS.containsKey(item))
-        {
+    public static TextColor fromItem(Item item, RegistryAccess registryAccess) {
+        if (DEFAULTS.containsKey(item)) {
             return TextColor.fromRgb(appropriateColor(DEFAULTS.get(item).defaultMapColor().col));
         }
-        if (item instanceof DyeItem dye)
-        {
+        if (item instanceof DyeItem dye) {
             return TextColor.fromRgb(appropriateColor(Optional.ofNullable(dye.getDefaultInstance().get(DataComponents.DYE)).orElse(DyeColor.WHITE).getMapColor().col));
         }
         Block block = null;
         final Registry<Item> itemRegistry = registryAccess.lookupOrThrow(Registries.ITEM);
         final Registry<Block> blockRegistry = registryAccess.lookupOrThrow(Registries.BLOCK);
         Identifier id = itemRegistry.getKey(item);
-        if (item instanceof BlockItem blockItem)
-        {
+        if (item instanceof BlockItem blockItem) {
             block = blockItem.getBlock();
-        }
-        else if (blockRegistry.getOptional(id).isPresent())
-        {
+        } else if (blockRegistry.getOptional(id).isPresent()) {
             block = blockRegistry.getValue(id);
         }
-        if (block != null)
-        {
-            if (block instanceof AbstractBannerBlock)
-            {
+        if (block != null) {
+            if (block instanceof AbstractBannerBlock) {
                 return TextColor.fromRgb(appropriateColor(((AbstractBannerBlock) block).getColor().getMapColor().col));
             }
-            if (block instanceof BeaconBeamBlock)
-            {
+            if (block instanceof BeaconBeamBlock) {
                 return TextColor.fromRgb(appropriateColor(((BeaconBeamBlock) block).getColor().getMapColor().col));
             }
             return TextColor.fromRgb(appropriateColor(block.defaultMapColor().col));
@@ -399,32 +352,25 @@ public class HopperCounter
      * Guesses the item's colour from the item itself. It first calls {@link HopperCounter#fromItem} to see if it has a
      * valid colour there, if not just makes a guess, and if that fails just returns null
      */
-    public static TextColor guessColor(Item item, Level level)
-    {
+    public static TextColor guessColor(Item item, Level level) {
         RegistryAccess registryAccess = level.registryAccess();
         TextColor direct = fromItem(item, registryAccess);
-        if (direct != null)
-        {
+        if (direct != null) {
             return direct;
         }
-        if (CarpetServer.minecraft_server == null)
-        {
+        if (CarpetServer.minecraft_server == null) {
             return WHITE;
         }
 
         Identifier id = registryAccess.lookupOrThrow(Registries.ITEM).getKey(item);
-        if (id == null)
-        {
+        if (id == null) {
             return null;
         }
 
-        for (Recipe<?> r : RecipeHelper.getRecipesForOutput(CarpetServer.minecraft_server.getRecipeManager(), id, level))
-        {
-            for (Ingredient ingredient : r.placementInfo().ingredients())
-            {
+        for (Recipe<?> r : RecipeHelper.getRecipesForOutput(CarpetServer.minecraft_server.getRecipeManager(), id, level)) {
+            for (Ingredient ingredient : r.placementInfo().ingredients()) {
                 Optional<Holder<Item>> match = ingredient.items().filter(stack -> fromItem(stack.value(), registryAccess) != null).findFirst();
-                if (match.isPresent())
-                {
+                if (match.isPresent()) {
                     return fromItem(match.get().value(), registryAccess);
                 }
             }
@@ -436,23 +382,18 @@ public class HopperCounter
     /**
      * Returns the hopper counter for the given color
      */
-    public static HopperCounter getCounter(DyeColor color)
-    {
+    public static HopperCounter getCounter(DyeColor color) {
         return COUNTERS.get(color);
     }
 
     /**
      * Returns the hopper counter from the colour name, if not null
      */
-    public static HopperCounter getCounter(String color)
-    {
-        try
-        {
+    public static HopperCounter getCounter(String color) {
+        try {
             DyeColor colorEnum = DyeColor.valueOf(color.toUpperCase(Locale.ROOT));
             return COUNTERS.get(colorEnum);
-        }
-        catch (IllegalArgumentException e)
-        {
+        } catch (IllegalArgumentException e) {
             return null;
         }
     }
@@ -460,8 +401,7 @@ public class HopperCounter
     /**
      * The total number of items in the counter
      */
-    public long getTotalItems()
-    {
-        return counter.isEmpty() ? 0 : counter.values().longStream().sum();
+    public long getTotalItems() {
+        return this.counter.isEmpty() ? 0 : this.counter.values().longStream().sum();
     }
 }

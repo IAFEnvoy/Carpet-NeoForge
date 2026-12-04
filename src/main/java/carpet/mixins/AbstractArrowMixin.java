@@ -15,43 +15,39 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(AbstractArrow.class)
-public abstract class AbstractArrowMixin extends Entity
-{
+public abstract class AbstractArrowMixin extends Entity {
     private TrajectoryLogHelper logHelper;
-    public AbstractArrowMixin(EntityType<?> entityType_1, Level world_1) { super(entityType_1, world_1); }
+
+    public AbstractArrowMixin(EntityType<?> entityType_1, Level world_1) {
+        super(entityType_1, world_1);
+    }
 
     @Inject(method = "<init>(Lnet/minecraft/world/entity/EntityType;DDDLnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V", at = @At("RETURN"))
-    private void addLogger(final EntityType entityType, final double x, final double y, final double z, final Level level, final ItemStack itemStack, final ItemStack weapon, final CallbackInfo ci)
-    {
+    private void addLogger(final EntityType entityType, final double x, final double y, final double z, final Level level, final ItemStack itemStack, final ItemStack weapon, final CallbackInfo ci) {
         if (LoggerRegistry.__projectiles && !level.isClientSide())
-            logHelper = new TrajectoryLogHelper("projectiles");
+            this.logHelper = new TrajectoryLogHelper("projectiles");
     }
 
     @Inject(method = "tick", at = @At("HEAD"))
-    private void tickCheck(CallbackInfo ci)
-    {
-        if (LoggerRegistry.__projectiles && logHelper != null)
-            logHelper.onTick(getX(), getY(), getZ(), getDeltaMovement());
+    private void tickCheck(CallbackInfo ci) {
+        if (LoggerRegistry.__projectiles && this.logHelper != null)
+            this.logHelper.onTick(this.getX(), this.getY(), this.getZ(), this.getDeltaMovement());
     }
 
     // todo should be moved on one place this is acceessed from
     @Inject(method = "onHitEntity", at = @At("RETURN"))
-    private void removeOnEntity(EntityHitResult entityHitResult, CallbackInfo ci)
-    {
-        if (LoggerRegistry.__projectiles && logHelper != null)
-        {
-            logHelper.onFinish();
-            logHelper = null;
+    private void removeOnEntity(EntityHitResult entityHitResult, CallbackInfo ci) {
+        if (LoggerRegistry.__projectiles && this.logHelper != null) {
+            this.logHelper.onFinish();
+            this.logHelper = null;
         }
     }
 
     @Inject(method = "onHitBlock", at = @At("RETURN"))
-    private void removeOnBlock(BlockHitResult blockHitResult, CallbackInfo ci)
-    {
-        if (LoggerRegistry.__projectiles && logHelper != null)
-        {
-            logHelper.onFinish();
-            logHelper = null;
+    private void removeOnBlock(BlockHitResult blockHitResult, CallbackInfo ci) {
+        if (LoggerRegistry.__projectiles && this.logHelper != null) {
+            this.logHelper.onFinish();
+            this.logHelper = null;
         }
     }
 }

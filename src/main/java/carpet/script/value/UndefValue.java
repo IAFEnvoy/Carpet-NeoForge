@@ -5,146 +5,122 @@ import com.google.gson.JsonElement;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.Tag;
 
-public class UndefValue extends NullValue
-{
+public class UndefValue extends NullValue {
     public static final UndefValue UNDEF = new UndefValue();
     public static final UndefValue EOL = new UndefValue();
 
-    private RuntimeException getError()
-    {
-        return new InternalExpressionException("variable " + boundVariable + " was used before initialization under 'strict' app config");
+    private RuntimeException getError() {
+        return new InternalExpressionException("variable " + this.boundVariable + " was used before initialization under 'strict' app config");
     }
 
     @Override
-    public String getString()
-    {
-        throw getError();
+    public String getString() {
+        throw this.getError();
     }
 
     @Override
-    public String getPrettyString()
-    {
+    public String getPrettyString() {
         return "undefined";
     }
 
     @Override
-    public boolean getBoolean()
-    {
-        throw getError();
+    public boolean getBoolean() {
+        throw this.getError();
     }
 
     @Override
-    public Value clone()
-    {
+    public Value clone() {
         return new UndefValue();
     }
 
     @Override
-    public boolean equals(Object o)
-    {
-        throw getError();
+    public boolean equals(Object o) {
+        throw this.getError();
     }
 
     @Override
-    public Value slice(long fromDesc, Long toDesc)
-    {
-        throw getError();
+    public Value slice(long fromDesc, Long toDesc) {
+        throw this.getError();
     }
 
     @Override
-    public NumericValue opposite()
-    {
-        throw getError();
+    public NumericValue opposite() {
+        throw this.getError();
     }
 
     @Override
-    public int length()
-    {
-        throw getError();
+    public int length() {
+        throw this.getError();
     }
 
     @Override
-    public int compareTo(Value o)
-    {
-        throw getError();
+    public int compareTo(Value o) {
+        throw this.getError();
     }
 
     @Override
-    public Value in(Value value)
-    {
-        throw getError();
+    public Value in(Value value) {
+        throw this.getError();
     }
 
     @Override
-    public String getTypeString()
-    {
+    public String getTypeString() {
         return "undef";
     }
 
     @Override
-    public int hashCode()
-    {
-        throw getError();
+    public int hashCode() {
+        throw this.getError();
     }
 
     @Override
-    public Tag toTag(boolean force, RegistryAccess regs)
-    {
-        throw getError();
+    public Tag toTag(boolean force, RegistryAccess regs) {
+        throw this.getError();
     }
 
     @Override
-    public Value split(Value delimiter)
-    {
-        throw getError();
+    public Value split(Value delimiter) {
+        throw this.getError();
     }
 
     @Override
-    public JsonElement toJson()
-    {
-        throw getError();
+    public JsonElement toJson() {
+        throw this.getError();
     }
 
     @Override
-    public boolean isNull()
-    {
-        throw getError();
+    public boolean isNull() {
+        throw this.getError();
     }
 
     @Override
-    public Value add(Value v)
-    {
-        throw getError();
+    public Value add(Value v) {
+        throw this.getError();
     }
 
     @Override
-    public Value subtract(Value v)
-    {
-        throw getError();
+    public Value subtract(Value v) {
+        throw this.getError();
     }
 
     @Override
-    public Value multiply(Value v)
-    {
-        throw getError();
+    public Value multiply(Value v) {
+        throw this.getError();
     }
 
     @Override
-    public Value divide(Value v)
-    {
-        throw getError();
+    public Value divide(Value v) {
+        throw this.getError();
     }
 
     @Override
-    public double readDoubleNumber()
-    {
-        throw getError();
+    public double readDoubleNumber() {
+        throw this.getError();
     }
 
     @Override
-    public long readInteger()
-    {
-        throw getError();
+    public long readInteger() {
+        throw this.getError();
     }
 
 }

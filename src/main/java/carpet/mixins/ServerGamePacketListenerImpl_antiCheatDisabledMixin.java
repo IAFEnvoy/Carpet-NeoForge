@@ -15,26 +15,24 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerGamePacketListenerImpl.class)
-public abstract class ServerGamePacketListenerImpl_antiCheatDisabledMixin extends ServerCommonPacketListenerImpl
-{
-    @Shadow private int aboveGroundTickCount;
+public abstract class ServerGamePacketListenerImpl_antiCheatDisabledMixin extends ServerCommonPacketListenerImpl {
+    @Shadow
+    private int aboveGroundTickCount;
 
-    @Shadow private int aboveGroundVehicleTickCount;
+    @Shadow
+    private int aboveGroundVehicleTickCount;
 
-    public ServerGamePacketListenerImpl_antiCheatDisabledMixin(final MinecraftServer minecraftServer, final Connection connection, CommonListenerCookie cci)
-    {
+    public ServerGamePacketListenerImpl_antiCheatDisabledMixin(final MinecraftServer minecraftServer, final Connection connection, CommonListenerCookie cci) {
         super(minecraftServer, connection, cci);
     }
 
     //@Shadow protected abstract boolean isSingleplayerOwner();
 
     @Inject(method = "tick", at = @At("HEAD"))
-    private void restrictFloatingBits(CallbackInfo ci)
-    {
-        if (CarpetSettings.antiCheatDisabled)
-        {
-            if (aboveGroundTickCount > 70) aboveGroundTickCount--;
-            if (aboveGroundVehicleTickCount > 70) aboveGroundVehicleTickCount--;
+    private void restrictFloatingBits(CallbackInfo ci) {
+        if (CarpetSettings.antiCheatDisabled) {
+            if (this.aboveGroundTickCount > 70) this.aboveGroundTickCount--;
+            if (this.aboveGroundVehicleTickCount > 70) this.aboveGroundVehicleTickCount--;
         }
 
     }
@@ -43,17 +41,15 @@ public abstract class ServerGamePacketListenerImpl_antiCheatDisabledMixin extend
             value = "INVOKE",
             target = "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;isSingleplayerOwner()Z"
     ))
-    private boolean isServerTrusting(ServerGamePacketListenerImpl serverPlayNetworkHandler)
-    {
-        return isSingleplayerOwner() || CarpetSettings.antiCheatDisabled;
+    private boolean isServerTrusting(ServerGamePacketListenerImpl serverPlayNetworkHandler) {
+        return this.isSingleplayerOwner() || CarpetSettings.antiCheatDisabled;
     }
 
     @Redirect(method = "handleMovePlayer", require = 0, // don't crash with immersive portals,
-             at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/server/level/ServerPlayer;isChangingDimension()Z"))
-    private boolean relaxMoveRestrictions(ServerPlayer serverPlayerEntity)
-    {
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/server/level/ServerPlayer;isChangingDimension()Z"))
+    private boolean relaxMoveRestrictions(ServerPlayer serverPlayerEntity) {
         return CarpetSettings.antiCheatDisabled || serverPlayerEntity.isChangingDimension();
     }
 }

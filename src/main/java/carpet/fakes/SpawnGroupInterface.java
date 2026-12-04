@@ -1,6 +1,5 @@
 package carpet.fakes;
 
-public interface SpawnGroupInterface
-{
+public interface SpawnGroupInterface {
     int getInitialSpawnCap();
 }

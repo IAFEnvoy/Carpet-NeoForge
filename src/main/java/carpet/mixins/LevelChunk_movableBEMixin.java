@@ -3,7 +3,6 @@ package carpet.mixins;
 import carpet.CarpetSettings;
 import carpet.fakes.WorldChunkInterface;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Registry;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.profiling.Profiler;
@@ -11,7 +10,6 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
@@ -30,8 +28,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(LevelChunk.class)
-public abstract class LevelChunk_movableBEMixin extends ChunkAccess implements WorldChunkInterface
-{
+public abstract class LevelChunk_movableBEMixin extends ChunkAccess implements WorldChunkInterface {
     @Shadow
     @Final
     Level level;
@@ -44,9 +41,11 @@ public abstract class LevelChunk_movableBEMixin extends ChunkAccess implements W
     /* @Nullable */
     public abstract BlockEntity getBlockEntity(BlockPos blockPos_1, LevelChunk.EntityCreationType worldChunk$CreationType_1);
 
-    @Shadow protected abstract <T extends BlockEntity> void updateBlockEntityTicker(T blockEntity);
+    @Shadow
+    protected abstract <T extends BlockEntity> void updateBlockEntityTicker(T blockEntity);
 
-    @Shadow public abstract void addAndRegisterBlockEntity(BlockEntity blockEntity);
+    @Shadow
+    public abstract void addAndRegisterBlockEntity(BlockEntity blockEntity);
 
     // Fix Failure: If a moving BlockEntity is placed while BlockEntities are ticking, this will not find it and then replace it with a new TileEntity!
     // blockEntity_2 = this.getBlockEntity(blockPos_1, WorldChunk.CreationType.CHECK);
@@ -54,19 +53,15 @@ public abstract class LevelChunk_movableBEMixin extends ChunkAccess implements W
     @Redirect(method = "setBlockState", at = @At(value = "INVOKE", ordinal = 0,
             target = "Lnet/minecraft/world/level/chunk/LevelChunk;getBlockEntity(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/chunk/LevelChunk$EntityCreationType;)Lnet/minecraft/world/level/block/entity/BlockEntity;"))
     private BlockEntity ifGetBlockEntity(LevelChunk worldChunk, BlockPos blockPos_1,
-            LevelChunk.EntityCreationType worldChunk$CreationType_1)
-    {
-        if (!CarpetSettings.movableBlockEntities)
-        {
+                                         LevelChunk.EntityCreationType worldChunk$CreationType_1) {
+        if (!CarpetSettings.movableBlockEntities) {
             return this.getBlockEntity(blockPos_1, LevelChunk.EntityCreationType.CHECK);
-        }
-        else
-        {
+        } else {
             return this.level.getBlockEntity(blockPos_1);
         }
     }
-    
-    
+
+
     /**
      * Sets the Blockstate and the BlockEntity.
      * Only sets BlockEntity if Block is BlockEntityProvider, but doesn't check if it actually matches (e.g. can assign beacon to chest entity).
@@ -77,8 +72,7 @@ public abstract class LevelChunk_movableBEMixin extends ChunkAccess implements W
     // todo update me to the new version
     @Override
     public BlockState setBlockStateWithBlockEntity(BlockPos blockPos_1, BlockState newBlockState, BlockEntity newBlockEntity,
-            int flags)
-    {
+                                                   int flags) {
 
         int y = blockPos_1.getY();
 
@@ -86,8 +80,7 @@ public abstract class LevelChunk_movableBEMixin extends ChunkAccess implements W
 
         boolean hadOnlyAir = chunkSection.hasOnlyAir();
 
-        if (hadOnlyAir && newBlockState.isAir())
-        {
+        if (hadOnlyAir && newBlockState.isAir()) {
             return null;
         }
 
@@ -95,8 +88,7 @@ public abstract class LevelChunk_movableBEMixin extends ChunkAccess implements W
         int chunkY = blockPos_1.getY() & 15;
         int z = blockPos_1.getZ() & 15;
         BlockState oldBlockState = chunkSection.setBlockState(x, chunkY, z, newBlockState);
-        if (oldBlockState == newBlockState)
-        {
+        if (oldBlockState == newBlockState) {
             return null;
         }
         Block newBlock = newBlockState.getBlock();
@@ -105,21 +97,20 @@ public abstract class LevelChunk_movableBEMixin extends ChunkAccess implements W
         this.heightmaps.get(Heightmap.Types.OCEAN_FLOOR).update(x, y, z, newBlockState);
         this.heightmaps.get(Heightmap.Types.WORLD_SURFACE).update(x, y, z, newBlockState);
         boolean hasOnlyAir = chunkSection.hasOnlyAir();
-        if (hadOnlyAir != hasOnlyAir)
-        {
+        if (hadOnlyAir != hasOnlyAir) {
             this.level.getChunkSource().getLightEngine().updateSectionStatus(blockPos_1, hasOnlyAir);
-            this.level.getChunkSource().onSectionEmptinessChanged(chunkPos.x(), SectionPos.blockToSectionCoord(y), chunkPos.z(), hasOnlyAir);
+            this.level.getChunkSource().onSectionEmptinessChanged(this.chunkPos.x(), SectionPos.blockToSectionCoord(y), this.chunkPos.z(), hasOnlyAir);
         }
 
         if (LightEngine.hasDifferentLightProperties(oldBlockState, newBlockState)) {
             ProfilerFiller profiler = Profiler.get();
             profiler.push("updateSkyLightSources");
-            if (skyLightSources != null) // compat with ScalableLux aka Starlight port
+            if (this.skyLightSources != null) // compat with ScalableLux aka Starlight port
             {
-                skyLightSources.update(this, x, chunkY, z);
+                this.skyLightSources.update(this, x, chunkY, z);
             }
             profiler.popPush("queueCheckLight");
-            level.getChunkSource().getLightEngine().checkBlock(blockPos_1);
+            this.level.getChunkSource().getLightEngine().checkBlock(blockPos_1);
             profiler.pop();
         }
 
@@ -128,69 +119,58 @@ public abstract class LevelChunk_movableBEMixin extends ChunkAccess implements W
         boolean sideEffects = (flags & Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS) == 0;
 
         if (blockChanged && oldBlockState.hasBlockEntity()) {
-            if (level instanceof ServerLevel && !(oldBlockState.getBlock() instanceof MovingPistonBlock)) {
+            if (this.level instanceof ServerLevel && !(oldBlockState.getBlock() instanceof MovingPistonBlock)) {
                 if (sideEffects) {
-                    BlockEntity blockEntity = level.getBlockEntity(blockPos_1);
+                    BlockEntity blockEntity = this.level.getBlockEntity(blockPos_1);
                     if (blockEntity != null) {
                         blockEntity.preRemoveSideEffects(blockPos_1, oldBlockState);
                     }
                 }
             }
-            removeBlockEntity(blockPos_1);
+            this.removeBlockEntity(blockPos_1);
         }
 
-        if (blockChanged || newBlock instanceof BaseRailBlock)
-        {
-            if (level instanceof ServerLevel serverLevel && !(oldBlockState.getBlock() instanceof MovingPistonBlock))
-            {
-                if ((flags & Block.UPDATE_NEIGHBORS) != 0 || movedByPiston)
-                {
+        if (blockChanged || newBlock instanceof BaseRailBlock) {
+            if (this.level instanceof ServerLevel serverLevel && !(oldBlockState.getBlock() instanceof MovingPistonBlock)) {
+                if ((flags & Block.UPDATE_NEIGHBORS) != 0 || movedByPiston) {
                     oldBlockState.affectNeighborsAfterRemoval(serverLevel, blockPos_1, movedByPiston);
                 }
             }
         }
 
 
-                if (chunkSection.getBlockState(x, chunkY, z).getBlock() != newBlock)
-        {
+        if (chunkSection.getBlockState(x, chunkY, z).getBlock() != newBlock) {
             return null;
         }
 
-        if (!level.isClientSide() && sideEffects) {
+        if (!this.level.isClientSide() && sideEffects) {
             // this updates stuff, schedule ticks - do we want that since its only be called from MovingPistonBlock really?
-            newBlockState.onPlace(level, blockPos_1, oldBlockState, movedByPiston);
+            newBlockState.onPlace(this.level, blockPos_1, oldBlockState, movedByPiston);
         }
 
         BlockEntity oldBlockEntity = null;
-        if (oldBlockState.hasBlockEntity())
-        {
+        if (oldBlockState.hasBlockEntity()) {
             oldBlockEntity = this.getBlockEntity(blockPos_1, LevelChunk.EntityCreationType.CHECK);
-            if (oldBlockEntity != null && !oldBlockEntity.isValidBlockState(oldBlockState))
-            {
+            if (oldBlockEntity != null && !oldBlockEntity.isValidBlockState(oldBlockState)) {
                 oldBlockEntity.setBlockState(oldBlockState);
-                updateBlockEntityTicker(oldBlockEntity);
-            }
-            else
-            {
-                if (newBlockEntity == null)
-                {
+                this.updateBlockEntityTicker(oldBlockEntity);
+            } else {
+                if (newBlockEntity == null) {
                     newBlockEntity = ((EntityBlock) newBlock).newBlockEntity(blockPos_1, newBlockState);
-                    if (newBlockEntity != null)
-                    {
-                        addAndRegisterBlockEntity(newBlockEntity);
+                    if (newBlockEntity != null) {
+                        this.addAndRegisterBlockEntity(newBlockEntity);
                     }
                 }
-                if (newBlockEntity != oldBlockEntity && newBlockEntity != null)
-                {
+                if (newBlockEntity != oldBlockEntity && newBlockEntity != null) {
                     newBlockEntity.clearRemoved();
                     this.level.setBlockEntity(newBlockEntity);
                     newBlockEntity.setBlockState(newBlockState);
-                    updateBlockEntityTicker(newBlockEntity);
+                    this.updateBlockEntityTicker(newBlockEntity);
                 }
             }
         }
 
-        markUnsaved();
+        this.markUnsaved();
         return oldBlockState;
     }
 }

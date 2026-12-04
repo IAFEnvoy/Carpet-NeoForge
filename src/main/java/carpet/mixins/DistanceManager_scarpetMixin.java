@@ -12,14 +12,14 @@ import org.spongepowered.asm.mixin.Shadow;
 import java.util.List;
 
 @Mixin(DistanceManager.class)
-public abstract class DistanceManager_scarpetMixin implements TicketsFetcherInterface
-{
-    @Shadow @Final private TicketStorage ticketStorage;
+public abstract class DistanceManager_scarpetMixin implements TicketsFetcherInterface {
+    @Shadow
+    @Final
+    private TicketStorage ticketStorage;
 
     @Override
-    public Long2ObjectOpenHashMap<List<Ticket>>  getTicketsByPosition()
-    {
-        return ((TicketsFetcherInterface)ticketStorage).getTicketsByPosition();
+    public Long2ObjectOpenHashMap<List<Ticket>> getTicketsByPosition() {
+        return ((TicketsFetcherInterface) this.ticketStorage).getTicketsByPosition();
     }
 
 }

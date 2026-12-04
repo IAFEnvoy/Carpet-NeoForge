@@ -1,10 +1,10 @@
 package com.iafenvoy.carpet;
 
-import com.iafenvoy.carpet.gametest.CarpetGameTests;
 import carpet.CarpetServer;
 import carpet.network.CarpetClientNetwork;
 import carpet.network.CarpetNetwork;
 import carpet.utils.CarpetRulePrinter;
+import com.iafenvoy.carpet.gametest.CarpetGameTests;
 import com.mojang.logging.LogUtils;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;

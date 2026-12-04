@@ -12,10 +12,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(SpawnPlacements.class)
 public class PiglinBrute_getPlacementTypeMixin {
-	@Inject(method = "getPlacementType", at = @At("HEAD"), cancellable = true)
-	private static void getPlacementType(final EntityType<?> entityType, final CallbackInfoReturnable<SpawnPlacementType> cir) {
-		if (CarpetSettings.piglinsSpawningInBastions && entityType == EntityType.PIGLIN_BRUTE) {
-			cir.setReturnValue(SpawnPlacementTypes.ON_GROUND);
-		}
-	}
+    @Inject(method = "getPlacementType", at = @At("HEAD"), cancellable = true)
+    private static void getPlacementType(final EntityType<?> entityType, final CallbackInfoReturnable<SpawnPlacementType> cir) {
+        if (CarpetSettings.piglinsSpawningInBastions && entityType == EntityType.PIGLIN_BRUTE) {
+            cir.setReturnValue(SpawnPlacementTypes.ON_GROUND);
+        }
+    }
 }

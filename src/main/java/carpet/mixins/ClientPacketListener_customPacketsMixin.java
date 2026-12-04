@@ -13,18 +13,15 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
-public abstract class ClientPacketListener_customPacketsMixin extends ClientCommonPacketListenerImpl
-{
+public abstract class ClientPacketListener_customPacketsMixin extends ClientCommonPacketListenerImpl {
 
-    protected ClientPacketListener_customPacketsMixin(final Minecraft minecraft, final Connection connection, final CommonListenerCookie commonListenerCookie)
-    {
+    protected ClientPacketListener_customPacketsMixin(final Minecraft minecraft, final Connection connection, final CommonListenerCookie commonListenerCookie) {
         super(minecraft, connection, commonListenerCookie);
     }
 
     @Inject(method = "handleLogin", at = @At("RETURN"))
-    private void onGameJoined(ClientboundLoginPacket packet, CallbackInfo info)
-    {
-        CarpetClient.gameJoined( minecraft.player);
+    private void onGameJoined(ClientboundLoginPacket packet, CallbackInfo info) {
+        CarpetClient.gameJoined(this.minecraft.player);
     }
 
 }

@@ -1,14 +1,10 @@
 package carpet;
 
-import carpet.api.settings.CarpetRule;
-import carpet.api.settings.Rule;
-import carpet.api.settings.RuleCategory;
-import carpet.api.settings.Validators;
-import carpet.api.settings.Validator;
+import carpet.api.settings.*;
 import carpet.script.utils.AppStoreManager;
-import carpet.utils.Translations;
 import carpet.utils.CommandHelper;
 import carpet.utils.Messenger;
+import carpet.utils.Translations;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -17,7 +13,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerInterface;
 import net.minecraft.server.dedicated.DedicatedServer;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.PermissionSet;
@@ -28,98 +23,81 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.StructureBlockEntity;
 import net.minecraft.world.level.block.piston.PistonStructureResolver;
-import net.minecraft.world.level.border.BorderStatus;
-import net.minecraft.world.level.border.WorldBorder;
-
 import net.neoforged.fml.ModList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Optional;
 
-import static carpet.api.settings.RuleCategory.BUGFIX;
-import static carpet.api.settings.RuleCategory.COMMAND;
-import static carpet.api.settings.RuleCategory.CREATIVE;
-import static carpet.api.settings.RuleCategory.EXPERIMENTAL;
-import static carpet.api.settings.RuleCategory.FEATURE;
-import static carpet.api.settings.RuleCategory.OPTIMIZATION;
-import static carpet.api.settings.RuleCategory.SURVIVAL;
-import static carpet.api.settings.RuleCategory.TNT;
-import static carpet.api.settings.RuleCategory.DISPENSER;
-import static carpet.api.settings.RuleCategory.SCARPET;
-import static carpet.api.settings.RuleCategory.CLIENT;
+import static carpet.api.settings.RuleCategory.*;
 
 @SuppressWarnings("CanBeFinal")
-public class CarpetSettings
-{
+public class CarpetSettings {
     public static String carpetVersion = "unknown";
-    public static final int [] releaseTarget = parseReleaseTarget(SharedConstants.getCurrentVersion().name());
+    public static final int[] releaseTarget = parseReleaseTarget(SharedConstants.getCurrentVersion().name());
 
-    public static void initVersion()
-    {
+    public static void initVersion() {
         carpetVersion = ModList.get().getModContainerById("carpet")
                 .map(container -> container.getModInfo().getVersion().toString()).orElse("unknown");
     }
+
     public static final Logger LOG = LoggerFactory.getLogger("carpet");
     public static final ThreadLocal<Boolean> skipGenerationChecks = ThreadLocal.withInitial(() -> false);
     public static final ThreadLocal<Boolean> impendingFillSkipUpdates = ThreadLocal.withInitial(() -> false);
     public static PermissionSet runPermissionLevel = LevelBasedPermissionSet.GAMEMASTER;
     public static Block structureBlockIgnoredBlock = Blocks.STRUCTURE_VOID;
 
-    private static int[] parseReleaseTarget(String version)
-    {
+    private static int[] parseReleaseTarget(String version) {
         String[] parts = version.split("\\.");
         return new int[]{parseVersionPart(parts, 0), parseVersionPart(parts, 1)};
     }
 
-    private static int parseVersionPart(String[] parts, int index)
-    {
-        if (index >= parts.length)
-        {
+    private static int parseVersionPart(String[] parts, int index) {
+        if (index >= parts.length) {
             return 0;
         }
-        try
-        {
+        try {
             return Integer.parseInt(parts[index].replaceAll("[^0-9].*$", ""));
-        }
-        catch (NumberFormatException e)
-        {
+        } catch (NumberFormatException e) {
             return 0;
         }
     }
+
     private static class LanguageValidator extends Validator<String> {
-        @Override public String validate(CommandSourceStack source, CarpetRule<String> currentRule, String newValue, String string) {
-            if (!Translations.isValidLanguage(newValue))
-            {
-                Messenger.m(source, "r "+newValue+" is not a valid language");
+        @Override
+        public String validate(CommandSourceStack source, CarpetRule<String> currentRule, String newValue, String string) {
+            if (!Translations.isValidLanguage(newValue)) {
+                Messenger.m(source, "r " + newValue + " is not a valid language");
                 return null;
             }
-            CarpetSettings.language = newValue;
+            language = newValue;
             Translations.updateLanguage();
             return newValue;
         }
     }
+
     @Rule(
             categories = FEATURE,
-            options = {"en_us", "fr_fr", "es_ar","pt_br", "zh_cn", "zh_tw"},
+            options = {"en_us", "fr_fr", "es_ar", "pt_br", "zh_cn", "zh_tw"},
             strict = true, // the current system doesn't handle fallbacks and other, not defined languages would make unreadable mess. Change later
             validators = LanguageValidator.class
     )
     public static String language = "en_us";
 
     private static class CarpetPermissionLevel extends Validator<String> {
-        @Override public String validate(CommandSourceStack source, CarpetRule<String> currentRule, String newValue, String string) {
+        @Override
+        public String validate(CommandSourceStack source, CarpetRule<String> currentRule, String newValue, String string) {
             if (source == null || Commands.LEVEL_OWNERS.check(source.permissions()))
                 return newValue;
             return null;
         }
 
         @Override
-        public String description()
-        {
+        public String description() {
             return "This setting can only be set by admins with op level 4";
         }
     }
+
     @Rule(
             categories = CREATIVE,
             validators = CarpetPermissionLevel.class,
@@ -137,11 +115,9 @@ public class CarpetSettings
     @Rule(categories = CREATIVE)
     public static boolean xpNoCooldown = false;
 
-    public static class StackableShulkerBoxValidator extends Validator<String> 
-    {
+    public static class StackableShulkerBoxValidator extends Validator<String> {
         @Override
-        public String validate(CommandSourceStack source, CarpetRule<String> currentRule, String newValue, String string)
-        {
+        public String validate(CommandSourceStack source, CarpetRule<String> currentRule, String newValue, String string) {
             if (newValue.matches("^[0-9]+$")) {
                 int value = Integer.parseInt(newValue);
                 if (value <= 64 && value >= 2) {
@@ -161,8 +137,7 @@ public class CarpetSettings
         }
 
         @Override
-        public String description()
-        {
+        public String description() {
             return "Value must either be true, false, or a number between 2-64";
         }
     }
@@ -188,8 +163,7 @@ public class CarpetSettings
     @Rule(categories = TNT)
     public static boolean optimizedTNT = false;
 
-    private static class CheckOptimizedTntEnabledValidator<T> extends Validator<T>
-    {
+    private static class CheckOptimizedTntEnabledValidator<T> extends Validator<T> {
         @Override
         public T validate(CommandSourceStack source, CarpetRule<T> currentRule, T newValue, String string) {
             return optimizedTNT || currentRule.defaultValue().equals(newValue) ? newValue : null;
@@ -280,8 +254,8 @@ public class CarpetSettings
     }
 
     @Rule(
-        categories = CREATIVE,
-        validators = QuasiConnectivityValidator.class
+            categories = CREATIVE,
+            validators = QuasiConnectivityValidator.class
     )
     public static int quasiConnectivity = 1;
 
@@ -308,6 +282,7 @@ public class CarpetSettings
 
     public enum ChainStoneMode {
         TRUE, FALSE, STICK_TO_ALL;
+
         public boolean enabled() {
             return this != FALSE;
         }
@@ -363,6 +338,7 @@ public class CarpetSettings
             return "You must have the permission level you are trying to set";
         }
     }
+
     public static PermissionCheck perfPermissionCheck = Commands.LEVEL_OWNERS;
 
 
@@ -401,27 +377,32 @@ public class CarpetSettings
     public static String commandScript = "true";
 
     private static class ModulePermissionLevel extends Validator<String> {
-        @Override public String validate(CommandSourceStack source, CarpetRule<String> currentRule, String newValue, String string) {
+        @Override
+        public String validate(CommandSourceStack source, CarpetRule<String> currentRule, String newValue, String string) {
             PermissionCheck permissionLevel = switch (newValue) {
-                    case "0", "false" -> Commands.LEVEL_ALL;
-                    case "1" -> Commands.LEVEL_MODERATORS;
-                    case "2", "true", "ops" -> Commands.LEVEL_GAMEMASTERS;
-                    case "3" -> Commands.LEVEL_ADMINS;
-                    case "4" -> Commands.LEVEL_OWNERS;
-                    default -> throw new IllegalArgumentException(); // already checked by previous validator
-            	};
+                case "0", "false" -> Commands.LEVEL_ALL;
+                case "1" -> Commands.LEVEL_MODERATORS;
+                case "2", "true", "ops" -> Commands.LEVEL_GAMEMASTERS;
+                case "3" -> Commands.LEVEL_ADMINS;
+                case "4" -> Commands.LEVEL_OWNERS;
+                default -> throw new IllegalArgumentException(); // already checked by previous validator
+            };
             if (source != null && !permissionLevel.check(source.permissions()))
                 return null;
-            CarpetSettings.runPermissionLevel = LevelBasedPermissionSet.GAMEMASTER;
+            runPermissionLevel = LevelBasedPermissionSet.GAMEMASTER;
             if (source != null) {
                 CommandHelper.notifyPlayersCommandsChanged(source.getServer());
-                CarpetSettings.runPermissionLevel =source.permissions();
+                runPermissionLevel = source.permissions();
             }
             return newValue;
         }
+
         @Override
-        public String description() { return "When changing the rule, you must at least have the permission level you are trying to give it";}
+        public String description() {
+            return "When changing the rule, you must at least have the permission level you are trying to give it";
+        }
     }
+
     @Rule(
             categories = SCARPET,
             options = {"ops", "0", "1", "2", "3", "4"},
@@ -514,12 +495,17 @@ public class CarpetSettings
     public static boolean smoothClientAnimations = true;
 
     private static class PushLimitLimits extends Validator<Integer> {
-        @Override public Integer validate(CommandSourceStack source, CarpetRule<Integer> currentRule, Integer newValue, String string) {
-            return (newValue>0 && newValue <= 1024) ? newValue : null;
-        }
         @Override
-        public String description() { return "You must choose a value from 1 to 1024";}
+        public Integer validate(CommandSourceStack source, CarpetRule<Integer> currentRule, Integer newValue, String string) {
+            return (newValue > 0 && newValue <= 1024) ? newValue : null;
+        }
+
+        @Override
+        public String description() {
+            return "You must choose a value from 1 to 1024";
+        }
     }
+
     @Rule(
             options = {"10", "12", "14", "100"},
             categories = CREATIVE,
@@ -536,17 +522,18 @@ public class CarpetSettings
     )
     public static int railPowerLimit = 9;
 
-    private static class ForceloadLimitValidator extends Validator<Integer>
-    {
+    private static class ForceloadLimitValidator extends Validator<Integer> {
         @Override
-        public Integer validate(CommandSourceStack source, CarpetRule<Integer> currentRule, Integer newValue, String string)
-        {
+        public Integer validate(CommandSourceStack source, CarpetRule<Integer> currentRule, Integer newValue, String string) {
             return (newValue > 0 && newValue <= 20000000) ? newValue : null;
         }
 
         @Override
-        public String description() { return "You must choose a value from 1 to 20M";}
+        public String description() {
+            return "You must choose a value from 1 to 20M";
+        }
     }
+
     @Rule(
             options = {"256"},
             categories = CREATIVE,
@@ -582,37 +569,35 @@ public class CarpetSettings
     )
     public static boolean rotatorBlock = false;
 
-    private static class ViewDistanceValidator extends Validator<Integer>
-    {
-        @Override public Integer validate(CommandSourceStack source, CarpetRule<Integer> currentRule, Integer newValue, String string)
-        {
-            if (currentRule.value().equals(newValue) || source == null)
-            {
+    private static class ViewDistanceValidator extends Validator<Integer> {
+        @Override
+        public Integer validate(CommandSourceStack source, CarpetRule<Integer> currentRule, Integer newValue, String string) {
+            if (currentRule.value().equals(newValue) || source == null) {
                 return newValue;
             }
-            if (newValue < 0 || newValue > 32)
-            {
+            if (newValue < 0 || newValue > 32) {
                 Messenger.m(source, "r view distance has to be between 0 and 32");
                 return null;
             }
             MinecraftServer server = source.getServer();
 
-            if (server.isDedicatedServer())
-            {
-                int vd = (newValue >= 2)?newValue:((ServerInterface) server).getProperties().viewDistance.get();
+            if (server.isDedicatedServer()) {
+                int vd = (newValue >= 2) ? newValue : ((ServerInterface) server).getProperties().viewDistance.get();
                 if (vd != server.getPlayerList().getViewDistance())
                     server.getPlayerList().setViewDistance(vd);
                 return newValue;
-            }
-            else
-            {
+            } else {
                 Messenger.m(source, "r view distance can only be changed on a server");
                 return 0;
             }
         }
+
         @Override
-        public String description() { return "You must choose a value from 0 (use server settings) to 32";}
+        public String description() {
+            return "You must choose a value from 0 (use server settings) to 32";
+        }
     }
+
     @Rule(
             options = {"0", "12", "16", "32"},
             categories = CREATIVE,
@@ -621,37 +606,35 @@ public class CarpetSettings
     )
     public static int viewDistance = 0;
 
-    private static class SimulationDistanceValidator extends Validator<Integer>
-    {
-        @Override public Integer validate(CommandSourceStack source, CarpetRule<Integer> currentRule, Integer newValue, String string)
-        {
-            if (currentRule.value().equals(newValue) || source == null)
-            {
+    private static class SimulationDistanceValidator extends Validator<Integer> {
+        @Override
+        public Integer validate(CommandSourceStack source, CarpetRule<Integer> currentRule, Integer newValue, String string) {
+            if (currentRule.value().equals(newValue) || source == null) {
                 return newValue;
             }
-            if (newValue < 0 || newValue > 32)
-            {
+            if (newValue < 0 || newValue > 32) {
                 Messenger.m(source, "r simulation distance has to be between 0 and 32");
                 return null;
             }
             MinecraftServer server = source.getServer();
 
-            if (server.isDedicatedServer())
-            {
-                int vd = (newValue >= 2)?newValue:((DedicatedServer) server).getProperties().simulationDistance.get();
+            if (server.isDedicatedServer()) {
+                int vd = (newValue >= 2) ? newValue : ((DedicatedServer) server).getProperties().simulationDistance.get();
                 if (vd != server.getPlayerList().getSimulationDistance())
                     server.getPlayerList().setSimulationDistance(vd);
                 return newValue;
-            }
-            else
-            {
+            } else {
                 Messenger.m(source, "r simulation distance can only be changed on a server");
                 return 0;
             }
         }
+
         @Override
-        public String description() { return "You must choose a value from 0 (use server settings) to 32";}
+        public String description() {
+            return "You must choose a value from 0 (use server settings) to 32";
+        }
     }
+
     @Rule(
             options = {"0", "12", "16", "32"},
             categories = CREATIVE,
@@ -663,8 +646,9 @@ public class CarpetSettings
     public enum RenewableCoralMode {
         FALSE,
         EXPANDED,
-        TRUE;
+        TRUE
     }
+
     @Rule(
             categories = FEATURE
     )
@@ -680,7 +664,7 @@ public class CarpetSettings
     )
     public static boolean renewableDeepslate = false;
 
-    @Rule(categories = RuleCategory.BUGFIX)
+    @Rule(categories = BUGFIX)
     public static boolean placementRotationFix = false;
 
     @Rule(categories = OPTIMIZATION)
@@ -700,10 +684,10 @@ public class CarpetSettings
             categories = {CREATIVE, CLIENT}
     )
     public static boolean creativeNoClip = false;
-    public static boolean isCreativeFlying(Entity entity)
-    {
+
+    public static boolean isCreativeFlying(Entity entity) {
         // #todo replace after merger to 1.17
-        return CarpetSettings.creativeNoClip && entity instanceof Player && (((Player) entity).isCreative()) && ((Player) entity).getAbilities().flying;
+        return creativeNoClip && entity instanceof Player && (((Player) entity).isCreative()) && ((Player) entity).getAbilities().flying;
     }
 
 
@@ -728,7 +712,8 @@ public class CarpetSettings
 
     public static class StructureBlockLimitValidator extends Validator<Integer> {
 
-        @Override public Integer validate(CommandSourceStack source, CarpetRule<Integer> currentRule, Integer newValue, String string) {
+        @Override
+        public Integer validate(CommandSourceStack source, CarpetRule<Integer> currentRule, Integer newValue, String string) {
             return (newValue >= StructureBlockEntity.MAX_SIZE_PER_AXIS) ? newValue : null;
         }
 
@@ -737,6 +722,7 @@ public class CarpetSettings
             return "You have to choose a value greater or equal to 48";
         }
     }
+
     @Rule(
             options = {"48", "96", "192", "256"},
             categories = CREATIVE,
@@ -759,6 +745,7 @@ public class CarpetSettings
             return newValue;
         }
     }
+
     @Rule(
             options = {"minecraft:structure_void", "minecraft:air"},
             categories = CREATIVE,
@@ -782,7 +769,7 @@ public class CarpetSettings
 
     @Rule(
             categories = CREATIVE,
-            options = {"-1","0","10","50"},
+            options = {"-1", "0", "10", "50"},
             strict = false,
             validators = UpdateSuppressionBlockModes.class
     )
@@ -793,6 +780,7 @@ public class CarpetSettings
         public Integer validate(CommandSourceStack source, CarpetRule<Integer> currentRule, Integer newValue, String string) {
             return newValue < -1 ? null : newValue;
         }
+
         @Override
         public String description() {
             return "This value represents the amount of updates required before the logger logs them. Must be -1 or larger";
@@ -813,7 +801,7 @@ public class CarpetSettings
     public static int sculkSensorRange = 8;
 
     public enum FungusGrowthMode {
-        FALSE, RANDOM, ALL;
+        FALSE, RANDOM, ALL
     }
 
     // refers to "[MC-215169](https://bugs.mojang.com/browse/MC-215169)." - unconfirmed yet that its a java bug

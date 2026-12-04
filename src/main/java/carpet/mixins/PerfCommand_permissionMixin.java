@@ -10,14 +10,12 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(PerfCommand.class)
-public class PerfCommand_permissionMixin
-{
+public class PerfCommand_permissionMixin {
     @Redirect(method = "register", at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/commands/Commands;hasPermission(Lnet/minecraft/server/permissions/PermissionCheck;)Lnet/minecraft/server/permissions/PermissionProviderCheck;"
     ))
-    private static PermissionProviderCheck canRun(PermissionCheck permissionCheck)
-    {
+    private static PermissionProviderCheck canRun(PermissionCheck permissionCheck) {
         return Commands.hasPermission(CarpetSettings.perfPermissionCheck);
     }
 

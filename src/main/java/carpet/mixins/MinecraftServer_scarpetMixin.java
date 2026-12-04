@@ -2,7 +2,6 @@ package carpet.mixins;
 
 import carpet.fakes.MinecraftServerInterface;
 import carpet.script.CarpetScriptServer;
-import net.minecraft.util.Util;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -11,6 +10,7 @@ import net.minecraft.server.ServerTickRateManager;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.players.PlayerList;
+import net.minecraft.util.Util;
 import net.minecraft.util.thread.ReentrantBlockableEventLoop;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
@@ -28,97 +28,104 @@ import java.util.function.BooleanSupplier;
 import static carpet.script.CarpetEventServer.Event.TICK;
 
 @Mixin(MinecraftServer.class)
-public abstract class MinecraftServer_scarpetMixin extends ReentrantBlockableEventLoop<TickTask> implements MinecraftServerInterface
-{
+public abstract class MinecraftServer_scarpetMixin extends ReentrantBlockableEventLoop<TickTask> implements MinecraftServerInterface {
     private CarpetScriptServer scriptServer;
 
     public MinecraftServer_scarpetMixin(String name, boolean propagatesCrashes) {
         super(name, propagatesCrashes);
     }
 
-    @Shadow protected abstract void tickServer(BooleanSupplier booleanSupplier_1);
+    @Shadow
+    protected abstract void tickServer(BooleanSupplier booleanSupplier_1);
 
-    @Shadow @Final protected LevelStorageSource.LevelStorageAccess storageSource;
+    @Shadow
+    @Final
+    protected LevelStorageSource.LevelStorageAccess storageSource;
 
-    @Shadow @Final private Map<ResourceKey<Level>, ServerLevel> levels;
+    @Shadow
+    @Final
+    private Map<ResourceKey<Level>, ServerLevel> levels;
 
     //@Shadow private ServerResources resources;
 
-    @Shadow private MinecraftServer.ReloadableResources resources;
+    @Shadow
+    private MinecraftServer.ReloadableResources resources;
 
-    @Shadow public abstract RegistryAccess.Frozen registryAccess();
+    @Shadow
+    public abstract RegistryAccess.Frozen registryAccess();
 
-    @Shadow public abstract PlayerList getPlayerList();
+    @Shadow
+    public abstract PlayerList getPlayerList();
 
-    @Shadow @Final private ServerFunctionManager functionManager;
+    @Shadow
+    @Final
+    private ServerFunctionManager functionManager;
 
-    @Shadow @Final private StructureTemplateManager structureTemplateManager;
+    @Shadow
+    @Final
+    private StructureTemplateManager structureTemplateManager;
 
-    @Shadow public abstract ServerTickRateManager tickRateManager();
+    @Shadow
+    public abstract ServerTickRateManager tickRateManager();
 
-    @Shadow private long nextTickTimeNanos;
+    @Shadow
+    private long nextTickTimeNanos;
 
-    @Shadow private long lastOverloadWarningNanos;
+    @Shadow
+    private long lastOverloadWarningNanos;
 
     @Override
-    public void forceTick(BooleanSupplier isAhead)
-    {
-        nextTickTimeNanos = lastOverloadWarningNanos = Util.getNanos();
-        tickServer(isAhead);
-        pollTask();
-        while(pollTask()) {Thread.yield();}
+    public void forceTick(BooleanSupplier isAhead) {
+        this.nextTickTimeNanos = this.lastOverloadWarningNanos = Util.getNanos();
+        this.tickServer(isAhead);
+        this.pollTask();
+        while (this.pollTask()) {
+            Thread.yield();
+        }
     }
 
     @Override
-    public LevelStorageSource.LevelStorageAccess getCMSession()
-    {
-        return storageSource;
+    public LevelStorageSource.LevelStorageAccess getCMSession() {
+        return this.storageSource;
     }
 
     @Override
-    public Map<ResourceKey<Level>, ServerLevel> getCMWorlds()
-    {
-        return levels;
+    public Map<ResourceKey<Level>, ServerLevel> getCMWorlds() {
+        return this.levels;
     }
 
     @Inject(method = "tickServer", at = @At(
             value = "CONSTANT",
             args = "stringValue=tallying"
     ))
-    public void tickTasks(BooleanSupplier booleanSupplier_1, CallbackInfo ci)
-    {
-        if (!tickRateManager().runsNormally())
-        {
+    public void tickTasks(BooleanSupplier booleanSupplier_1, CallbackInfo ci) {
+        if (!this.tickRateManager().runsNormally()) {
             return;
         }
         TICK.onTick((MinecraftServer) (Object) this);
     }
 
     @Override
-    public void reloadAfterReload(RegistryAccess newRegs)
-    {
-        resources.managers().updateComponentsAndStaticRegistryTags();
-        getPlayerList().saveAll();
-        getPlayerList().reloadResources();
-        functionManager.replaceLibrary(this.resources.managers().getFunctionLibrary());
-        structureTemplateManager.onResourceManagerReload(this.resources.resourceManager());
+    public void reloadAfterReload(RegistryAccess newRegs) {
+        this.resources.managers().updateComponentsAndStaticRegistryTags();
+        this.getPlayerList().saveAll();
+        this.getPlayerList().reloadResources();
+        this.functionManager.replaceLibrary(this.resources.managers().getFunctionLibrary());
+        this.structureTemplateManager.onResourceManagerReload(this.resources.resourceManager());
     }
 
     @Override
-    public MinecraftServer.ReloadableResources getResourceManager()
-    {
-        return resources;
+    public MinecraftServer.ReloadableResources getResourceManager() {
+        return this.resources;
     }
 
     @Override
-    public void addScriptServer(final CarpetScriptServer scriptServer)
-    {
+    public void addScriptServer(final CarpetScriptServer scriptServer) {
         this.scriptServer = scriptServer;
     }
 
     @Override
-    public CarpetScriptServer getScriptServer()
-    {
-        return scriptServer;
+    public CarpetScriptServer getScriptServer() {
+        return this.scriptServer;
     }
 }

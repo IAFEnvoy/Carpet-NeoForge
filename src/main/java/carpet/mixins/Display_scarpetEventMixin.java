@@ -12,17 +12,14 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Display.class)
-public abstract class Display_scarpetEventMixin extends Entity
-{
-    public Display_scarpetEventMixin(final EntityType<?> entityType, final Level level)
-    {
+public abstract class Display_scarpetEventMixin extends Entity {
+    public Display_scarpetEventMixin(final EntityType<?> entityType, final Level level) {
         super(entityType, level);
     }
 
     @Inject(method = "tick", at = @At("HEAD"))
-    private void onTickCall(CallbackInfo ci)
-    {
+    private void onTickCall(CallbackInfo ci) {
         // calling extra on_tick because displays don't tick
-        ((EntityInterface)this).getEventContainer().onEvent(EntityEventsGroup.Event.ON_TICK);
+        ((EntityInterface) this).getEventContainer().onEvent(EntityEventsGroup.Event.ON_TICK);
     }
 }

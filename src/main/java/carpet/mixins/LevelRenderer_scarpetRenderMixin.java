@@ -29,19 +29,25 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LevelRenderer.class)
-public class LevelRenderer_scarpetRenderMixin
-{
-    @Shadow @Final private LevelTargetBundle targets;
+public class LevelRenderer_scarpetRenderMixin {
+    @Shadow
+    @Final
+    private LevelTargetBundle targets;
 
-    @Shadow @Final private FeatureRenderDispatcher featureRenderDispatcher;
+    @Shadow
+    @Final
+    private FeatureRenderDispatcher featureRenderDispatcher;
 
-    @Shadow @Final private RenderBuffers renderBuffers;
+    @Shadow
+    @Final
+    private RenderBuffers renderBuffers;
 
-    @Shadow @Final private LevelRenderState levelRenderState;
+    @Shadow
+    @Final
+    private LevelRenderState levelRenderState;
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void addRenderers(Minecraft minecraft, EntityRenderDispatcher entityRenderDispatcher, BlockEntityRenderDispatcher blockEntityRenderDispatcher, RenderBuffers renderBuffers, GameRenderState gameRenderState, FeatureRenderDispatcher featureRenderDispatcher, CallbackInfo ci)
-    {
+    private void addRenderers(Minecraft minecraft, EntityRenderDispatcher entityRenderDispatcher, BlockEntityRenderDispatcher blockEntityRenderDispatcher, RenderBuffers renderBuffers, GameRenderState gameRenderState, FeatureRenderDispatcher featureRenderDispatcher, CallbackInfo ci) {
         CarpetClient.shapes = new ShapesRenderer(minecraft);
     }
 
@@ -50,19 +56,17 @@ public class LevelRenderer_scarpetRenderMixin
             target = "Lnet/minecraft/client/renderer/LevelRenderer;addLateDebugPass(Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder;Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Matrix4fc;)V",
             shift = At.Shift.AFTER
     ))
-    private void renderScarpetThinsLate(GraphicsResourceAllocator resourceAllocator, DeltaTracker deltaTracker, boolean renderOutline, CameraRenderState cameraState, Matrix4fc modelViewMatrix, GpuBufferSlice terrainFog, Vector4f fogColor, boolean shouldRenderSky, ChunkSectionsToRender chunkSectionsToRender, CallbackInfo ci, @Local FrameGraphBuilder frameGraphBuilder)
-    {
+    private void renderScarpetThinsLate(GraphicsResourceAllocator resourceAllocator, DeltaTracker deltaTracker, boolean renderOutline, CameraRenderState cameraState, Matrix4fc modelViewMatrix, GpuBufferSlice terrainFog, Vector4f fogColor, boolean shouldRenderSky, ChunkSectionsToRender chunkSectionsToRender, CallbackInfo ci, @Local FrameGraphBuilder frameGraphBuilder) {
         // in normal circumstances we want to render shapes at the very end so it appears correctly behind stuff.
         // we might actually not need to play with render hooks here.
         //if (!FabricAPIHooks.WORLD_RENDER_EVENTS && CarpetClient.shapes != null )
-        if (CarpetClient.shapes != null)
-        {
+        if (CarpetClient.shapes != null) {
             final float deltaPartialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
             FramePass pass = frameGraphBuilder.addPass("scarpet_shapes");
-            targets.main = pass.readsAndWrites(targets.main);
-            pass.executes(() -> CarpetClient.shapes.render(renderBuffers, levelRenderState, modelViewMatrix, deltaPartialTick));
-            featureRenderDispatcher.renderAllFeatures();
-            renderBuffers.bufferSource().endLastBatch();
+            this.targets.main = pass.readsAndWrites(this.targets.main);
+            pass.executes(() -> CarpetClient.shapes.render(this.renderBuffers, this.levelRenderState, modelViewMatrix, deltaPartialTick));
+            this.featureRenderDispatcher.renderAllFeatures();
+            this.renderBuffers.bufferSource().endLastBatch();
         }
     }
 }

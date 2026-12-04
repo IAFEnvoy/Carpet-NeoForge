@@ -1,10 +1,7 @@
 package carpet.mixins;
 
-import org.spongepowered.asm.mixin.Mixin;
-
 import carpet.CarpetSettings;
 import carpet.fakes.BlockPistonBehaviourInterface;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
@@ -12,6 +9,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
+import org.spongepowered.asm.mixin.Mixin;
 
 import static net.minecraft.world.level.block.ChestBlock.getConnectedDirection;
 
@@ -24,12 +22,12 @@ public class ChestBlock_customStickyMixin implements BlockPistonBehaviourInterfa
     }
 
     public boolean isStickyBlock(BlockState state) {
-        return isSticky(state);
+        return this.isSticky(state);
     }
 
     @Override
     public boolean isStickyToNeighbor(Level level, BlockPos pos, BlockState state, BlockPos neighborPos, BlockState neighborState, Direction dir, Direction moveDir) {
-        if (!neighborState.is((Block)(Object)this)) {
+        if (!neighborState.is((Block) (Object) this)) {
             return false;
         }
 

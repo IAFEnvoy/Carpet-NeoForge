@@ -4,6 +4,9 @@ import carpet.script.CarpetScriptServer;
 import carpet.script.exception.InternalExpressionException;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.nbt.Tag;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -12,13 +15,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.nbt.Tag;
-
-import org.jspecify.annotations.Nullable;
-
-public abstract class Value implements Comparable<Value>, Cloneable
-{
+public abstract class Value implements Comparable<Value>, Cloneable {
     public static final NumericValue FALSE = BooleanValue.FALSE;
     public static final NumericValue TRUE = BooleanValue.TRUE;
     public static final NumericValue ZERO = new NumericValue(0);
@@ -30,53 +27,43 @@ public abstract class Value implements Comparable<Value>, Cloneable
 
     public String boundVariable;
 
-    public boolean isBound()
-    {
-        return boundVariable != null;
+    public boolean isBound() {
+        return this.boundVariable != null;
     }
 
-    public String getVariable()
-    {
-        return boundVariable;
+    public String getVariable() {
+        return this.boundVariable;
     }
 
-    public Value reboundedTo(String value)
-    {
+    public Value reboundedTo(String value) {
         Value copy;
-        try
-        {
-            copy = (Value) clone();
-        }
-        catch (CloneNotSupportedException e)
-        {
+        try {
+            copy = (Value) this.clone();
+        } catch (CloneNotSupportedException e) {
             // should not happen
             CarpetScriptServer.LOG.error("Failed to clone variable", e);
-            throw new InternalExpressionException("Variable of type " + getTypeString() + " is not cloneable. Tell gnembon about it, this shoudn't happen");
+            throw new InternalExpressionException("Variable of type " + this.getTypeString() + " is not cloneable. Tell gnembon about it, this shoudn't happen");
         }
         copy.boundVariable = value;
         return copy;
     }
 
-    public Value bindTo(String value)
-    {
+    public Value bindTo(String value) {
         this.boundVariable = value;
         return this;
     }
 
     public abstract String getString();
 
-    public String getPrettyString()
-    {
-        return getString();
+    public String getPrettyString() {
+        return this.getString();
     }
 
 
     public abstract boolean getBoolean();
 
-    public Value add(Value o)
-    {
-        if (o instanceof FormattedTextValue)
-        {
+    public Value add(Value o) {
+        if (o instanceof FormattedTextValue) {
             return FormattedTextValue.combine(this, o);
         }
         String leftStr = this.getString();
@@ -84,172 +71,135 @@ public abstract class Value implements Comparable<Value>, Cloneable
         return new StringValue(leftStr + rightStr);
     }
 
-    public Value subtract(Value v)
-    {
+    public Value subtract(Value v) {
         return new StringValue(this.getString().replace(v.getString(), ""));
     }
 
-    public Value multiply(Value v)
-    {
+    public Value multiply(Value v) {
         return v instanceof NumericValue || v instanceof ListValue
                 ? v.multiply(this)
                 : new StringValue(this.getString() + "." + v.getString());
     }
 
-    public Value divide(Value v)
-    {
-        if (v instanceof NumericValue number)
-        {
-            String lstr = getString();
+    public Value divide(Value v) {
+        if (v instanceof NumericValue number) {
+            String lstr = this.getString();
             return new StringValue(lstr.substring(0, (int) (lstr.length() / number.getDouble())));
         }
-        return new StringValue(getString() + "/" + v.getString());
+        return new StringValue(this.getString() + "/" + v.getString());
     }
 
-    public Value()
-    {
+    public Value() {
         this.boundVariable = null;
     }
 
     @Override
-    public int compareTo(Value o)
-    {
+    public int compareTo(Value o) {
         return o instanceof NumericValue || o instanceof ListValue || o instanceof ThreadValue
                 ? -o.compareTo(this)
-                : getString().compareTo(o.getString());
+                : this.getString().compareTo(o.getString());
     }
 
     @Override // for hashmap key access, and == operator
-    public boolean equals(Object o)
-    {
-        if (o instanceof Value v)
-        {
+    public boolean equals(Object o) {
+        if (o instanceof Value v) {
             return this.compareTo(v) == 0;
         }
         return false;
     }
 
-    public void assertAssignable()
-    {
-        if (boundVariable == null)// || boundVariable.startsWith("_"))
+    public void assertAssignable() {
+        if (this.boundVariable == null)// || boundVariable.startsWith("_"))
         {
             /*if (boundVariable != null)
             {
                 throw new InternalExpressionException(boundVariable+ " cannot be assigned a new value");
             }*/
-            throw new InternalExpressionException(getString() + " is not a variable");
+            throw new InternalExpressionException(this.getString() + " is not a variable");
         }
     }
 
-    public Value in(Value value1)
-    {
+    public Value in(Value value1) {
         Pattern p;
-        try
-        {
+        try {
             p = Pattern.compile(value1.getString());
-        }
-        catch (PatternSyntaxException pse)
-        {
+        } catch (PatternSyntaxException pse) {
             throw new InternalExpressionException("Incorrect matching pattern: " + pse.getMessage());
         }
         Matcher m = p.matcher(this.getString());
-        if (!m.find())
-        {
-            return Value.NULL;
+        if (!m.find()) {
+            return NULL;
         }
         int gc = m.groupCount();
-        if (gc == 0)
-        {
+        if (gc == 0) {
             return new StringValue(m.group());
         }
-        if (gc == 1)
-        {
+        if (gc == 1) {
             return StringValue.of(m.group(1));
         }
         List<Value> groups = new ArrayList<>(gc);
-        for (int i = 1; i <= gc; i++)
-        {
+        for (int i = 1; i <= gc; i++) {
             groups.add(StringValue.of(m.group(i)));
         }
         return ListValue.wrap(groups);
     }
 
-    public int length()
-    {
-        return getString().length();
+    public int length() {
+        return this.getString().length();
     }
 
-    public Value slice(long fromDesc, @Nullable Long toDesc)
-    {
+    public Value slice(long fromDesc, @Nullable Long toDesc) {
         String value = this.getString();
         int size = value.length();
         int from = ListValue.normalizeIndex(fromDesc, size);
-        if (toDesc == null)
-        {
+        if (toDesc == null) {
             return new StringValue(value.substring(from));
         }
         int to = ListValue.normalizeIndex(toDesc, size + 1);
-        if (from > to)
-        {
+        if (from > to) {
             return StringValue.EMPTY;
         }
         return new StringValue(value.substring(from, to));
     }
 
-    public Value split(@Nullable Value delimiter)
-    {
-        if (delimiter == null)
-        {
+    public Value split(@Nullable Value delimiter) {
+        if (delimiter == null) {
             delimiter = StringValue.EMPTY;
         }
-        try
-        {
-            return ListValue.wrap(Arrays.stream(getString().split(delimiter.getString())).map(StringValue::new));
-        }
-        catch (PatternSyntaxException pse)
-        {
+        try {
+            return ListValue.wrap(Arrays.stream(this.getString().split(delimiter.getString())).map(StringValue::new));
+        } catch (PatternSyntaxException pse) {
             throw new InternalExpressionException("Incorrect pattern for 'split': " + pse.getMessage());
         }
     }
 
-    public double readDoubleNumber()
-    {
-        String s = getString();
-        try
-        {
+    public double readDoubleNumber() {
+        String s = this.getString();
+        try {
             return Double.parseDouble(s);
-        }
-        catch (NumberFormatException e)
-        {
+        } catch (NumberFormatException e) {
             return Double.NaN;
         }
     }
 
-    public long readInteger()
-    {
-        return (long) readDoubleNumber();
+    public long readInteger() {
+        return (long) this.readDoubleNumber();
     }
 
-    public String getTypeString()
-    {
+    public String getTypeString() {
         throw new InternalExpressionException("How did you get here? Cannot get type of an intenal type.");
     }
 
     @Override
-    public int hashCode()
-    {
-        String stringVal = getString();
+    public int hashCode() {
+        String stringVal = this.getString();
         return stringVal.isEmpty() ? 0 : ("s" + stringVal).hashCode();
     }
 
-    public Value deepcopy()
-    {
-        try
-        {
+    public Value deepcopy() {
+        try {
             return (Value) this.clone();
-        }
-        catch (CloneNotSupportedException e)
-        {
+        } catch (CloneNotSupportedException e) {
             // should never happen
             throw new InternalExpressionException("Cannot make a copy of value: " + this);
         }
@@ -257,13 +207,11 @@ public abstract class Value implements Comparable<Value>, Cloneable
 
     public abstract Tag toTag(boolean force, RegistryAccess regs);
 
-    public JsonElement toJson()
-    {
-        return new JsonPrimitive(getString());
+    public JsonElement toJson() {
+        return new JsonPrimitive(this.getString());
     }
 
-    public boolean isNull()
-    {
+    public boolean isNull() {
         return false;
     }
 
@@ -272,8 +220,7 @@ public abstract class Value implements Comparable<Value>, Cloneable
      * For immutable values (most of them) it can return itself,
      * but for mutables, it needs to be its copy or deep copy.
      */
-    public Value fromConstant()
-    {
+    public Value fromConstant() {
         return this;
     }
 }

@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(Objective.class)
 public interface Objective_scarpetMixin {
-    @Mutable @Accessor("criteria")
+    @Mutable
+    @Accessor("criteria")
     void setCriterion(ObjectiveCriteria criterion);
 }

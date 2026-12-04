@@ -13,30 +13,24 @@ import net.minecraft.server.ServerTickRateManager;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.TimeUtil;
 import net.minecraft.world.level.Level;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+
+import java.util.*;
 import java.util.function.Consumer;
 
-public class HUDController
-{
+public class HUDController {
     private static final List<Consumer<MinecraftServer>> HUDListeners = new ArrayList<>();
 
     /**
      * Adds listener to be called when HUD is updated for logging information
+     *
      * @param listener - a method to be called when new HUD inforation are collected
      */
-    public static void register(Consumer<MinecraftServer> listener)
-    {
+    public static void register(Consumer<MinecraftServer> listener) {
         HUDListeners.add(listener);
     }
 
     public static final Map<ServerPlayer, List<Component>> player_huds = new HashMap<>();
-//keyed with player names so unlogged players don't hold the reference
+    //keyed with player names so unlogged players don't hold the reference
     public static final Map<String, Component> scarpet_headers = new HashMap<>();
 
     public static final Map<String, Component> scarpet_footers = new HashMap<>();
@@ -46,29 +40,23 @@ public class HUDController
         scarpet_footers.clear();
     }
 
-    public static void addMessage(ServerPlayer player, Component hudMessage)
-    {
+    public static void addMessage(ServerPlayer player, Component hudMessage) {
         if (player == null) return;
-        if (!player_huds.containsKey(player))
-        {
+        if (!player_huds.containsKey(player)) {
             player_huds.put(player, new ArrayList<>());
-        }
-        else
-        {
+        } else {
             player_huds.get(player).add(Component.literal("\n"));
         }
         player_huds.get(player).add(hudMessage);
     }
 
-    public static void clearPlayer(ServerPlayer player)
-    {
+    public static void clearPlayer(ServerPlayer player) {
         ClientboundTabListPacket packet = new ClientboundTabListPacket(Component.literal(""), Component.literal(""));
         player.connection.send(packet);
     }
 
 
-    public static void update_hud(MinecraftServer server, List<ServerPlayer> force)
-    {
+    public static void update_hud(MinecraftServer server, List<ServerPlayer> force) {
         if (((server.getTickCount() % 20 != 0) && force == null) || CarpetServer.minecraft_server == null)
             return;
 
@@ -76,11 +64,11 @@ public class HUDController
 
         server.getPlayerList().getPlayers().forEach(p -> {
             Component scarpetFOoter = scarpet_footers.get(p.getScoreboardName());
-            if (scarpetFOoter != null) HUDController.addMessage(p, scarpetFOoter);
+            if (scarpetFOoter != null) addMessage(p, scarpetFOoter);
         });
 
         if (LoggerRegistry.__tps)
-            LoggerRegistry.getLogger("tps").log(()-> send_tps_display(server));
+            LoggerRegistry.getLogger("tps").log(() -> send_tps_display(server));
 
         if (LoggerRegistry.__mobcaps)
             LoggerRegistry.getLogger("mobcaps").log((option, player) -> {
@@ -93,8 +81,8 @@ public class HUDController
                 return new Component[]{SpawnReporter.printMobcapsForDimension(server.getLevel(dim), false).get(0)};
             });
 
-        if(LoggerRegistry.__counter)
-            LoggerRegistry.getLogger("counter").log((option)->send_counter_info(server, option));
+        if (LoggerRegistry.__counter)
+            LoggerRegistry.getLogger("counter").log((option) -> send_counter_info(server, option));
 
         if (LoggerRegistry.__packets)
             LoggerRegistry.getLogger("packets").log(HUDController::packetCounter);
@@ -103,44 +91,41 @@ public class HUDController
         HUDListeners.forEach(l -> l.accept(server));
 
         Set<ServerPlayer> targets = new HashSet<>(player_huds.keySet());
-        if (force!= null) targets.addAll(force);
-        for (ServerPlayer player: targets)
-        {
+        if (force != null) targets.addAll(force);
+        for (ServerPlayer player : targets) {
             ClientboundTabListPacket packet = new ClientboundTabListPacket(
-                        scarpet_headers.getOrDefault(player.getScoreboardName(), Component.literal("")),
-                        Messenger.c(player_huds.getOrDefault(player, List.of()).toArray(new Object[0]))
-                    );
+                    scarpet_headers.getOrDefault(player.getScoreboardName(), Component.literal("")),
+                    Messenger.c(player_huds.getOrDefault(player, List.of()).toArray(new Object[0]))
+            );
             player.connection.send(packet);
         }
     }
-    private static Component [] send_tps_display(MinecraftServer server)
-    {
-        double MSPT = ((double)server.getAverageTickTimeNanos())/ TimeUtil.NANOSECONDS_PER_MILLISECOND;
+
+    private static Component[] send_tps_display(MinecraftServer server) {
+        double MSPT = ((double) server.getAverageTickTimeNanos()) / TimeUtil.NANOSECONDS_PER_MILLISECOND;
         ServerTickRateManager trm = server.tickRateManager();
 
-        double TPS = 1000.0D / Math.max(trm.isSprinting()?0.0:trm.millisecondsPerTick(), MSPT);
+        double TPS = 1000.0D / Math.max(trm.isSprinting() ? 0.0 : trm.millisecondsPerTick(), MSPT);
         if (trm.isFrozen()) {
             TPS = 0;
         }
-        String color = Messenger.heatmap_color(MSPT,trm.millisecondsPerTick());
+        String color = Messenger.heatmap_color(MSPT, trm.millisecondsPerTick());
         return new Component[]{Messenger.c(
-                "g TPS: ", String.format(Locale.US, "%s %.1f",color, TPS),
-                "g  MSPT: ", String.format(Locale.US,"%s %.1f", color, MSPT))};
+                "g TPS: ", String.format(Locale.US, "%s %.1f", color, TPS),
+                "g  MSPT: ", String.format(Locale.US, "%s %.1f", color, MSPT))};
     }
 
-    private static Component[] send_counter_info(MinecraftServer server, String colors)
-    {
-        List <Component> res = new ArrayList<>();
-        for (String color : colors.split(","))
-        {
+    private static Component[] send_counter_info(MinecraftServer server, String colors) {
+        List<Component> res = new ArrayList<>();
+        for (String color : colors.split(",")) {
             HopperCounter counter = HopperCounter.getCounter(color);
             if (counter != null) res.addAll(counter.format(server, false, true));
         }
         return res.toArray(new Component[0]);
     }
-    private static Component [] packetCounter()
-    {
-        Component [] ret =  new Component[]{
+
+    private static Component[] packetCounter() {
+        Component[] ret = new Component[]{
                 Messenger.c("w I/" + PacketCounter.totalIn + " O/" + PacketCounter.totalOut),
         };
         PacketCounter.reset();

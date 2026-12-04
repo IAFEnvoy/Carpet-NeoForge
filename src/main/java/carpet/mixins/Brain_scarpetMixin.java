@@ -12,11 +12,12 @@ import java.util.Map;
 
 @Mixin(Brain.class)
 public class Brain_scarpetMixin implements BrainInterface {
-    @Shadow @Final
+    @Shadow
+    @Final
     private Map<MemoryModuleType<?>, MemorySlot<?>> memories;
 
     @Override
     public Map<MemoryModuleType<?>, MemorySlot<?>> getMemoriesCM() {
-        return memories;
+        return this.memories;
     }
 }

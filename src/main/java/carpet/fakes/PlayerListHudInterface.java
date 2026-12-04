@@ -1,6 +1,5 @@
 package carpet.fakes;
 
-public interface PlayerListHudInterface
-{
+public interface PlayerListHudInterface {
     boolean hasFooterOrHeader();
 }

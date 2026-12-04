@@ -33,22 +33,19 @@ public interface FertilizableCoral extends BonemealableBlock {
     boolean isEnabled();
 
     @Override
-    public default boolean isValidBonemealTarget(LevelReader world, BlockPos pos, BlockState state)
-    {
-        return isEnabled()
+    default boolean isValidBonemealTarget(LevelReader world, BlockPos pos, BlockState state) {
+        return this.isEnabled()
                 && state.getValue(BaseCoralPlantTypeBlock.WATERLOGGED)
                 && world.getFluidState(pos.above()).is(FluidTags.WATER);
     }
 
     @Override
-    public default boolean isBonemealSuccess(Level world, RandomSource random, BlockPos pos, BlockState state)
-    {
+    default boolean isBonemealSuccess(Level world, RandomSource random, BlockPos pos, BlockState state) {
         return random.nextFloat() < 0.15D;
     }
 
     @Override
-    public default void performBonemeal(ServerLevel worldIn, RandomSource random, BlockPos pos, BlockState blockUnder)
-    {
+    default void performBonemeal(ServerLevel worldIn, RandomSource random, BlockPos pos, BlockState blockUnder) {
         int variant = random.nextInt(3);
         CoralFeature coral = switch (variant) {
             case 0 -> new CoralClawFeature(NoneFeatureConfiguration.CODEC);
@@ -59,27 +56,20 @@ public interface FertilizableCoral extends BonemealableBlock {
         MapColor color = blockUnder.getMapColor(worldIn, pos);
         BlockState properBlock = blockUnder;
         HolderSet.Named<Block> coralBlocks = worldIn.registryAccess().lookupOrThrow(Registries.BLOCK).get(BlockTags.CORAL_BLOCKS).orElseThrow();
-        for (Holder<Block> block: coralBlocks)
-        {
+        for (Holder<Block> block : coralBlocks) {
             properBlock = block.value().defaultBlockState();
-            if (properBlock.getMapColor(worldIn, pos) == color)
-            {
+            if (properBlock.getMapColor(worldIn, pos) == color) {
                 break;
             }
         }
         worldIn.setBlock(pos, Blocks.WATER.defaultBlockState(), Block.UPDATE_NONE);
 
-        if (!((CoralFeatureInterface)coral).growSpecific(worldIn, random, pos, properBlock))
-        {
+        if (!((CoralFeatureInterface) coral).growSpecific(worldIn, random, pos, properBlock)) {
             worldIn.setBlock(pos, blockUnder, 3);
-        }
-        else
-        {
-            if (worldIn.getRandom().nextInt(10) == 0)
-            {
+        } else {
+            if (worldIn.getRandom().nextInt(10) == 0) {
                 BlockPos randomPos = pos.offset(worldIn.getRandom().nextInt(16) - 8, worldIn.getRandom().nextInt(8), worldIn.getRandom().nextInt(16) - 8);
-                if (worldIn.getBlockState(randomPos).is(BlockTags.CORAL_BLOCKS))
-                {
+                if (worldIn.getBlockState(randomPos).is(BlockTags.CORAL_BLOCKS)) {
                     worldIn.setBlock(randomPos, Blocks.WET_SPONGE.defaultBlockState(), Block.UPDATE_ALL);
                 }
             }

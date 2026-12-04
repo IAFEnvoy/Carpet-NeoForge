@@ -12,6 +12,6 @@ public class Biome_scarpetMixin implements BiomeInterface {
 
     @Override
     public Biome.ClimateSettings getClimateSettings() {
-        return climateSettings;
+        return this.climateSettings;
     }
 }

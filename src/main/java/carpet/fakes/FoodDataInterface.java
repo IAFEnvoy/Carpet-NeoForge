@@ -1,7 +1,6 @@
 package carpet.fakes;
 
-public interface FoodDataInterface
-{
+public interface FoodDataInterface {
     float getCMExhaustionLevel();
 
     void setExhaustion(float aFloat);

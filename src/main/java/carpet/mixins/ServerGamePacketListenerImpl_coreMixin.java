@@ -4,7 +4,6 @@ import carpet.CarpetServer;
 import carpet.fakes.ServerGamePacketListenerImplInterface;
 import net.minecraft.network.Connection;
 import net.minecraft.network.DisconnectionDetails;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -21,8 +20,7 @@ public abstract class ServerGamePacketListenerImpl_coreMixin extends ServerCommo
     @Shadow
     public ServerPlayer player;
 
-    public ServerGamePacketListenerImpl_coreMixin(final MinecraftServer minecraftServer, final Connection connection, final CommonListenerCookie i)
-    {
+    public ServerGamePacketListenerImpl_coreMixin(final MinecraftServer minecraftServer, final Connection connection, final CommonListenerCookie i) {
         super(minecraftServer, connection, i);
     }
 
@@ -33,6 +31,6 @@ public abstract class ServerGamePacketListenerImpl_coreMixin extends ServerCommo
 
     @Override
     public Connection getConnection() {
-        return connection;
+        return this.connection;
     }
 }

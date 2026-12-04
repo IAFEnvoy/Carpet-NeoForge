@@ -6,6 +6,8 @@ import carpet.script.Token;
 import carpet.script.exception.ExitStatement;
 import carpet.script.exception.ExpressionException;
 import carpet.script.exception.InternalExpressionException;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.nbt.Tag;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -16,268 +18,199 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicReference;
 
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.nbt.Tag;
-
-public class ThreadValue extends LazyListValue
-{
+public class ThreadValue extends LazyListValue {
     private final CompletableFuture<Value> taskFuture;
     private final long id;
     private static long sequence = 0L;
     private final Deque<Value> coState = new ArrayDeque<>();
-    private final AtomicReference<Value> coLock = new AtomicReference<>(Value.EOL);
+    private final AtomicReference<Value> coLock = new AtomicReference<>(EOL);
     public final boolean isCoroutine;
 
-    public ThreadValue(Value pool, FunctionValue function, Expression expr, Token token, Context ctx, List<Value> args)
-    {
+    public ThreadValue(Value pool, FunctionValue function, Expression expr, Token token, Context ctx, List<Value> args) {
         this.id = sequence++;
         this.isCoroutine = ctx.host.canSynchronouslyExecute();
-        this.taskFuture = getCompletableFutureFromFunction(pool, function, expr, token, ctx, args);
+        this.taskFuture = this.getCompletableFutureFromFunction(pool, function, expr, token, ctx, args);
 
         Thread.yield();
     }
 
-    public CompletableFuture<Value> getCompletableFutureFromFunction(Value pool, FunctionValue function, Expression expr, Token token, Context ctx, List<Value> args)
-    {
+    public CompletableFuture<Value> getCompletableFutureFromFunction(Value pool, FunctionValue function, Expression expr, Token token, Context ctx, List<Value> args) {
         ExecutorService executor = ctx.host.getExecutor(pool);
-        ThreadValue callingThread = isCoroutine ? this : null;
-        if (executor == null)
-        {
+        ThreadValue callingThread = this.isCoroutine ? this : null;
+        if (executor == null) {
             // app is shutting down - no more threads can be spawned.
-            return CompletableFuture.completedFuture(Value.NULL);
-        }
-        else
-        {
+            return CompletableFuture.completedFuture(NULL);
+        } else {
             return CompletableFuture.supplyAsync(() -> {
-                try
-                {
+                try {
                     return function.execute(ctx, Context.NONE, expr, token, args, callingThread).evalValue(ctx);
-                }
-                catch (ExitStatement exit)
-                {
+                } catch (ExitStatement exit) {
                     // app stopped
                     return exit.retval;
-                }
-                catch (ExpressionException exc)
-                {
+                } catch (ExpressionException exc) {
                     ctx.host.handleExpressionException("Thread failed\n", exc);
-                    return Value.NULL;
+                    return NULL;
                 }
             }, ctx.host.getExecutor(pool));
         }
     }
 
     @Override
-    public String getString()
-    {
-        return taskFuture.getNow(Value.NULL).getString();
+    public String getString() {
+        return this.taskFuture.getNow(NULL).getString();
     }
 
-    public Value getValue()
-    {
-        return taskFuture.getNow(Value.NULL);
+    public Value getValue() {
+        return this.taskFuture.getNow(NULL);
     }
 
     @Override
-    public boolean getBoolean()
-    {
-        return taskFuture.getNow(Value.NULL).getBoolean();
+    public boolean getBoolean() {
+        return this.taskFuture.getNow(NULL).getBoolean();
     }
 
-    public Value join()
-    {
-        try
-        {
-            return taskFuture.get();
-        }
-        catch (ExitStatement exit)
-        {
-            taskFuture.complete(exit.retval);
+    public Value join() {
+        try {
+            return this.taskFuture.get();
+        } catch (ExitStatement exit) {
+            this.taskFuture.complete(exit.retval);
             return exit.retval;
-        }
-        catch (InterruptedException | ExecutionException e)
-        {
-            return Value.NULL;
+        } catch (InterruptedException | ExecutionException e) {
+            return NULL;
         }
     }
 
-    public boolean isFinished()
-    {
-        return taskFuture.isDone();
+    public boolean isFinished() {
+        return this.taskFuture.isDone();
     }
 
     @Override
-    public boolean equals(Object o)
-    {
+    public boolean equals(Object o) {
         return o instanceof ThreadValue tv && tv.id == this.id;
     }
 
     @Override
-    public int compareTo(Value o)
-    {
-        if (!(o instanceof ThreadValue tv))
-        {
+    public int compareTo(Value o) {
+        if (!(o instanceof ThreadValue tv)) {
             throw new InternalExpressionException("Cannot compare tasks to other types");
         }
         return (int) (this.id - tv.id);
     }
 
     @Override
-    public int hashCode()
-    {
-        return Long.hashCode(id);
+    public int hashCode() {
+        return Long.hashCode(this.id);
     }
 
     @Override
-    public Tag toTag(boolean force, RegistryAccess regs)
-    {
-        if (!force)
-        {
+    public Tag toTag(boolean force, RegistryAccess regs) {
+        if (!force) {
             throw new NBTSerializableValue.IncompatibleTypeException(this);
         }
-        return getValue().toTag(true, regs);
+        return this.getValue().toTag(true, regs);
     }
 
     @Override
-    public String getTypeString()
-    {
+    public String getTypeString() {
         return "task";
     }
 
     @Override
-    public void fatality()
-    {
+    public void fatality() {
         // we signal that won't be interested in the co-thread anymore
         // but threads run client code, so we can't just kill them
     }
 
     @Override
-    public void reset()
-    {
+    public void reset() {
         //throw new InternalExpressionException("Illegal operation on a task");
     }
 
 
     @Override
-    public Iterator<Value> iterator()
-    {
-        if (!isCoroutine)
-        {
+    public Iterator<Value> iterator() {
+        if (!this.isCoroutine) {
             throw new InternalExpressionException("Cannot iterate over this task");
         }
         return this;
     }
 
     @Override
-    public boolean hasNext()
-    {
-        return !(coState.isEmpty() && taskFuture.isDone());
+    public boolean hasNext() {
+        return !(this.coState.isEmpty() && this.taskFuture.isDone());
     }
 
     @Override
-    public Value next()
-    {
+    public Value next() {
         Value popped = null;
-        synchronized (coState)
-        {
-            while (true)
-            {
-                if (!coState.isEmpty())
-                {
-                    popped = coState.pop();
+        synchronized (this.coState) {
+            while (true) {
+                if (!this.coState.isEmpty()) {
+                    popped = this.coState.pop();
+                } else if (this.taskFuture.isDone()) {
+                    popped = EOL;
                 }
-                else if (taskFuture.isDone())
-                {
-                    popped = Value.EOL;
-                }
-                if (popped != null)
-                {
+                if (popped != null) {
                     break;
                 }
-                try
-                {
-                    coState.wait(1);
-                }
-                catch (InterruptedException ignored)
-                {
+                try {
+                    this.coState.wait(1);
+                } catch (InterruptedException ignored) {
                 }
             }
-            coState.notifyAll();
+            this.coState.notifyAll();
         }
         return popped;
     }
 
-    public void send(Value value)
-    {
-        synchronized (coLock)
-        {
-            coLock.set(value);
-            coLock.notifyAll();
+    public void send(Value value) {
+        synchronized (this.coLock) {
+            this.coLock.set(value);
+            this.coLock.notifyAll();
         }
     }
 
-    public Value ping(Value value, boolean lock)
-    {
-        synchronized (coState)
-        {
-            try
-            {
-                if (!lock)
-                {
-                    coState.add(value);
-                    return Value.NULL;
+    public Value ping(Value value, boolean lock) {
+        synchronized (this.coState) {
+            try {
+                if (!lock) {
+                    this.coState.add(value);
+                    return NULL;
                 }
-                while (true)
-                {
-                    if (coState.isEmpty())
-                    {
-                        coState.add(value);
+                while (true) {
+                    if (this.coState.isEmpty()) {
+                        this.coState.add(value);
                         break;
                     }
-                    try
-                    {
-                        coState.wait(1);
-                    }
-
-                    catch (InterruptedException ignored)
-                    {
+                    try {
+                        this.coState.wait(1);
+                    } catch (InterruptedException ignored) {
                     }
                 }
-            }
-            finally
-            {
-                coState.notifyAll();
+            } finally {
+                this.coState.notifyAll();
             }
         }
 
         // locked mode
 
-        synchronized (coLock)
-        {
+        synchronized (this.coLock) {
             Value ret;
-            try
-            {
-                while (true)
-                {
-                    Value current = coLock.get();
-                    if (current != Value.EOL)
-                    {
+            try {
+                while (true) {
+                    Value current = this.coLock.get();
+                    if (current != EOL) {
                         ret = current;
-                        coLock.set(Value.EOL);
+                        this.coLock.set(EOL);
                         break;
                     }
-                    try
-                    {
-                        coLock.wait(1);
-                    }
-                    catch (InterruptedException ignored)
-                    {
+                    try {
+                        this.coLock.wait(1);
+                    } catch (InterruptedException ignored) {
                     }
                 }
-            }
-            finally
-            {
-                coLock.notifyAll();
+            } finally {
+                this.coLock.notifyAll();
             }
             return ret;
         }

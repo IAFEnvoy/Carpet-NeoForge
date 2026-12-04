@@ -9,11 +9,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(SculkSensorBlockEntity.VibrationUser.class)
-public class SculkSensorBlockEntityVibrationConfig_sculkSensorRangeMixin
-{
+public class SculkSensorBlockEntityVibrationConfig_sculkSensorRangeMixin {
     @Inject(method = "getListenerRadius", at = @At("HEAD"), cancellable = true)
-    private void sculkSensorRange(CallbackInfoReturnable<Integer> cir)
-    {
+    private void sculkSensorRange(CallbackInfoReturnable<Integer> cir) {
         if (CarpetSettings.sculkSensorRange != SculkSensorBlockEntity.VibrationUser.LISTENER_RANGE) {
             cir.setReturnValue(CarpetSettings.sculkSensorRange);
         }

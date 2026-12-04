@@ -3,24 +3,26 @@ package com.iafenvoy.carpet.gametest;
 import carpet.CarpetSettings;
 import carpet.fakes.PistonBlockInterface;
 import carpet.helpers.BlockRotator;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.entity.monster.ElderGuardian;
+import net.minecraft.world.entity.monster.Guardian;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.BonemealableBlock;
-import net.minecraft.world.level.block.DispenserBlock;
-import net.minecraft.world.level.block.LiquidBlock;
-import net.minecraft.world.level.block.PoweredRailBlock;
+import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.entity.SculkSensorBlockEntity;
 import net.minecraft.world.level.block.entity.StructureBlockEntity;
@@ -28,23 +30,18 @@ import net.minecraft.world.level.block.piston.PistonStructureResolver;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.RailShape;
+import net.minecraft.world.level.gameevent.vibrations.VibrationSystem;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-import static com.iafenvoy.carpet.gametest.CarpetGameTests.runCommand;
-import static com.iafenvoy.carpet.gametest.CarpetGameTests.setRule;
-import static com.iafenvoy.carpet.gametest.CarpetGameTests.source;
-import static com.iafenvoy.carpet.gametest.CarpetGameTests.withRule;
+import static com.iafenvoy.carpet.gametest.CarpetGameTests.*;
 
-final class CarpetRuleBehaviorGameTests
-{
-    private CarpetRuleBehaviorGameTests()
-    {
+final class CarpetRuleBehaviorGameTests {
+    private CarpetRuleBehaviorGameTests() {
     }
 
-    static void antiCheatDisabled(GameTestHelper helper)
-    {
-        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+    static void antiCheatDisabled(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         player.setPos(Vec3.atBottomCenterOf(origin));
         withRule(helper, "antiCheatDisabled", "false", () -> {
@@ -56,8 +53,7 @@ final class CarpetRuleBehaviorGameTests
         helper.succeed();
     }
 
-    static void chainStone(GameTestHelper helper)
-    {
+    static void chainStone(GameTestHelper helper) {
         BlockPos piston = new BlockPos(2, 1, 2);
         BlockPos chain = piston.east();
         BlockPos neighbor = chain.above();
@@ -65,10 +61,9 @@ final class CarpetRuleBehaviorGameTests
         helper.setBlock(chain, Blocks.IRON_CHAIN.defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.Y));
         helper.setBlock(neighbor, Blocks.IRON_CHAIN.defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.Y));
         withRule(helper, "chainStone", "false", () -> {
-            var resolver = pistonResolver(helper, piston);
+            PistonStructureResolver resolver = pistonResolver(helper, piston);
             helper.assertTrue(resolver.resolve() && resolver.getToPush().size() == 1, "unmodified chain pulled its neighbor");
-            for (String mode : new String[]{"true", "stick_to_all"})
-            {
+            for (String mode : new String[]{"true", "stick_to_all"}) {
                 setRule(helper, "chainStone", mode);
                 resolver = pistonResolver(helper, piston);
                 helper.assertTrue(resolver.resolve() && resolver.getToPush().contains(helper.absolutePos(neighbor)),
@@ -78,22 +73,18 @@ final class CarpetRuleBehaviorGameTests
         helper.succeed();
     }
 
-    static void fastRedstoneDust(GameTestHelper helper)
-    {
+    static void fastRedstoneDust(GameTestHelper helper) {
         BlockPos power = new BlockPos(2, 2, 3);
-        for (int distance = 1; distance <= 3; distance++)
-        {
+        for (int distance = 1; distance <= 3; distance++) {
             BlockPos wire = power.east(distance);
             helper.setBlock(wire.below(), Blocks.STONE);
             helper.setBlock(wire, Blocks.REDSTONE_WIRE);
         }
         withRule(helper, "fastRedstoneDust", "false", () -> {
-            for (String mode : new String[]{"false", "true"})
-            {
+            for (String mode : new String[]{"false", "true"}) {
                 setRule(helper, "fastRedstoneDust", mode);
                 helper.setBlock(power, Blocks.REDSTONE_BLOCK);
-                for (int distance = 1; distance <= 3; distance++)
-                {
+                for (int distance = 1; distance <= 3; distance++) {
                     helper.assertBlockProperty(power.east(distance), BlockStateProperties.POWER, 16 - distance);
                 }
                 helper.setBlock(power, Blocks.AIR);
@@ -103,9 +94,8 @@ final class CarpetRuleBehaviorGameTests
         helper.succeed();
     }
 
-    static void flippinCactus(GameTestHelper helper)
-    {
-        var player = helper.makeMockPlayer(GameType.CREATIVE);
+    static void flippinCactus(GameTestHelper helper) {
+        Player player = helper.makeMockPlayer(GameType.CREATIVE);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CACTUS));
         BlockPos pos = new BlockPos(3, 2, 3);
         BlockPos absolute = helper.absolutePos(pos);
@@ -124,46 +114,40 @@ final class CarpetRuleBehaviorGameTests
         helper.succeed();
     }
 
-    static void forceloadLimit(GameTestHelper helper)
-    {
+    static void forceloadLimit(GameTestHelper helper) {
         BlockPos start = helper.absolutePos(BlockPos.ZERO).offset(384, 0, 384);
         String columns = "%d %d %d %d".formatted(start.getX(), start.getZ(), start.getX() + 16, start.getZ());
-        var source = source(helper);
+        CommandSourceStack source = source(helper);
         withRule(helper, "forceloadLimit", "1", () -> {
-            try
-            {
+            try {
                 helper.assertTrue(runCommand(source, "forceload add " + columns) == 0, "the command accepted two chunks with a limit of one");
                 setRule(helper, "forceloadLimit", "2");
                 helper.assertTrue(runCommand(source, "forceload add " + columns) == 2, "the command rejected two chunks at the limit");
-            }
-            finally
-            {
+            } finally {
                 runCommand(source, "forceload remove " + columns);
             }
         });
         helper.succeed();
     }
 
-    static void hardcodeTntAngle(GameTestHelper helper)
-    {
+    static void hardcodeTntAngle(GameTestHelper helper) {
         Vec3 pos = helper.absoluteVec(Vec3.ZERO);
         withRule(helper, "hardcodeTNTangle", "0", () -> {
-            var north = new PrimedTnt(helper.getLevel(), pos.x, pos.y, pos.z, null).getDeltaMovement();
+            Vec3 north = new PrimedTnt(helper.getLevel(), pos.x, pos.y, pos.z, null).getDeltaMovement();
             helper.assertTrue(Math.abs(north.x) < 1e-8 && Math.abs(north.z + 0.02) < 1e-8,
                     "angle 0 did not launch the TNT toward negative Z");
             setRule(helper, "hardcodeTNTangle", Double.toString(Math.PI / 2));
-            var west = new PrimedTnt(helper.getLevel(), pos.x, pos.y, pos.z, null).getDeltaMovement();
+            Vec3 west = new PrimedTnt(helper.getLevel(), pos.x, pos.y, pos.z, null).getDeltaMovement();
             helper.assertTrue(Math.abs(west.x + 0.02) < 1e-8 && Math.abs(west.z) < 1e-8,
                     "angle pi/2 did not launch the TNT toward negative X");
         });
         helper.succeed();
     }
 
-    static void lightningKillsDropsFix(GameTestHelper helper)
-    {
+    static void lightningKillsDropsFix(GameTestHelper helper) {
         BlockPos pos = new BlockPos(3, 2, 3);
-        var vanillaDrop = helper.spawnItem(Items.STICK, pos);
-        var protectedDrop = helper.spawnItem(Items.BONE, pos.east());
+        ItemEntity vanillaDrop = helper.spawnItem(Items.STICK, pos);
+        ItemEntity protectedDrop = helper.spawnItem(Items.BONE, pos.east());
         LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
         helper.assertTrue(bolt != null, "could not create lightning");
         withRule(helper, "lightningKillsDropsFix", "false", () -> {
@@ -176,14 +160,12 @@ final class CarpetRuleBehaviorGameTests
         helper.succeed();
     }
 
-    static void liquidDamageDisabled(GameTestHelper helper)
-    {
+    static void liquidDamageDisabled(GameTestHelper helper) {
         BlockPos water = new BlockPos(4, 2, 4);
         BlockPos flower = water.east();
         helper.setBlock(water.below(), Blocks.STONE);
         helper.setBlock(flower.below(), Blocks.DIRT);
-        for (Direction direction : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.WEST})
-        {
+        for (Direction direction : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.WEST}) {
             helper.setBlock(water.relative(direction), Blocks.STONE);
         }
         helper.setBlock(flower, Blocks.DANDELION);
@@ -200,8 +182,7 @@ final class CarpetRuleBehaviorGameTests
         helper.succeed();
     }
 
-    static void missingTools(GameTestHelper helper)
-    {
+    static void missingTools(GameTestHelper helper) {
         ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
         BlockState glass = Blocks.GLASS.defaultBlockState();
         float stoneSpeed = pickaxe.getDestroySpeed(Blocks.STONE.defaultBlockState());
@@ -213,19 +194,18 @@ final class CarpetRuleBehaviorGameTests
         helper.succeed();
     }
 
-    static void movableAmethyst(GameTestHelper helper)
-    {
+    static void movableAmethyst(GameTestHelper helper) {
         BlockPos piston = new BlockPos(2, 1, 2);
         helper.setBlock(piston, Blocks.PISTON.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.EAST));
         helper.setBlock(piston.east(), Blocks.BUDDING_AMETHYST);
         withRule(helper, "movableAmethyst", "false", () -> {
             BlockPos absoluteAmethyst = helper.absolutePos(piston.east());
-            var vanilla = pistonResolver(helper, piston);
+            PistonStructureResolver vanilla = pistonResolver(helper, piston);
             helper.assertTrue(vanilla.resolve() && vanilla.getToDestroy().contains(absoluteAmethyst)
                             && !vanilla.getToPush().contains(absoluteAmethyst),
                     "a piston should break budding amethyst with the rule disabled");
             setRule(helper, "movableAmethyst", "true");
-            var resolver = pistonResolver(helper, piston);
+            PistonStructureResolver resolver = pistonResolver(helper, piston);
             helper.assertTrue(resolver.resolve() && resolver.getToPush().contains(absoluteAmethyst)
                             && !resolver.getToDestroy().contains(absoluteAmethyst),
                     "the piston could not push budding amethyst");
@@ -233,13 +213,12 @@ final class CarpetRuleBehaviorGameTests
         helper.succeed();
     }
 
-    static void quasiConnectivity(GameTestHelper helper)
-    {
+    static void quasiConnectivity(GameTestHelper helper) {
         BlockPos pos = new BlockPos(3, 1, 3);
         BlockPos absolute = helper.absolutePos(pos);
         helper.setBlock(pos, Blocks.PISTON.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.EAST));
         helper.setBlock(pos.above(3), Blocks.REDSTONE_BLOCK);
-        var piston = (PistonBlockInterface) Blocks.PISTON;
+        PistonBlockInterface piston = (PistonBlockInterface) Blocks.PISTON;
         withRule(helper, "quasiConnectivity", "1", () -> {
             helper.assertTrue(!piston.publicShouldExtend(helper.getLevel(), absolute, Direction.EAST),
                     "a piston detected quasi power above its configured range");
@@ -253,12 +232,10 @@ final class CarpetRuleBehaviorGameTests
         helper.succeed();
     }
 
-    static void railPowerLimit(GameTestHelper helper)
-    {
+    static void railPowerLimit(GameTestHelper helper) {
         BlockPos first = new BlockPos(2, 2, 3);
         BlockState rail = Blocks.POWERED_RAIL.defaultBlockState().setValue(PoweredRailBlock.SHAPE, RailShape.EAST_WEST);
-        for (int distance = 0; distance < 4; distance++)
-        {
+        for (int distance = 0; distance < 4; distance++) {
             helper.setBlock(first.east(distance).below(), Blocks.STONE);
             helper.setBlock(first.east(distance), rail);
         }
@@ -275,8 +252,7 @@ final class CarpetRuleBehaviorGameTests
         helper.succeed();
     }
 
-    static void renewableBlackstone(GameTestHelper helper)
-    {
+    static void renewableBlackstone(GameTestHelper helper) {
         BlockPos lava = new BlockPos(3, 2, 3);
         helper.setBlock(lava.east(), Blocks.BLUE_ICE);
         helper.setBlock(lava.below(), Blocks.STONE);
@@ -291,8 +267,7 @@ final class CarpetRuleBehaviorGameTests
         helper.succeed();
     }
 
-    static void renewableCoral(GameTestHelper helper)
-    {
+    static void renewableCoral(GameTestHelper helper) {
         BlockPos plantPos = new BlockPos(2, 2, 3);
         BlockPos fanPos = plantPos.east(3);
         BlockState plant = Blocks.TUBE_CORAL.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true);
@@ -316,8 +291,7 @@ final class CarpetRuleBehaviorGameTests
         helper.succeed();
     }
 
-    static void renewableDeepslate(GameTestHelper helper)
-    {
+    static void renewableDeepslate(GameTestHelper helper) {
         BlockPos lava = new BlockPos(3, 2, 3);
         helper.assertTrue(helper.absolutePos(lava).getY() < 0, "this fixture must be placed below Y=0");
         helper.setBlock(lava.east(), Blocks.WATER);
@@ -332,10 +306,9 @@ final class CarpetRuleBehaviorGameTests
         helper.succeed();
     }
 
-    static void renewableSponges(GameTestHelper helper)
-    {
+    static void renewableSponges(GameTestHelper helper) {
         BlockPos pos = new BlockPos(4, 2, 4);
-        var guardian = helper.spawn(EntityType.GUARDIAN, pos);
+        Guardian guardian = helper.spawn(EntityType.GUARDIAN, pos);
         guardian.setNoAi(true);
         guardian.setCustomName(Component.literal("GameTest guardian"));
         LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
@@ -346,15 +319,14 @@ final class CarpetRuleBehaviorGameTests
             setRule(helper, "renewableSponges", "true");
             guardian.thunderHit(helper.getLevel(), bolt);
             helper.assertTrue(guardian.isRemoved(), "the original guardian remained after conversion");
-            var elder = helper.findOneEntity(EntityType.ELDER_GUARDIAN);
+            ElderGuardian elder = helper.findOneEntity(EntityType.ELDER_GUARDIAN);
             helper.assertTrue(elder.isNoAi() && guardian.getCustomName().equals(elder.getCustomName()),
                     "conversion lost the guardian's name or AI state");
         });
         helper.succeed();
     }
 
-    static void rotatorBlock(GameTestHelper helper)
-    {
+    static void rotatorBlock(GameTestHelper helper) {
         BlockPos pos = new BlockPos(3, 2, 3);
         BlockPos target = pos.east();
         BlockPos absolute = helper.absolutePos(pos);
@@ -362,8 +334,8 @@ final class CarpetRuleBehaviorGameTests
         BlockState observer = Blocks.OBSERVER.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP);
         helper.setBlock(pos, dispenser);
         helper.setBlock(target, observer);
-        var inventory = helper.getBlockEntity(pos, DispenserBlockEntity.class);
-        var level = helper.getLevel();
+        DispenserBlockEntity inventory = helper.getBlockEntity(pos, DispenserBlockEntity.class);
+        ServerLevel level = helper.getLevel();
         withRule(helper, "rotatorBlock", "false", () -> {
             inventory.setItem(0, new ItemStack(Items.CACTUS));
             dispenser.tick(level, absolute, level.getRandom());
@@ -379,11 +351,10 @@ final class CarpetRuleBehaviorGameTests
         helper.succeed();
     }
 
-    static void sculkSensorRange(GameTestHelper helper)
-    {
+    static void sculkSensorRange(GameTestHelper helper) {
         BlockPos pos = new BlockPos(4, 2, 4);
         helper.setBlock(pos, Blocks.SCULK_SENSOR);
-        var listener = helper.getBlockEntity(pos, SculkSensorBlockEntity.class).getVibrationUser();
+        VibrationSystem.User listener = helper.getBlockEntity(pos, SculkSensorBlockEntity.class).getVibrationUser();
         withRule(helper, "sculkSensorRange", "8", () -> {
             helper.assertTrue(listener.getListenerRadius() == 8, "unexpected vanilla sculk sensor range");
             setRule(helper, "sculkSensorRange", "16");
@@ -392,8 +363,7 @@ final class CarpetRuleBehaviorGameTests
         helper.succeed();
     }
 
-    static void silverfishDropGravel(GameTestHelper helper)
-    {
+    static void silverfishDropGravel(GameTestHelper helper) {
         BlockPos first = new BlockPos(2, 2, 3);
         BlockPos second = first.east(3);
         helper.setBlock(first, Blocks.INFESTED_STONE);
@@ -410,12 +380,11 @@ final class CarpetRuleBehaviorGameTests
         helper.succeed();
     }
 
-    static void structureBlockLimit(GameTestHelper helper)
-    {
+    static void structureBlockLimit(GameTestHelper helper) {
         BlockPos pos = new BlockPos(3, 2, 3);
         BlockPos absolute = helper.absolutePos(pos);
         helper.setBlock(pos, Blocks.STRUCTURE_BLOCK);
-        var structure = helper.getBlockEntity(pos, StructureBlockEntity.class);
+        StructureBlockEntity structure = helper.getBlockEntity(pos, StructureBlockEntity.class);
         String command = "data merge block %d %d %d {sizeX:80,posX:-80}"
                 .formatted(absolute.getX(), absolute.getY(), absolute.getZ());
         int vanillaLimit = StructureBlockEntity.MAX_SIZE_PER_AXIS;
@@ -432,8 +401,7 @@ final class CarpetRuleBehaviorGameTests
         helper.succeed();
     }
 
-    static void tntDoNotUpdate(GameTestHelper helper)
-    {
+    static void tntDoNotUpdate(GameTestHelper helper) {
         BlockPos tnt = new BlockPos(3, 2, 3);
         helper.setBlock(tnt.east(), Blocks.REDSTONE_BLOCK);
         withRule(helper, "tntDoNotUpdate", "false", () -> {
@@ -448,8 +416,7 @@ final class CarpetRuleBehaviorGameTests
         helper.succeed();
     }
 
-    static void xpFromExplosions(GameTestHelper helper)
-    {
+    static void xpFromExplosions(GameTestHelper helper) {
         BlockPos ore = new BlockPos(4, 2, 4);
         Vec3 blast = Vec3.atCenterOf(helper.absolutePos(ore.west()));
         withRule(helper, "xpFromExplosions", "false", () -> {
@@ -466,13 +433,11 @@ final class CarpetRuleBehaviorGameTests
         helper.succeed();
     }
 
-    private static PistonStructureResolver pistonResolver(GameTestHelper helper, BlockPos piston)
-    {
+    private static PistonStructureResolver pistonResolver(GameTestHelper helper, BlockPos piston) {
         return new PistonStructureResolver(helper.getLevel(), helper.absolutePos(piston), Direction.EAST, true);
     }
 
-    private static void assertBonemealTarget(GameTestHelper helper, BlockPos pos, boolean expected)
-    {
+    private static void assertBonemealTarget(GameTestHelper helper, BlockPos pos, boolean expected) {
         BlockState state = helper.getBlockState(pos);
         helper.assertTrue(state.getBlock() instanceof BonemealableBlock coral
                         && coral.isValidBonemealTarget(helper.getLevel(), helper.absolutePos(pos), state) == expected,

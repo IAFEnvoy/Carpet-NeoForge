@@ -14,25 +14,22 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerPlayer.class)
-public abstract class ServerPlayer_actionPackMixin implements ServerPlayerInterface
-{
+public abstract class ServerPlayer_actionPackMixin implements ServerPlayerInterface {
     @Unique
     public EntityPlayerActionPack actionPack;
+
     @Override
-    public EntityPlayerActionPack getActionPack()
-    {
-        return actionPack;
+    public EntityPlayerActionPack getActionPack() {
+        return this.actionPack;
     }
 
     @Inject(method = "<init>", at = @At(value = "RETURN"))
-    private void onServerPlayerEntityContructor(MinecraftServer minecraftServer, ServerLevel serverLevel, GameProfile gameProfile, ClientInformation cli, CallbackInfo ci)
-    {
+    private void onServerPlayerEntityContructor(MinecraftServer minecraftServer, ServerLevel serverLevel, GameProfile gameProfile, ClientInformation cli, CallbackInfo ci) {
         this.actionPack = new EntityPlayerActionPack((ServerPlayer) (Object) this);
     }
 
     @Inject(method = "tick", at = @At(value = "HEAD"))
-    private void onTick(CallbackInfo ci)
-    {
-        actionPack.onUpdate();
+    private void onTick(CallbackInfo ci) {
+        this.actionPack.onUpdate();
     }
 }

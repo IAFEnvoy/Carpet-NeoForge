@@ -1,79 +1,63 @@
 package carpet.network;
 
-import carpet.CarpetServer;
 import carpet.CarpetExtension;
+import carpet.CarpetServer;
 import carpet.CarpetSettings;
 import carpet.api.settings.CarpetRule;
 import carpet.api.settings.InvalidRuleValueException;
 import carpet.api.settings.SettingsManager;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.function.BiConsumer;
-
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
-public class ClientNetworkHandler
-{
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.BiConsumer;
+
+public class ClientNetworkHandler {
     private static final Map<String, BiConsumer<LocalPlayer, Tag>> dataHandlers = new HashMap<String, BiConsumer<LocalPlayer, Tag>>();
 
-    static
-    {
+    static {
         dataHandlers.put(CarpetClient.HI, (p, t) -> onHi(t.asString().orElseThrow()));
         dataHandlers.put("Rules", (p, t) -> {
             CompoundTag ruleset = (CompoundTag) t;
-            for (String ruleKey : ruleset.keySet())
-            {
+            for (String ruleKey : ruleset.keySet()) {
                 CompoundTag ruleNBT = (CompoundTag) ruleset.get(ruleKey);
                 SettingsManager manager = null;
                 String ruleName;
-                if (ruleNBT.contains("Manager"))
-                {
+                if (ruleNBT.contains("Manager")) {
                     ruleName = ruleNBT.getString("Rule").orElseThrow();
                     String managerName = ruleNBT.getString("Manager").orElseThrow();
-                    if (managerName.equals("carpet"))
-                    {
+                    if (managerName.equals("carpet")) {
                         manager = CarpetServer.settingsManager;
-                    }
-                    else
-                    {
-                        for (CarpetExtension extension : CarpetServer.extensions)
-                        {
+                    } else {
+                        for (CarpetExtension extension : CarpetServer.extensions) {
                             SettingsManager eManager = extension.extensionSettingsManager();
-                            if (eManager != null && managerName.equals(eManager.identifier()))
-                            {
+                            if (eManager != null && managerName.equals(eManager.identifier())) {
                                 manager = eManager;
                                 break;
                             }
                         }
                     }
-                }
-                else // Backwards compatibility
+                } else // Backwards compatibility
                 {
                     manager = CarpetServer.settingsManager;
                     ruleName = ruleKey;
                 }
                 CarpetRule<?> rule = (manager != null) ? manager.getCarpetRule(ruleName) : null;
-                if (rule != null)
-                {
+                if (rule != null) {
                     String value = ruleNBT.getString("Value").orElseThrow();
-                    try
-                    {
+                    try {
                         rule.set(null, value);
-                    }
-                    catch (InvalidRuleValueException ignored)
-                    {
+                    } catch (InvalidRuleValueException ignored) {
                     }
                 }
             }
         });
         dataHandlers.put("scShapes", (p, t) -> {
-            if (CarpetClient.shapes != null)
-            {
+            if (CarpetClient.shapes != null) {
                 CarpetClient.shapes.addShapes((ListTag) t);
             }
         });
@@ -82,16 +66,12 @@ public class ClientNetworkHandler
 
     // Ran on the Main Minecraft Thread
 
-    private static void onHi(String version)
-    {
+    private static void onHi(String version) {
         CarpetClient.setCarpet();
         CarpetClient.serverCarpetVersion = version;
-        if (CarpetSettings.carpetVersion.equals(CarpetClient.serverCarpetVersion))
-        {
+        if (CarpetSettings.carpetVersion.equals(CarpetClient.serverCarpetVersion)) {
             CarpetSettings.LOG.info("Joined carpet server with matching carpet version");
-        }
-        else
-        {
+        } else {
             CarpetSettings.LOG.warn("Joined carpet server with another carpet version: " + CarpetClient.serverCarpetVersion);
         }
         // We can ensure that this packet is
@@ -99,37 +79,27 @@ public class ClientNetworkHandler
         respondHello();
     }
 
-    public static void respondHello()
-    {
+    public static void respondHello() {
         CompoundTag data = new CompoundTag();
         data.putString(CarpetClient.HELLO, CarpetSettings.carpetVersion);
         ClientPacketDistributor.sendToServer(new CarpetClient.CarpetPayload(data));
     }
 
-    public static void onServerData(CompoundTag compound, LocalPlayer player)
-    {
-        for (String key : compound.keySet())
-        {
-            if (dataHandlers.containsKey(key))
-            {
-                try
-                {
+    public static void onServerData(CompoundTag compound, LocalPlayer player) {
+        for (String key : compound.keySet()) {
+            if (dataHandlers.containsKey(key)) {
+                try {
                     dataHandlers.get(key).accept(player, compound.get(key));
-                }
-                catch (Exception exc)
-                {
+                } catch (Exception exc) {
                     CarpetSettings.LOG.info("Corrupt carpet data for " + key);
                 }
-            }
-            else
-            {
+            } else {
                 CarpetSettings.LOG.error("Unknown carpet data: " + key);
             }
         }
     }
 
-    public static void clientCommand(String command)
-    {
+    public static void clientCommand(String command) {
         CompoundTag tag = new CompoundTag();
         tag.putString("id", command);
         tag.putString("command", command);
