@@ -24,7 +24,7 @@ public class PersistentEntitySectionManager_scarpetMixin {
                 event.onEntityAction(entity, !existing);
             }
         } else {
-            CarpetScriptServer.LOG.error("Failed to handle entity type " + entity.getType().getDescriptionId());
+            CarpetScriptServer.LOG.error("Failed to handle entity type {}", entity.getType().getDescriptionId());
         }
 
     }

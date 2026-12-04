@@ -30,6 +30,7 @@ public class UndefValue extends NullValue {
 
     @Override
     public Value clone() {
+        Value value = super.clone();
         return new UndefValue();
     }
 

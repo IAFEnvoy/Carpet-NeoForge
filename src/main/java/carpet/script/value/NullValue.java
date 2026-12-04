@@ -29,6 +29,7 @@ public class NullValue extends NumericValue // TODO check nonsingleton code
 
     @Override
     public Value clone() {
+        Value value = super.clone();
         return new NullValue();
     }
 

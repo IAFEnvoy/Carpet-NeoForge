@@ -425,7 +425,7 @@ public class CarpetSettings {
     )
     public static boolean scriptsOptimization = true;
 
-    private static class ScarpetAppStore extends Validator<String> {
+    private static class JavaScriptAppStore extends Validator<String> {
         @Override
         public String validate(CommandSourceStack source, CarpetRule<String> currentRule, String newValue, String stringInput) {
             if (newValue.equals(currentRule.value())) {
@@ -434,11 +434,11 @@ public class CarpetSettings {
                 return newValue;
             }
             if (newValue.equals("none")) {
-                AppStoreManager.setScarpetRepoLink(null);
+                AppStoreManager.setRepository(null);
             } else {
                 if (newValue.endsWith("/"))
                     newValue = newValue.substring(0, newValue.length() - 1);
-                AppStoreManager.setScarpetRepoLink("https://api.github.com/repos/" + newValue + "/");
+                AppStoreManager.setRepository("https://api.github.com/repos/" + newValue + "/");
             }
             if (source != null)
                 CommandHelper.notifyPlayersCommandsChanged(source.getServer());
@@ -454,9 +454,9 @@ public class CarpetSettings {
     @Rule(
             categories = SCARPET,
             strict = false,
-            validators = ScarpetAppStore.class
+            validators = JavaScriptAppStore.class
     )
-    public static String scriptsAppStore = "gnembon/scarpet/contents/programs";
+    public static String scriptsAppStore = "none";
 
 
     @Rule(categories = COMMAND)
@@ -737,7 +737,7 @@ public class CarpetSettings {
         public String validate(CommandSourceStack source, CarpetRule<String> currentRule, String newValue, String string) {
             if (source == null) return newValue; // closing or sync
             Optional<Block> ignoredBlock = source.registryAccess().lookupOrThrow(Registries.BLOCK).getOptional(Identifier.tryParse(newValue));
-            if (!ignoredBlock.isPresent()) {
+            if (ignoredBlock.isEmpty()) {
                 Messenger.m(source, "r Unknown block '" + newValue + "'.");
                 return null;
             }

@@ -391,7 +391,7 @@ public class FeatureGenerator {
                 }
             }
         } catch (Exception booboo) {
-            CarpetScriptServer.LOG.error("Unknown Exception while plopping structure: " + booboo, booboo);
+            CarpetScriptServer.LOG.error("Unknown Exception while plopping structure: {}", booboo, booboo);
             return false;
         } finally {
             checks.set(false);

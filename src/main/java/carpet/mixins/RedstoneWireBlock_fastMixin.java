@@ -98,8 +98,7 @@ public abstract class RedstoneWireBlock_fastMixin implements RedstoneWireBlockIn
                 Direction[] var6 = Direction.values();
                 int var7 = var6.length;
 
-                for (int var8 = 0; var8 < var7; ++var8) {
-                    Direction direction = var6[var8];
+                for (Direction direction : var6) {
                     set.add(blockPos_1.relative(direction));
                 }
 

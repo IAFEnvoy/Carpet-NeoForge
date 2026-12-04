@@ -353,61 +353,58 @@ public class RedstoneWireTurbo {
         // compute a code number that allows us to use a single switch
         // to determine the heading.
         final int code = (rx + 1) + 3 * (rz + 1);
-        switch (code) {
-            case 0: {
+        return switch (code) {
+            case 0 -> {
                 // Both rx and rz are -1 (northwest)
                 // Randomly choose one to be forward.
                 final int j = ThreadLocalRandom.current().nextInt(0, 1);
-                return (j == 0) ? North : West;
+                yield (j == 0) ? North : West;
             }
-            case 1: {
+            case 1 ->
                 // rx=0, rz=-1
                 // Definitively North
-                return North;
-            }
-            case 2: {
+                    North;
+            case 2 -> {
                 // rx=1, rz=-1 (northeast)
                 // Choose randomly between north and east
                 final int j = ThreadLocalRandom.current().nextInt(0, 1);
-                return (j == 0) ? North : East;
+                yield (j == 0) ? North : East;
             }
-            case 3: {
+            case 3 ->
                 // rx=-1, rz=0
                 // Definitively West
-                return West;
-            }
-            case 4: {
+                    West;
+            case 4 ->
                 // rx=0, rz=0
                 // Heading is completely ambiguous.  Choose
                 // randomly among the four cardinal directions.
-                return ThreadLocalRandom.current().nextInt(0, 4);
-            }
-            case 5: {
+                    ThreadLocalRandom.current().nextInt(0, 4);
+            case 5 ->
                 // rx=1, rz=0
                 // Definitively East
-                return East;
-            }
-            case 6: {
+                    East;
+            case 6 -> {
                 // rx=-1, rz=1 (southwest)
                 // Choose randomly between south and west
                 final int j = ThreadLocalRandom.current().nextInt(0, 1);
-                return (j == 0) ? South : West;
+                yield (j == 0) ? South : West;
             }
-            case 7: {
+            case 7 ->
                 // rx=0, rz=1
                 // Definitively South
-                return South;
-            }
-            case 8: {
+                    South;
+            case 8 -> {
                 // rx=1, rz=1 (southeast)
                 // Choose randomly between south and east
                 final int j = ThreadLocalRandom.current().nextInt(0, 1);
-                return (j == 0) ? South : East;
+                yield (j == 0) ? South : East;
             }
-        }
+            default ->
 
-        // We should never get here
-        return ThreadLocalRandom.current().nextInt(0, 4);
+                // We should never get here
+                    ThreadLocalRandom.current().nextInt(0, 4);
+        };
+
     }
 
     // Select whether to use updateSurroundingRedstone from RedstoneWireBlock (old)
@@ -632,7 +629,7 @@ public class RedstoneWireTurbo {
         this.currentWalkLayer = 1;
 
         // Loop over all layers
-        while (this.updateQueue0.size() > 0 || this.updateQueue1.size() > 0) {
+        while (!this.updateQueue0.isEmpty() || !this.updateQueue1.isEmpty()) {
             // Get the set of blocks in this layer
             final List<UpdateNode> thisLayer = this.updateQueue0;
             //if (thisLayer.size() < 1) {
@@ -786,7 +783,7 @@ public class RedstoneWireTurbo {
         }
 
         // Check to see if this update was received during an on-going breadth first search
-        if (this.currentWalkLayer > 0 || this.nodeCache.size() > 0) {
+        if (this.currentWalkLayer > 0 || !this.nodeCache.isEmpty()) {
             // As breadthFirstWalk progresses, it sends block updates to neighbors.  Some of those
             // neighbors may affect the world so as to cause yet another redstone wire block to receive
             // an update.  If that happens, we need to integrate those redstone wire updates into the
@@ -959,6 +956,6 @@ public class RedstoneWireTurbo {
     private static int getMaxCurrentStrength(final UpdateNode upd, final int strength) {
         if (upd.type != UpdateNode.Type.REDSTONE) return strength;
         final int i = upd.currentState.getValue(RedStoneWireBlock.POWER);
-        return i > strength ? i : strength;
+        return Math.max(i, strength);
     }
 }

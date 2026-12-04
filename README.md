@@ -1,14 +1,13 @@
 # Carpet (NeoForge)
 
 This is a **NeoForge port of [Fabric Carpet](https://www.curseforge.com/minecraft/mc-mods/carpet)**. Carpet is a
-technical Minecraft mod that adds configurable vanilla tweaks, powerful debugging tools, loggers and the Scarpet
-scripting language.
+technical Minecraft mod that adds configurable vanilla tweaks, debugging tools, loggers and optional JavaScript scripting.
 
 ## Features
 
 - **Carpet rules** — change vanilla behavior with `/carpet`, from redstone and pistons to spawning, TNT, mobs and
   performance-related tweaks.
-- **Scarpet** — a full scripting language for building tools, events and custom behavior with `/script`.
+- **JavaScript** — build tools, event handlers and custom commands with `/script` and Rhino.
 - **Loggers and HUD** — inspect TPS, mob spawning, hopper counters, chunk loading and more with `/log`.
 - **Technical tools** — `/counter`, `/spawn`, `/track`, `/draw`, `/info`, `/distance`, `/perimeterinfo` and `/profile`.
 - **Multiplayer aware** — rules are synced to Carpet clients, and most messages follow the language of the player
@@ -43,7 +42,7 @@ Server I18n API is bundled, so no separate language mod is needed.
 ## Commands
 
 - `/carpet` — list and change Carpet rules
-- `/script` — run and manage Scarpet scripts
+- `/script` — run and manage JavaScript apps when Rhino is installed
 - `/log` — enable loggers and HUD output
 - `/counter` — hopper counters
 - `/spawn` — spawn tracking
@@ -53,6 +52,37 @@ Server I18n API is bundled, so no separate language mod is needed.
 - `/distance` — measure distances
 - `/perimeterinfo` — perimeter and spawning information
 - `/profile` — profiling tools
+
+## JavaScript scripting
+
+Install the [Rhino mod](https://www.curseforge.com/minecraft/mc-mods/rhino) alongside Carpet in the server or single-player instance to enable `/script`. Carpet rules, loggers and technical commands also work without Rhino.
+
+- `/script run mc.entities.player('all').length` evaluates JavaScript directly.
+- Put app files in `<world>/scripts/<name>.js` and load them with `/script load <name>`. Append `global` for a shared instance. Apps can also set `scope: "global"` in `__config()`.
+- `/script in <name> invoke <function> <arguments>` passes comma-separated arguments to an app function. Players with `commandScriptACE` can pass JavaScript expressions, including `undefined` to use a parameter's default. Other players with access to `/script` can pass JSON values such as `42, "hello", {"enabled":true}`. `/script unload <name>` removes the app's commands, events and scheduled calls.
+- Libraries in `<world>/scripts/<name>.lib.js` are accessed through `require("<name>")`. A library can expose functions or other values through `module.exports`.
+- Set `scriptsAppStore` to `<owner>/<repo>/contents/<path>` to enable `/script download` for a JavaScript app repository.
+
+Minecraft API functions retain their names and are grouped under `mc.world`, `mc.entities`, `mc.inventory`, `mc.server`, `mc.tasks`, `mc.scoreboard` and `mc.util`. Most also have flat aliases. Arrays and plain objects cross the API boundary directly. Use `query()` and `modify()` for entity handles and the corresponding block and NBT functions for those handles. For APIs that evaluate code in another context, pass a callback, for example `mc.server.in_dimension("the_nether", () => mc.world.block(0, 64, 0))`.
+
+```js
+function __config() {
+    return {scope: "global", commands: {hello: "hello"}};
+}
+
+function hello() {
+    console.log("Hello from Carpet");
+    return 1;
+}
+
+function __on_player_connects(player) {
+    console.log("Joined", String(player));
+}
+```
+
+Save this as `example.js`, run `/script load example`, then use `/example hello`. You can also register event callbacks with `mc.events.on(name, callback)`. Use JavaScript syntax for control flow, operators and containers. Existing `.sc` and `.scl` scripts need to be rewritten as JavaScript.
+
+Run the GameTest suite with `./gradlew runGameTestServer`. Repeat with `./gradlew -PwithoutRhino runGameTestServer` to exercise the optional-dependency setup.
 
 ## Current limitations
 

@@ -2,7 +2,7 @@ package carpet.script.utils;
 
 import carpet.script.CarpetScriptHost;
 import carpet.script.CarpetScriptServer;
-import carpet.script.Expression;
+import carpet.script.Module;
 import carpet.script.exception.InternalExpressionException;
 import carpet.script.external.Carpet;
 import carpet.script.external.Vanilla;
@@ -31,28 +31,28 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * A class used to save scarpet app store scripts to disk
+ * A class used to save JavaScript app store scripts to disk
  */
 public class AppStoreManager {
     /**
-     * A local copy of the scarpet repo's file structure, to avoid multiple queries to github.com while typing out the
+     * A local copy of the JavaScript repo's file structure, to avoid multiple queries to github.com while typing out the
      * {@code /script download} command and getting the suggestions.
      */
     private static StoreNode APP_STORE_ROOT = StoreNode.folder(null, "");
     private static long storeErrorTime = 0;
 
     /**
-     * This is the base link to the scarpet app repo from the github api.
+     * This is the base link to the JavaScript app repo from the github api.
      */
-    private static String scarpetRepoLink = "https://api.github.com/repos/gnembon/scarpet/contents/programs/";
+    private static String repository;
 
-    public static void setScarpetRepoLink(@Nullable String link) {
+    public static void setRepository(@Nullable String link) {
         APP_STORE_ROOT = AppStoreManager.StoreNode.folder(null, "");
-        scarpetRepoLink = link;
+        repository = link;
     }
 
     public static boolean enabled() {
-        return scarpetRepoLink != null;
+        return repository != null;
     }
 
     private record AppInfo(String name, String url, StoreNode source) {
@@ -109,7 +109,7 @@ public class AppStoreManager {
                 return;
             }
             if (!enabled()) {
-                throw new IOException("Accessing scarpet app repo is disabled");
+                throw new IOException("Accessing JavaScript app repo is disabled");
             }
             if (System.currentTimeMillis() - storeErrorTime < 30000) {
                 if (source != null) {
@@ -118,13 +118,13 @@ public class AppStoreManager {
                 return;
             }
 
-            String queryPath = scarpetRepoLink + this.getPath();
+            String queryPath = repository + this.getPath();
             String response;
             try {
                 response = IOUtils.toString(new URL(queryPath), StandardCharsets.UTF_8);
             } catch (IOException e) {
                 if (source != null) {
-                    Carpet.Messenger_message(source, "r Scarpet app store is not available at the moment, try in a minute");
+                    Carpet.Messenger_message(source, "r JavaScript app store is not available at the moment, try in a minute");
                 }
                 storeErrorTime = System.currentTimeMillis();
                 // Not sealing to allow retrying
@@ -136,8 +136,7 @@ public class AppStoreManager {
                 String elementName = jo.get("name").getAsString();
                 if (jo.get("type").getAsString().equals("dir")) {
                     this.children.put(elementName, folder(this, elementName));
-                } else// if (name.matches("(\\w+\\.scl?)"))
-                {
+                } else {
                     String url = jo.get("download_url").getAsString();
                     this.children.put(elementName, scriptFile(this, elementName, url));
                 }
@@ -159,12 +158,12 @@ public class AppStoreManager {
 
         public List<String> createPathSuggestions(CommandSourceStack source) throws IOException {
             if (this.isLeaf()) {
-                return this.name.endsWith(".sc") ? Collections.singletonList(this.getPath()) : Collections.emptyList();
+                return Module.isAppPath(Path.of(this.name)) ? Collections.singletonList(this.getPath()) : Collections.emptyList();
             }
             this.fillChildren(source);
             String prefix = this.getPath();
             return this.children.values().stream().
-                    filter(n -> (!n.isLeaf() || n.name.endsWith(".sc"))).
+                    filter(n -> (!n.isLeaf() || Module.isAppPath(Path.of(n.name)))).
                     map(s -> prefix + s.pathElement().replaceAll("/$", "")).toList();
         }
 
@@ -190,7 +189,7 @@ public class AppStoreManager {
 
     /**
      * This method searches for valid file names from the user-inputted string, e.g if the user has thus far typed
-     * {@code survival/a} then it will return all the files in the {@code survival} directory of the scarpet repo (and
+     * {@code survival/a} then it will return all the files in the {@code survival} directory of the JavaScript repo (and
      * will automatically highlight those starting with a), and the string {@code survival/} as the current most valid path.
      *
      * @param currentPath The path down which we want to search for files
@@ -207,7 +206,7 @@ public class AppStoreManager {
         }
         List<String> filteredSuggestions = appKiosk.createPathSuggestions(source).stream().filter(s -> s.startsWith(currentPath)).toList();
         if (filteredSuggestions.size() == 1 && !appKiosk.isLeaf()) {
-            return suggestionsFromPath(filteredSuggestions.get(0), source); // Start suggesting directory contents
+            return suggestionsFromPath(filteredSuggestions.getFirst(), source); // Start suggesting directory contents
         }
         return filteredSuggestions;
     }
@@ -222,6 +221,9 @@ public class AppStoreManager {
 
     public static int downloadScript(CommandSourceStack source, String path) {
         AppInfo nodeInfo = getFileNode(path, source);
+        if (!Module.isAppPath(Path.of(nodeInfo.name()))) {
+            throw new CommandRuntimeException(Component.literal("Choose a JavaScript app ending in .js"));
+        }
         return downloadScript(source, path, nodeInfo, false);
     }
 
@@ -235,13 +237,14 @@ public class AppStoreManager {
         if (!saveScriptToFile(source, path, nodeInfo.name(), code, useTrash)) {
             return 0;
         }
-        return Vanilla.MinecraftServer_getScriptServer(source.getServer()).addScriptHost(source, nodeInfo.name().replaceFirst("\\.sc$", ""), null, true, false, false, nodeInfo.source(), Expression.LoadOverride.DEFAULT);
+        if (!Module.isAppPath(Path.of(nodeInfo.name()))) return 1;
+        return Vanilla.MinecraftServer_getScriptServer(source.getServer()).addScriptHost(source, Module.pathName(Path.of(nodeInfo.name())), true, false, nodeInfo.source());
     }
 
     /**
      * Gets the code once the user inputs the command.
      *
-     * @param appPath The user inputted path to the scarpet script
+     * @param appPath The user inputted path to the JavaScript script
      * @return Pair of app file name and content
      */
     public static AppInfo getFileNode(String appPath, CommandSourceStack source) {
@@ -256,10 +259,9 @@ public class AppStoreManager {
                 appKiosk = appKiosk.drillDown(pathElement, source);
             }
             String appName = path[path.length - 1];
-            appKiosk.getValue(appName, source);
             return new AppInfo(appName, appKiosk.getValue(appName, source), appKiosk);
         } catch (IOException e) {
-            throw new CommandRuntimeException(Carpet.Messenger_compose("rb '" + appPath + "' is not a valid path to a scarpet app: " + e.getMessage()));
+            throw new CommandRuntimeException(Carpet.Messenger_compose("rb '" + appPath + "' is not a valid path to a JavaScript app: " + e.getMessage()));
         }
     }
 
@@ -274,8 +276,7 @@ public class AppStoreManager {
                     Path trashPath = scriptLocation.getParent().resolve("trash").resolve(path);
                     int i = 0;
                     while (Files.exists(trashPath)) {
-                        String[] nameAndExtension = appFileName.split("\\.");
-                        String newFileName = String.format(nameAndExtension[0] + "%02d." + nameAndExtension[1], i);
+                        String newFileName = String.format("%02d-%s", i, appFileName);
                         trashPath = trashPath.getParent().resolve(newFileName);
                         i++;
                     }
@@ -334,7 +335,7 @@ public class AppStoreManager {
         })) {
             throw new InternalExpressionException("Unable to write resource " + target);
         }
-        CarpetScriptServer.LOG.info("Downloaded resource " + target + " from " + contentUrl);
+        CarpetScriptServer.LOG.info("Downloaded resource {} from {}", target, contentUrl);
     }
 
     /**
@@ -348,7 +349,7 @@ public class AppStoreManager {
     @Nullable
     private static StoreNode getNewStoreNode(CommandSourceStack commandSource, StoreNode originalSource, String sourceString, String contentUrl) {
         StoreNode next = originalSource;
-        if (sourceString == contentUrl) // External URL (check getFullUrlContent)
+        if (sourceString.equals(contentUrl)) // External URL (check getFullUrlContent)
         {
             return null;
         }
@@ -376,10 +377,10 @@ public class AppStoreManager {
         String source = libraryMap.get("source");
         String contentUrl = getFullContentUrl(source, storeSource, carpetScriptHost.responsibleSource);
         String target = libraryMap.computeIfAbsent("target", k -> contentUrl.substring(contentUrl.lastIndexOf('/') + 1));
-        if (!(contentUrl.endsWith(".sc") || contentUrl.endsWith(".scl"))) {
-            throw new InternalExpressionException("App resource type must download a scarpet app or library.");
+        if (!target.endsWith(".js")) {
+            throw new InternalExpressionException("App resource type must download a JavaScript app or library.");
         }
-        if (target.indexOf('/') != -1) {
+        if (target.contains("/") || target.contains("\\")) {
             throw new InternalExpressionException("App resource tried to leave script reserved space");
         }
         try {
@@ -387,7 +388,7 @@ public class AppStoreManager {
         } catch (CommandRuntimeException e) {
             throw new InternalExpressionException("Error when installing app dependencies: " + e);
         }
-        CarpetScriptServer.LOG.info("Downloaded app " + target + " from " + contentUrl);
+        CarpetScriptServer.LOG.info("Downloaded app {} from {}", target, contentUrl);
     }
 
     public static class CommandRuntimeException extends RuntimeException {

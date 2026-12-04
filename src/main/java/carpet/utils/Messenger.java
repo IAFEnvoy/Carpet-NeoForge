@@ -267,17 +267,17 @@ public class Messenger {
 
 
     public static void send(Player player, Collection<Component> lines) {
-        lines.forEach(message -> player.sendSystemMessage(message));
+        lines.forEach(player::sendSystemMessage);
     }
 
     public static void send(CommandSourceStack source, Collection<Component> lines) {
-        lines.stream().forEachOrdered((s) -> source.sendSuccess(() -> s, false));
+        lines.forEach((s) -> source.sendSuccess(() -> s, false));
     }
 
 
     public static void print_server_message(MinecraftServer server, String message) {
         if (server == null)
-            LOG.error("Message not delivered: " + message);
+            LOG.error("Message not delivered: {}", message);
         server.sendSystemMessage(Component.literal(message));
         Component txt = c("gi " + message);
         for (ServerPlayer entityplayer : server.getPlayerList().getPlayers()) {
@@ -287,7 +287,7 @@ public class Messenger {
 
     public static void print_server_message(MinecraftServer server, Component message) {
         if (server == null)
-            LOG.error("Message not delivered: " + message.getString());
+            LOG.error("Message not delivered: {}", message.getString());
         server.sendSystemMessage(message);
         for (ServerPlayer entityplayer : server.getPlayerList().getPlayers()) {
             entityplayer.sendSystemMessage(message);

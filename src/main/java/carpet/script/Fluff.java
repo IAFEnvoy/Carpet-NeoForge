@@ -1,15 +1,15 @@
 package carpet.script;
 
-import carpet.script.exception.ExpressionException;
-import carpet.script.exception.InternalExpressionException;
 import carpet.script.value.FunctionUnpackedArgumentsValue;
-import carpet.script.value.ListValue;
 import carpet.script.value.Value;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public abstract class Fluff {
+public final class Fluff {
+    private Fluff() {
+    }
+
     @FunctionalInterface
     public interface TriFunction<A, B, C, R> {
         R apply(A a, B b, C c);
@@ -20,255 +20,16 @@ public abstract class Fluff {
         R apply(A a, B b, C c, D d);
     }
 
-    @FunctionalInterface
-    public interface QuinnFunction<A, B, C, D, E, R> {
-        R apply(A a, B b, C c, D d, E e);
-    }
-
-    @FunctionalInterface
-    public interface SexFunction<A, B, C, D, E, F, R> {
-        R apply(A a, B b, C c, D d, E e, F f);
-    }
-
-    public interface UsageProvider {
-        String getUsage();
-    }
-
-    public interface EvalNode {
-        /**
-         * @return true if function has constant output if arguments are constant and can be evaluated
-         * statically (without context)
-         */
-        boolean pure();
-
-        /**
-         * @return true if function has constant output if arguments are constant and can be evaluated
-         * statically (without context)
-         */
-        boolean transitive();
-
-        /**
-         * @return required argument eval type in case its evaluated statically without context but with a given context type
-         */
-        default Context.Type staticType(Context.Type outerType) {
-            return this.transitive() ? outerType : Context.NONE;
-        }
-
-    }
-
-    public interface ILazyFunction extends EvalNode {
-        int getNumParams();
-
-        boolean numParamsVaries();
-
-        LazyValue lazyEval(Context c, Context.Type type, Expression expr, Token token, List<LazyValue> lazyParams);
-
-        static void checkInterrupts() {
-            if (ScriptHost.mainThread != Thread.currentThread() && Thread.currentThread().isInterrupted()) {
-                throw new InternalExpressionException("Thread interrupted");
+    public static List<Value> unpackArguments(List<LazyValue> arguments, Context context, Context.Type type) {
+        List<Value> values = new ArrayList<>(arguments.size());
+        for (LazyValue argument : arguments) {
+            Value value = argument.evalValue(context, type);
+            if (value instanceof FunctionUnpackedArgumentsValue unpacked) {
+                values.addAll(unpacked.getItems());
+            } else {
+                values.add(value);
             }
         }
-        // lazy function has a chance to change execution based on context
-    }
-
-    public interface IFunction extends ILazyFunction {
-        Value eval(List<Value> parameters);
-    }
-
-    public interface ILazyOperator extends EvalNode {
-        int getPrecedence();
-
-        boolean isLeftAssoc();
-
-        LazyValue lazyEval(Context c, Context.Type type, Expression e, Token t, LazyValue v1, LazyValue v2);
-    }
-
-    public interface IOperator extends ILazyOperator {
-        Value eval(Value v1, Value v2);
-    }
-
-    public abstract static class AbstractLazyFunction implements ILazyFunction {
-        protected String name;
-        int numParams;
-
-        public AbstractLazyFunction(int numParams, String name) {
-            super();
-            this.numParams = numParams;
-            this.name = name;
-        }
-
-
-        public String getName() {
-            return this.name;
-        }
-
-        @Override
-        public int getNumParams() {
-            return this.numParams;
-        }
-
-        @Override
-        public boolean numParamsVaries() {
-            return this.numParams < 0;
-        }
-
-        public static List<Value> unpackLazy(List<LazyValue> lzargs, Context c, Context.Type contextType) {
-            List<Value> args = new ArrayList<>();
-            for (LazyValue lv : lzargs) {
-                Value arg = lv.evalValue(c, contextType);
-                if (arg instanceof FunctionUnpackedArgumentsValue) {
-                    args.addAll(((ListValue) arg).getItems());
-                } else {
-                    args.add(arg);
-                }
-            }
-            return args;
-        }
-
-        public List<Value> unpackArgs(List<LazyValue> lzargs, Context c, Context.Type contextType) {
-            List<Value> args = unpackLazy(lzargs, c, contextType);
-            if (!this.numParamsVaries() && this.getNumParams() != args.size()) {
-                throw new InternalExpressionException("Function " + this.getName() + " expected " + this.getNumParams() + " parameters, got " + args.size());
-            }
-            return args;
-        }
-
-        public static List<LazyValue> lazify(List<Value> args) {
-            List<LazyValue> lzargs = new ArrayList<>(args.size());
-            args.forEach(v -> lzargs.add((c, t) -> v));
-            return lzargs;
-        }
-    }
-
-    public abstract static class AbstractFunction extends AbstractLazyFunction implements IFunction {
-        AbstractFunction(int numParams, String name) {
-            super(numParams, name);
-        }
-
-        @Override
-        public boolean pure() {
-            return true;
-        }
-
-        @Override
-        public boolean transitive() {
-            return false;
-        }
-
-        @Override
-        public LazyValue lazyEval(Context cc, Context.Type type, Expression e, Token t, List<LazyValue> lazyParams) {
-
-            return new LazyValue() { // eager evaluation always ignores the required type and evals params by none default
-                private List<Value> params;
-
-                @Override
-                public Value evalValue(Context c, Context.Type type) {
-                    ILazyFunction.checkInterrupts();
-                    try {
-                        return AbstractFunction.this.eval(this.getParams(c));
-                    } catch (RuntimeException exc) {
-                        throw Expression.handleCodeException(cc, exc, e, t);
-                    }
-                }
-
-                private List<Value> getParams(Context c) {
-                    if (this.params == null) {
-                        // very likely needs to be dynamic, so not static like here, or remember if it was.
-                        this.params = AbstractFunction.this.unpackArgs(lazyParams, c, Context.Type.NONE);
-                    } else {
-                        CarpetScriptServer.LOG.error("How did we get here 1");
-                    }
-                    return this.params;
-                }
-            };
-        }
-    }
-
-    public abstract static class AbstractLazyOperator implements ILazyOperator {
-        int precedence;
-
-        boolean leftAssoc;
-
-        AbstractLazyOperator(int precedence, boolean leftAssoc) {
-            super();
-            this.precedence = precedence;
-            this.leftAssoc = leftAssoc;
-        }
-
-        @Override
-        public int getPrecedence() {
-            return this.precedence;
-        }
-
-        @Override
-        public boolean isLeftAssoc() {
-            return this.leftAssoc;
-        }
-
-    }
-
-    public abstract static class AbstractOperator extends AbstractLazyOperator implements IOperator {
-
-        AbstractOperator(int precedence, boolean leftAssoc) {
-            super(precedence, leftAssoc);
-        }
-
-        @Override
-        public boolean pure() {
-            return true;
-        }
-
-        @Override
-        public boolean transitive() {
-            return false;
-        }
-
-        @Override
-        public LazyValue lazyEval(Context cc, Context.Type type, Expression e, Token t, LazyValue v1, LazyValue v2) {
-            return (c, typeIgnored) -> {
-                try {
-                    return AbstractOperator.this.eval(v1.evalValue(c, Context.Type.NONE), v2.evalValue(c, Context.Type.NONE));
-                } catch (RuntimeException exc) {
-                    throw Expression.handleCodeException(cc, exc, e, t);
-                }
-            };
-        }
-    }
-
-    public abstract static class AbstractUnaryOperator extends AbstractOperator {
-        AbstractUnaryOperator(int precedence, boolean leftAssoc) {
-            super(precedence, leftAssoc);
-        }
-
-        @Override
-        public boolean pure() {
-            return true;
-        }
-
-        @Override
-        public boolean transitive() {
-            return false;
-        }
-
-        @Override
-        public LazyValue lazyEval(Context cc, Context.Type type, Expression e, Token t, LazyValue v1, LazyValue v2) {
-            if (v2 != null) {
-                throw new ExpressionException(cc, e, t, "Did not expect a second parameter for unary operator");
-            }
-            return (c, ignoredType) -> {
-                try {
-                    return AbstractUnaryOperator.this.evalUnary(v1.evalValue(c, Context.Type.NONE));
-                } catch (RuntimeException exc) {
-                    throw Expression.handleCodeException(cc, exc, e, t);
-                }
-            };
-        }
-
-        @Override
-        public Value eval(Value v1, Value v2) {
-            throw new IllegalStateException("Shouldn't end up here");
-        }
-
-        public abstract Value evalUnary(Value v1);
+        return values;
     }
 }

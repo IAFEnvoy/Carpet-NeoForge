@@ -32,7 +32,7 @@
   
   "carpet.rule.commandScript.name": "Carpet脚本控制器",
   "carpet.rule.commandScript.desc": "启用/script相关命令",
-  "carpet.rule.commandScript.extra.0": "一个Scarpet语言的游戏内API",
+  "carpet.rule.commandScript.extra.0": "安装 Rhino 后可通过游戏内 API 运行 JavaScript",
   
   "carpet.rule.commandSpawn.name": "刷怪追踪器",
   "carpet.rule.commandSpawn.desc": "启用/spawn命令以追踪怪物生成",
@@ -150,8 +150,8 @@
   "carpet.rule.rotatorBlock.name": "仙人掌扳手发射器版",
   "carpet.rule.rotatorBlock.desc": "发射器中的仙人掌可以旋转方块（尽可能以逆时针）",
   
-  "carpet.rule.scriptsAutoload.name": "Scarpet脚本自动加载",
-  "carpet.rule.scriptsAutoload.desc": "在服务器/世界加载的时候将会自动从世界文件中加载Scarpet脚本文件",
+  "carpet.rule.scriptsAutoload.name": "JavaScript脚本自动加载",
+  "carpet.rule.scriptsAutoload.desc": "在服务器/世界加载的时候将会自动从世界文件中加载JavaScript脚本文件",
   "carpet.rule.scriptsAutoload.extra.0": "/script命令必须启用",
   
   "carpet.rule.shulkerSpawningInEndCities.name": "潜影贝重生",
@@ -253,7 +253,7 @@
   "carpet.category.command": "指令",
   "carpet.category.tnt": "TNT",
   "carpet.category.dispenser": "发射器",
-  "carpet.category.scarpet": "Scarpet脚本语言",
+  "carpet.category.scarpet": "JavaScript脚本语言",
   "carpet.category.client": "客户端",
 
   "carpet.settings.command.browse_categories": "浏览分类",

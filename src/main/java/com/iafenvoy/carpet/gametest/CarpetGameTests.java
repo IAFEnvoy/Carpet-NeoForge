@@ -14,12 +14,19 @@ import carpet.patches.EntityPlayerMPFake;
 import carpet.patches.FakeClientConnection;
 import carpet.script.CarpetExpression;
 import carpet.script.CarpetScriptHost;
+import carpet.script.CarpetScriptServer;
+import carpet.script.JavaScripts;
+import carpet.script.Module;
 import carpet.script.exception.CarpetExpressionException;
 import carpet.script.value.NumericValue;
 import carpet.script.value.StringValue;
 import carpet.script.value.Value;
 import carpet.utils.Translations;
+import com.iafenvoy.server.i18n.ServerI18nReloader;
 import com.mojang.authlib.GameProfile;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.suggestion.Suggestion;
+import com.mojang.brigadier.tree.RootCommandNode;
 import com.mojang.serialization.MapCodec;
 import io.netty.buffer.Unpooled;
 import net.minecraft.commands.CommandSourceStack;
@@ -37,13 +44,19 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
+import net.minecraft.world.entity.animal.equine.Donkey;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -56,14 +69,17 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.piston.PistonStructureResolver;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.server.loading.ServerModLoader;
+import org.jspecify.annotations.NonNull;
 
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
-import java.util.UUID;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
@@ -122,16 +138,21 @@ public final class CarpetGameTests
         add(event, environment, "translations_console_language", 1, EMPTY_STRUCTURE, CarpetGameTests::translationsConsoleLanguage);
         add(event, environment, "translations_player_language", 1, EMPTY_STRUCTURE, CarpetGameTests::translationsPlayerLanguage);
 
-        // Scarpet
-        add(event, environment, "scarpet_arithmetic", 1, EMPTY_STRUCTURE, CarpetGameTests::scarpetArithmetic);
-        add(event, environment, "scarpet_functions", 1, EMPTY_STRUCTURE, CarpetGameTests::scarpetFunctions);
-        add(event, environment, "scarpet_string", 1, EMPTY_STRUCTURE, CarpetGameTests::scarpetString);
-        add(event, environment, "scarpet_list", 1, EMPTY_STRUCTURE, CarpetGameTests::scarpetList);
-        add(event, environment, "scarpet_error", 1, EMPTY_STRUCTURE, CarpetGameTests::scarpetError);
-        add(event, environment, "scarpet_boolean", 1, EMPTY_STRUCTURE, CarpetGameTests::scarpetBoolean);
-        add(event, environment, "scarpet_scheduled_world_edit", 20, WORLD_STRUCTURE, CarpetGameTests::scarpetScheduledWorldEdit);
-        add(event, environment, "scarpet_entity_load_handler", 1, WORLD_STRUCTURE, CarpetGameTests::scarpetEntityLoadHandler);
-        add(event, environment, "scarpet_horse_inventory", 1, WORLD_STRUCTURE, CarpetGameTests::scarpetHorseInventory);
+        if (JavaScripts.isAvailable()) {
+            add(event, environment, "javascript_arithmetic", 1, EMPTY_STRUCTURE, CarpetGameTests::scarpetArithmetic);
+            add(event, environment, "javascript_functions", 1, EMPTY_STRUCTURE, CarpetGameTests::scarpetFunctions);
+            add(event, environment, "javascript_string", 1, EMPTY_STRUCTURE, CarpetGameTests::scarpetString);
+            add(event, environment, "javascript_list", 1, EMPTY_STRUCTURE, CarpetGameTests::scarpetList);
+            add(event, environment, "javascript_error", 1, EMPTY_STRUCTURE, CarpetGameTests::scarpetError);
+            add(event, environment, "javascript_boolean", 1, EMPTY_STRUCTURE, CarpetGameTests::scarpetBoolean);
+            add(event, environment, "javascript_scheduled_world_edit", 20, WORLD_STRUCTURE, CarpetGameTests::scarpetScheduledWorldEdit);
+            add(event, environment, "javascript_entity_load_handler", 1, WORLD_STRUCTURE, CarpetGameTests::scarpetEntityLoadHandler);
+            add(event, environment, "javascript_horse_inventory", 1, WORLD_STRUCTURE, CarpetGameTests::scarpetHorseInventory);
+            add(event, environment, "javascript_bundled_apps", 1, WORLD_STRUCTURE, CarpetGameTests::javaScriptBundledApps);
+            add(event, environment, "javascript_shape_demo", 20, WORLD_STRUCTURE, CarpetGameTests::javaScriptShapeDemo);
+            add(event, environment, "javascript_app_lifecycle", 20, WORLD_STRUCTURE, CarpetGameTests::javaScriptAppLifecycle);
+            add(event, environment, "javascript_execution_limits", 1, EMPTY_STRUCTURE, CarpetGameTests::javaScriptExecutionLimits);
+        }
 
         // Rules / world behavior
         add(event, environment, "stackable_shulker_boxes", 1, EMPTY_STRUCTURE, CarpetGameTests::stackableShulkerBoxes);
@@ -263,31 +284,29 @@ public final class CarpetGameTests
 
     private static void settingsCommandPermissions(final GameTestHelper helper)
     {
-        withRule(helper, "carpetCommandPermissionLevel", "ops", () -> {
-            withRule(helper, "fillUpdates", "true", () -> {
-                CommandSourceStack unprivileged = source(helper).withPermission(PermissionSet.NO_PERMISSIONS);
-                helper.assertTrue(runCommand(unprivileged, "carpet fillUpdates false") == 0,
-                        "a source without permissions changed a rule");
-                helper.assertTrue(CarpetSettings.fillUpdates, "the rejected command changed fillUpdates");
-            });
-        });
+        withRule(helper, "carpetCommandPermissionLevel", "ops", () -> withRule(helper, "fillUpdates", "true", () -> {
+            CommandSourceStack unprivileged = source(helper).withPermission(PermissionSet.NO_PERMISSIONS);
+            helper.assertTrue(runCommand(unprivileged, "carpet fillUpdates false") == 0,
+                    "a source without permissions changed a rule");
+            helper.assertTrue(CarpetSettings.fillUpdates, "the rejected command changed fillUpdates");
+        }));
         helper.succeed();
     }
 
     private static void settingsRuleSuggestions(final GameTestHelper helper)
     {
         CommandSourceStack source = source(helper);
-        var dispatcher = source.getServer().getCommands().getDispatcher();
+        CommandDispatcher<CommandSourceStack> dispatcher = source.getServer().getCommands().getDispatcher();
         for (String prefix : List.of("carpet ", "carpet setDefault ", "carpet removeDefault "))
         {
             String middle = prefix + "lUpD";
-            var middleMatches = dispatcher.getCompletionSuggestions(dispatcher.parse(middle, source)).join().getList();
+            List<Suggestion> middleMatches = dispatcher.getCompletionSuggestions(dispatcher.parse(middle, source)).join().getList();
             helper.assertTrue(middleMatches.stream().anyMatch(suggestion -> suggestion.apply(middle).equals(prefix + "fillUpdates")),
                     "missing canonical completion for /" + middle);
 
             String query = prefix + "uPdAtE";
-            var matches = dispatcher.getCompletionSuggestions(dispatcher.parse(query, source)).join().getList();
-            var names = matches.stream().map(suggestion -> suggestion.getText()).toList();
+            List<Suggestion> matches = dispatcher.getCompletionSuggestions(dispatcher.parse(query, source)).join().getList();
+            List<String> names = matches.stream().map(Suggestion::getText).toList();
             helper.assertTrue(names.containsAll(List.of("fillUpdates", "tntDoNotUpdate", "updateSuppressionBlock")),
                     "prefix and substring matches should both be suggested for /" + query + ": " + names);
             helper.assertTrue(!names.contains("pushLimit"), "unrelated rule suggested for /" + query);
@@ -314,7 +333,7 @@ public final class CarpetGameTests
     private static void translationsDefault(final GameTestHelper helper)
     {
         String key = "carpet.settings.command.version";
-        String direct = com.iafenvoy.server.i18n.ServerI18nReloader.translate("en_us", key);
+        String direct = ServerI18nReloader.translate("en_us", key);
         helper.assertTrue("version".equals(direct), "Server I18n did not load data/carpet/lang/en_us.json: " + direct);
         String translated = Translations.tr(key);
         helper.assertTrue("version".equals(translated), "Carpet translation lookup is broken: " + translated);
@@ -354,7 +373,7 @@ public final class CarpetGameTests
                     defaults.allowsListing(),
                     defaults.particleStatus()
             ));
-            var source = player.createCommandSourceStack();
+            CommandSourceStack source = player.createCommandSourceStack();
             String translated = Translations.tr(source, "carpet.settings.command.version");
             helper.assertTrue("版本".equals(translated), "player language ignored, got " + translated);
             helper.assertTrue("选项".equals(Translations.tr(source, "carpet.settings.command.options")),
@@ -371,19 +390,21 @@ public final class CarpetGameTests
 
     private static void commandsRegistered(final GameTestHelper helper)
     {
-        var root = helper.getLevel().getServer().getCommands().getDispatcher().getRoot();
+        RootCommandNode<CommandSourceStack> root = helper.getLevel().getServer().getCommands().getDispatcher().getRoot();
         for (String command : List.of(
-                "carpet", "script", "log", "counter", "spawn", "draw",
+                "carpet", "log", "counter", "spawn", "draw",
                 "info", "distance", "perimeterinfo", "profile", "track", "player"
         ))
         {
             helper.assertTrue(root.getChild(command) != null, "missing command: /" + command);
         }
+        helper.assertTrue((root.getChild("script") != null) == JavaScripts.isAvailable(),
+                "the script command should be available only with Rhino");
         helper.succeed();
     }
 
     // ---------------------------------------------------------------------
-    // Scarpet
+    // JavaScript
     // ---------------------------------------------------------------------
 
     private static void scarpetArithmetic(final GameTestHelper helper)
@@ -396,9 +417,12 @@ public final class CarpetGameTests
 
     private static void scarpetFunctions(final GameTestHelper helper)
     {
-        Value value = eval(helper, "max([1,5,3])");
+        Value value = eval(helper, "[1,5,3].reduce((a,b) => Math.max(a,b), 0)");
         helper.assertTrue(value instanceof NumericValue numeric && numeric.getInt() == 5,
                 "max([1,5,3]) = " + value.getString());
+        Value apiResult = eval(helper, "mc.util.then(3, mc.util.sum(4, 5, 6))");
+        helper.assertTrue(apiResult instanceof NumericValue total && total.getInt() == 15,
+                "the named JavaScript API did not preserve variadic function calls: " + apiResult.getString());
         helper.succeed();
     }
 
@@ -421,21 +445,21 @@ public final class CarpetGameTests
     {
         try
         {
-            eval(helper, "1 % 0");
+            eval(helper, "const =");
         }
         catch (CarpetExpressionException expected)
         {
             helper.succeed();
             return;
         }
-        helper.fail("expected Scarpet to reject modulo by zero");
+        helper.fail("expected Rhino to reject invalid JavaScript");
     }
 
     private static void scarpetScheduledWorldEdit(final GameTestHelper helper)
     {
         BlockPos target = new BlockPos(3, 1, 3);
         BlockPos absolute = helper.absolutePos(target);
-        String command = "script run schedule(2, _() -> set(%d, %d, %d, 'gold_block'))"
+        String command = "script run schedule(2, () => mc.world.set(%d, %d, %d, 'gold_block'))"
                 .formatted(absolute.getX(), absolute.getY(), absolute.getZ());
         runCommand(source(helper), command);
         helper.assertBlockPresent(Blocks.AIR, target);
@@ -447,18 +471,9 @@ public final class CarpetGameTests
         Value resultKey = StringValue.of("carpet_gametest_entity_load");
         try
         {
-            try
-            {
-                eval(helper, "entity_load_handler('bat', _(entity) -> null)");
-                helper.fail("the legacy one-argument callback was accepted");
-            }
-            catch (CarpetExpressionException expected)
-            {
-                helper.assertTrue(expected.getMessage().contains("requires 2"), "unexpected callback error: " + expected.getMessage());
-            }
-            eval(helper, "entity_load_handler('bat', _(entity, created) -> if(created, "
-                    + "system_variable_set('carpet_gametest_entity_load', query(entity, 'uuid'))))");
-            var bat = helper.spawn(EntityType.BAT, new BlockPos(3, 2, 3));
+            eval(helper, "mc.entities.entity_load_handler('bat', (entity, created = false) => { if (created) "
+                    + "system_variable_set('carpet_gametest_entity_load', query(entity, 'uuid')); })");
+            Bat bat = helper.spawn(EntityType.BAT, new BlockPos(3, 2, 3));
             helper.assertTrue(StringValue.of(bat.getStringUUID()).equals(CarpetServer.scriptServer.systemGlobals.get(resultKey)),
                     "the two-argument callback did not receive the newly spawned entity");
             bat.discard();
@@ -473,14 +488,14 @@ public final class CarpetGameTests
 
     private static void scarpetHorseInventory(final GameTestHelper helper)
     {
-        var donkey = helper.spawn(EntityType.DONKEY, new BlockPos(3, 2, 3));
-        var chestSlot = donkey.getSlot(AbstractHorse.CHEST_SLOT_OFFSET);
+        Donkey donkey = helper.spawn(EntityType.DONKEY, new BlockPos(3, 2, 3));
+        SlotAccess chestSlot = donkey.getSlot(AbstractHorse.CHEST_SLOT_OFFSET);
         helper.assertTrue(chestSlot != null && chestSlot.set(new ItemStack(Items.CHEST)), "could not equip the donkey with a chest");
         donkey.getInventory().setItem(0, new ItemStack(Items.APPLE, 3));
-        String inventory = "inventory_get(entity_id('" + donkey.getStringUUID() + "'), 0)";
-        Value result = eval(helper, "get(" + inventory + ", 1)");
+        String inventory = "mc.inventory.inventory_get(mc.entities.entity_id('" + donkey.getStringUUID() + "'), 0)";
+        Value result = eval(helper, inventory + "[1]");
         helper.assertTrue(result instanceof NumericValue count && count.getInt() == 3,
-                "Scarpet did not read the chest-equipped donkey's inventory: " + result.getString());
+                "JavaScript did not read the chest-equipped donkey's inventory: " + result.getString());
         donkey.discard();
         helper.succeed();
     }
@@ -490,8 +505,189 @@ public final class CarpetGameTests
         CarpetScriptHost host = CarpetServer.scriptServer.getAppHostByName(null);
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         return new CarpetExpression(null, expression, source(helper), origin)
-                .scriptRunCommand(host, origin)
-                .getLeft();
+                .runJavaScript(host, origin, false);
+    }
+
+    private static void javaScriptBundledApps(GameTestHelper helper) {
+        CarpetScriptServer server = CarpetServer.scriptServer;
+        CommandSourceStack source = helper.getLevel().getServer().createCommandSourceStack().withLevel(helper.getLevel());
+        BlockPos target = new BlockPos(3, 2, 3);
+        BlockPos absolute = helper.absolutePos(target);
+        String position = absolute.getX() + " " + absolute.getY() + " " + absolute.getZ();
+        ServerPlayer player = connectTestPlayer(helper);
+        player.snapTo(absolute.getX()+.5, absolute.getY(), absolute.getZ()+.5, 0, 0);
+        CommandSourceStack playerSource = source.withEntity(player).withPosition(Vec3.atCenterOf(absolute));
+        try {
+            for (String app : List.of("camera", "overlay", "event_test", "stats_test", "chunk_display", "ai_tracker", "draw_beta", "distance_beta")) {
+                helper.assertTrue(runCommand(source, "script load " + app) == 1, "could not load bundled JavaScript app " + app);
+                try {
+                    helper.assertTrue(server.getAppHostByName(app) != null, "missing app host for " + app);
+                    switch (app) {
+                        case "camera" -> {
+                            helper.assertTrue(runCommand(playerSource, "camera start") == 1, "camera could not start a path");
+                            helper.assertTrue(runCommand(playerSource, "camera add 1") == 1, "camera could not add a point");
+                            helper.assertTrue(runCommand(playerSource, "camera save_as gametest") == 1, "camera could not save its path as NBT");
+                            helper.assertTrue(runCommand(playerSource, "camera clear") == 1, "camera could not clear its path");
+                            helper.assertTrue(runCommand(playerSource, "camera load gametest") == 1, "camera could not load its NBT path");
+                            helper.assertTrue(runCommand(playerSource, "camera select 2") == 2, "camera did not restore its second point");
+                            helper.assertTrue(runCommand(playerSource, "camera interpolation gauss") == 1, "camera rejected the default Gaussian parameter");
+                            helper.assertTrue(runCommand(playerSource, "camera show") == 1, "camera could not draw its path");
+                        }
+                        case "overlay" -> helper.assertTrue(runCommand(playerSource, "overlay sphere 2 following @s") == 1,
+                                "overlay could not draw a sphere around the calling player");
+                        case "chunk_display" -> helper.assertTrue(runCommand(playerSource, "chunk_display overworld 8") == 1,
+                                "chunk_display could not read and display chunk status");
+                        case "ai_tracker" -> helper.assertTrue(runCommand(playerSource, "ai_tracker health") == 1,
+                                "ai_tracker could not display entity health");
+                        case "draw_beta" -> {
+                            helper.assertTrue(runCommand(source, "draw_beta sphere " + position + " 0 gold_block") == 1,
+                                    "draw_beta could not draw a block using the shapes library");
+                            helper.assertBlockPresent(Blocks.GOLD_BLOCK, target);
+                        }
+                        case "distance_beta" -> {
+                            helper.assertTrue(runCommand(playerSource, "distance_beta display centered_sphere") == 1,
+                                    "distance_beta could not select a display mode");
+                            String end = (absolute.getX()+1) + " " + absolute.getY() + " " + absolute.getZ();
+                            helper.assertTrue(runCommand(playerSource, "distance_beta from " + position + " to " + end) == 1,
+                                    "distance_beta could not draw a measurement");
+                        }
+                    }
+                } finally {
+                    helper.assertTrue(runCommand(source, "script unload " + app) == 1, "could not unload bundled JavaScript app " + app);
+                }
+                helper.assertTrue(source.getServer().getCommands().getDispatcher().getRoot().getChild(app) == null,
+                        "unloaded JavaScript app left its command registered: " + app);
+            }
+        } finally {
+            source.getServer().getPlayerList().remove(player);
+        }
+        helper.succeed();
+    }
+
+    private static void javaScriptAppLifecycle(GameTestHelper helper) {
+        CarpetScriptServer server = CarpetServer.scriptServer;
+        CommandSourceStack source = source(helper);
+        BlockPos target = new BlockPos(3, 2, 3);
+        BlockPos absolute = helper.absolutePos(target);
+        String app = "carpet_gametest_js_app";
+        String code = """
+                let calls = 0;
+                function __config() { return {scope: "global", commands: {ping: "ping", defaults: "nativeArgs"}}; }
+                function ping() { return ++calls; }
+                function nativeArgs(value = 7) { return value + (arguments[1] || 0); }
+                function readObject(data) { return data.score; }
+                function __on_start() {
+                    mc.server.schedule(3, () => mc.world.set(%d, %d, %d, "diamond_block"));
+                }
+                """.formatted(absolute.getX(), absolute.getY(), absolute.getZ());
+        Path file = source.getServer().getWorldPath(LevelResource.ROOT).resolve("scripts/" + app + ".js");
+        try {
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, code);
+            helper.assertTrue(runCommand(source, "script load " + app + " global") == 1, "could not load JavaScript file");
+            helper.assertTrue(runCommand(source, app + " ping") == 1, "built-in command did not call JavaScript");
+            helper.assertTrue(runCommand(source, "script in " + app + " invoke ping") == 2, "app state was not shared across command entry points");
+            helper.assertTrue(runCommand(source, app + " defaults") == 7, "app command did not use the JavaScript default argument");
+            helper.assertTrue(runCommand(source, "script in " + app + " invoke nativeArgs undefined, 5") == 12,
+                    "script invoke did not preserve undefined or the extra JavaScript argument");
+            withRule(helper, "commandScript", "true", () -> withRule(helper, "commandScriptACE", "ops", () -> {
+                CommandSourceStack guest = source.withPermission(PermissionSet.NO_PERMISSIONS);
+                helper.assertTrue(runCommand(guest, "script in " + app + " invoke readObject {\"score\":3}") == 3,
+                        "non-operator could not pass JSON arguments");
+                helper.assertTrue(runCommand(guest, "script in " + app + " invoke nativeArgs ping()") == 0,
+                        "non-operator could evaluate an invoke argument");
+                helper.assertTrue(runCommand(source, app + " ping") == 3, "disallowed argument changed script state");
+            }));
+            helper.assertTrue(runCommand(source, "script unload " + app) == 1, "could not unload JavaScript app");
+            helper.assertTrue(server.getAppHostByName(app) == null, "unloaded app still has a host");
+
+            Files.writeString(file, """
+                    let calls = 0;
+                    function __config() {
+                        return {commands: {ping: () => ++calls}, command_permission: user => user != null};
+                    }
+                    """);
+            ServerPlayer first = connectTestPlayer(helper);
+            ServerPlayer second = connectTestPlayer(helper);
+            try {
+                helper.assertTrue(runCommand(source, "script load " + app) == 1, "could not load player-scoped JavaScript app");
+                CommandSourceStack firstSource = first.createCommandSourceStack();
+                CommandSourceStack secondSource = second.createCommandSourceStack();
+                helper.assertTrue(runCommand(firstSource, app + " ping") == 1, "first player could not call the command closure");
+                helper.assertTrue(runCommand(firstSource, app + " ping") == 2, "first player did not keep their JavaScript state");
+                helper.assertTrue(runCommand(secondSource, app + " ping") == 1, "JavaScript state leaked across players");
+            } finally {
+                if (server.getAppHostByName(app) != null) runCommand(source, "script unload " + app);
+                source.getServer().getPlayerList().remove(first);
+                source.getServer().getPlayerList().remove(second);
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        } finally {
+            try {
+                Files.deleteIfExists(file);
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        helper.runAfterDelay(7, () -> {
+            helper.assertBlockPresent(Blocks.AIR, target);
+            helper.succeed();
+        });
+    }
+
+    private static void javaScriptShapeDemo(GameTestHelper helper) {
+        CommandSourceStack source = source(helper);
+        MinecraftServer server = source.getServer();
+        String app = "carpet_gametest_shapes_demo";
+        Path file = server.getWorldPath(LevelResource.ROOT).resolve("scripts/" + app + ".js");
+        BlockPos target = new BlockPos(3, 2, 3);
+        BlockPos position = helper.absolutePos(target);
+        ServerPlayer player = connectTestPlayer(helper);
+        player.snapTo(position.getX()+.5, position.getY(), position.getZ()+.5, 0, 0);
+        Runnable cleanup = () -> {
+            runCommand(source, "script unload " + app);
+            server.getPlayerList().remove(player);
+            try {
+                Files.deleteIfExists(file);
+            } catch (IOException error) {
+                throw new UncheckedIOException(error);
+            }
+        };
+        try {
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, Module.carpetNative("sctest", false).code());
+            helper.assertTrue(runCommand(source, "script load " + app) == 1, "could not load the converted shape demo");
+            helper.assertTrue(runCommand(source.withEntity(player), app + " shapes 3") == 1, "shape demo command failed");
+            helper.assertBlockPresent(Blocks.GLASS, target);
+        } catch (IOException error) {
+            cleanup.run();
+            throw new UncheckedIOException(error);
+        } catch (RuntimeException error) {
+            cleanup.run();
+            throw error;
+        }
+        helper.runAfterDelay(6, () -> {
+            try {
+                helper.assertBlockPresent(Blocks.AIR, target);
+                helper.succeed();
+            } finally {
+                cleanup.run();
+            }
+        });
+    }
+
+    private static void javaScriptExecutionLimits(GameTestHelper helper) {
+        helper.assertTrue(eval(helper, "typeof Packages === 'undefined' && typeof java === 'undefined' && typeof JavaAdapter === 'undefined'").getBoolean(),
+                "Rhino scope exposes Java classes");
+        try {
+            eval(helper, "while (true) {}");
+            helper.fail("an unbounded loop was not stopped");
+        } catch (CarpetExpressionException expected) {
+            helper.assertTrue(expected.getMessage().contains("instruction limit"), "unexpected JavaScript error: " + expected.getMessage());
+        }
+        helper.assertTrue(eval(helper, "2 + 3").readInteger() == 5, "JavaScript did not recover after interrupting the loop");
+        helper.succeed();
     }
 
     // ---------------------------------------------------------------------
@@ -557,10 +753,10 @@ public final class CarpetGameTests
 
         BlockPos absolutePiston = helper.absolutePos(pistonPos);
         withRule(helper, "pushLimit", "2", () -> {
-            var overLimit = new PistonStructureResolver(helper.getLevel(), absolutePiston, Direction.EAST, true);
+            PistonStructureResolver overLimit = new PistonStructureResolver(helper.getLevel(), absolutePiston, Direction.EAST, true);
             helper.assertTrue(!overLimit.resolve(), "the piston accepted three blocks with a push limit of two");
             setRule(helper, "pushLimit", "3");
-            var atLimit = new PistonStructureResolver(helper.getLevel(), absolutePiston, Direction.EAST, true);
+            PistonStructureResolver atLimit = new PistonStructureResolver(helper.getLevel(), absolutePiston, Direction.EAST, true);
             helper.assertTrue(atLimit.resolve(), "the piston rejected a line at the push limit");
             helper.assertTrue(atLimit.getToPush().size() == 3, "the piston did not select all three blocks");
         });
@@ -638,7 +834,7 @@ public final class CarpetGameTests
 
     private static void settingsDefaults(final GameTestHelper helper)
     {
-        var settings = CarpetServer.settingsManager;
+        SettingsManager settings = CarpetServer.settingsManager;
         helper.assertTrue(Boolean.TRUE.equals(settings.getCarpetRule("fillUpdates").defaultValue()), "fillUpdates default should be true");
         helper.assertTrue(Boolean.FALSE.equals(settings.getCarpetRule("movableBlockEntities").defaultValue()), "movableBlockEntities default should be false");
         helper.assertTrue(Boolean.FALSE.equals(settings.getCarpetRule("fastRedstoneDust").defaultValue()), "fastRedstoneDust default should be false");
@@ -710,7 +906,7 @@ public final class CarpetGameTests
         try
         {
             helper.assertTrue(runCommand(commandSource, "log tnt full") == 1, "the TNT logger subscription failed");
-            var subscriptions = LoggerRegistry.getPlayerSubscriptions(name);
+            Map<String, String> subscriptions = LoggerRegistry.getPlayerSubscriptions(name);
             helper.assertTrue(subscriptions != null && "full".equals(subscriptions.get("tnt")),
                     "the TNT logger did not store the selected option");
             helper.assertTrue(runCommand(commandSource, "log tnt unknown") == 0, "the logger accepted an invalid option");
@@ -860,7 +1056,7 @@ public final class CarpetGameTests
     private static void fakePlayerLifecycle(final GameTestHelper helper)
     {
         String playerName = "CTBot" + Integer.toUnsignedString(helper.absolutePos(BlockPos.ZERO).hashCode(), 36);
-        var players = helper.getLevel().getServer().getPlayerList();
+        PlayerList players = helper.getLevel().getServer().getPlayerList();
         BlockPos pos = new BlockPos(4, 2, 4);
         helper.setBlock(pos.below(), Blocks.STONE);
         Vec3 spawnPosition = Vec3.atBottomCenterOf(helper.absolutePos(pos));
@@ -918,8 +1114,8 @@ public final class CarpetGameTests
 
     private static ServerPlayer connectTestPlayer(final GameTestHelper helper)
     {
-        var level = helper.getLevel();
-        var server = level.getServer();
+        ServerLevel level = helper.getLevel();
+        MinecraftServer server = level.getServer();
         UUID id = UUID.randomUUID();
         GameProfile profile = new GameProfile(id, "CT" + id.toString().substring(0, 8));
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
@@ -990,19 +1186,19 @@ public final class CarpetGameTests
         }
 
         @Override
-        public void run(final GameTestHelper helper)
+        public void run(final @NonNull GameTestHelper helper)
         {
             this.action.accept(helper);
         }
 
         @Override
-        public MapCodec<? extends GameTestInstance> codec()
+        public @NonNull MapCodec<? extends GameTestInstance> codec()
         {
             return MapCodec.unit(this);
         }
 
         @Override
-        protected MutableComponent typeDescription()
+        protected @NonNull MutableComponent typeDescription()
         {
             return Component.literal("carpet");
         }

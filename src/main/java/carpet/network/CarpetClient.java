@@ -11,6 +11,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import org.jspecify.annotations.NonNull;
 
 public class CarpetClient {
     public record CarpetPayload(CompoundTag data) implements CustomPacketPayload {
@@ -27,7 +28,7 @@ public class CarpetClient {
         }
 
         @Override
-        public Type<CarpetPayload> type() {
+        public @NonNull Type<CarpetPayload> type() {
             return TYPE;
         }
     }
@@ -82,14 +83,14 @@ public class CarpetClient {
     public static void onClientCommand(Tag t) {
         CarpetSettings.LOG.info("Server Response:");
         CompoundTag tag = (CompoundTag) t;
-        CarpetSettings.LOG.info(" - id: " + tag.getString("id"));
+        CarpetSettings.LOG.info(" - id: {}", tag.getString("id"));
         if (tag.contains("error")) {
-            CarpetSettings.LOG.warn(" - error: " + tag.getString("error"));
+            CarpetSettings.LOG.warn(" - error: {}", tag.getString("error"));
         }
         if (tag.contains("output")) {
             ListTag outputTag = (ListTag) tag.get("output");
             for (int i = 0; i < outputTag.size(); i++) {
-                CarpetSettings.LOG.info(" - response: " + outputTag.getString(i).orElseThrow());
+                CarpetSettings.LOG.info(" - response: {}", outputTag.getString(i).orElseThrow());
             }
         }
     }

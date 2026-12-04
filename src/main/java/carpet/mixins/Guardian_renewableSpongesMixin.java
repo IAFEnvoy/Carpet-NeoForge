@@ -9,6 +9,7 @@ import net.minecraft.world.entity.monster.ElderGuardian;
 import net.minecraft.world.entity.monster.Guardian;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
+import org.jspecify.annotations.NonNull;
 import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(Guardian.class)
@@ -18,7 +19,7 @@ public abstract class Guardian_renewableSpongesMixin extends Monster {
     }
 
     @Override
-    public void thunderHit(ServerLevel serverWorld, LightningBolt lightningEntity) {                                // isRemoved()
+    public void thunderHit(@NonNull ServerLevel serverWorld, @NonNull LightningBolt lightningEntity) {                                // isRemoved()
         if (!this.level().isClientSide() && !this.isRemoved() && CarpetSettings.renewableSponges && !((Object) this instanceof ElderGuardian)) {
             ElderGuardian elderGuardian = new ElderGuardian(EntityType.ELDER_GUARDIAN, this.level());
             elderGuardian.snapTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());

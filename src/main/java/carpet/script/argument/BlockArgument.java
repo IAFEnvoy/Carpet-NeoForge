@@ -46,14 +46,18 @@ public class BlockArgument extends Argument {
             if (optional && v1.isNull()) {
                 return new MissingBlockArgument(1 + offset, null);
             }
-            if (anyString && v1 instanceof StringValue) {
-                return new MissingBlockArgument(1 + offset, v1.getString());
-            }
-            if (acceptString && v1 instanceof StringValue) {
-                return new BlockArgument(BlockValue.fromString(v1.getString(), c.level()), 1 + offset);
-            }
-            if (v1 instanceof BlockValue) {
-                return new BlockArgument(((BlockValue) v1), 1 + offset);
+            switch (v1) {
+                case StringValue stringValue when anyString -> {
+                    return new MissingBlockArgument(1 + offset, v1.getString());
+                }
+                case StringValue stringValue when acceptString -> {
+                    return new BlockArgument(BlockValue.fromString(v1.getString(), c.level()), 1 + offset);
+                }
+                case BlockValue blockValue -> {
+                    return new BlockArgument(blockValue, 1 + offset);
+                }
+                default -> {
+                }
             }
             BlockPos pos = c.origin();
             if (v1 instanceof ListValue) {

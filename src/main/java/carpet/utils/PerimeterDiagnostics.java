@@ -58,17 +58,22 @@ public class PerimeterDiagnostics {
         MobCategory ctype = null;
 
         if (el != null) {
-            if (el instanceof WaterAnimal) {
-                add_water = true;
-                ctype = MobCategory.WATER_CREATURE;
-            } else if (el instanceof AgeableMob) {
-                add_ground = true;
-                ctype = MobCategory.CREATURE;
-            } else if (el instanceof Enemy) {
-                add_ground = true;
-                ctype = MobCategory.MONSTER;
-            } else if (el instanceof AmbientCreature) {
-                ctype = MobCategory.AMBIENT;
+            switch (el) {
+                case WaterAnimal waterAnimal -> {
+                    add_water = true;
+                    ctype = MobCategory.WATER_CREATURE;
+                }
+                case AgeableMob ageableMob -> {
+                    add_ground = true;
+                    ctype = MobCategory.CREATURE;
+                }
+                case Enemy enemy -> {
+                    add_ground = true;
+                    ctype = MobCategory.MONSTER;
+                }
+                case AmbientCreature ambientCreature -> ctype = MobCategory.AMBIENT;
+                default -> {
+                }
             }
         }
         PerimeterDiagnostics diagnostic = new PerimeterDiagnostics(worldserver, ctype, el);

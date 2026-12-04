@@ -7,6 +7,7 @@ import carpet.logging.HUDController;
 import carpet.logging.LoggerRegistry;
 import carpet.network.ServerNetworkHandler;
 import carpet.script.CarpetScriptServer;
+import carpet.script.JavaScripts;
 import carpet.script.ScriptCommand;
 import carpet.script.external.Carpet;
 import carpet.script.external.Vanilla;
@@ -47,7 +48,7 @@ public class CarpetServer // static for now - easier to handle all around the co
         extensions.add(extension);
         // Stop the stupid practice of extensions mixing into Carpet just to register themselves
         if (StackWalker.getInstance().walk(stream -> stream.skip(1)
-                .anyMatch(el -> el.getClassName() == CarpetServer.class.getName()))) {
+                .anyMatch(el -> el.getClassName().equals(CarpetServer.class.getName())))) {
             CarpetSettings.LOG.warn("""
                     Extension '%s' is registering itself using a mixin into Carpet instead of a regular ModInitializer!
                     This is stupid and will crash the game in future versions!""".formatted(extension.getClass().getSimpleName()));
@@ -63,7 +64,6 @@ public class CarpetServer // static for now - easier to handle all around the co
         settingsManager.parseSettingsClass(CarpetSettings.class);
         extensions.forEach(CarpetExtension::onGameStarted);
         //FabricAPIHooks.initialize();
-        CarpetScriptServer.parseFunctionClasses();
     }
 
     public static void onServerLoaded(MinecraftServer server) {
@@ -83,9 +83,7 @@ public class CarpetServer // static for now - easier to handle all around the co
     public static void onServerLoadedWorlds(MinecraftServer minecraftServer) {
         HopperCounter.resetAll(minecraftServer, true);
         extensions.forEach(e -> e.onServerLoadedWorlds(minecraftServer));
-        // initialize scarpet rules after all extensions are loaded
-        forEachManager(SettingsManager::initializeScarpetRules);
-        scriptServer.initializeForWorld();
+        if (JavaScripts.isAvailable()) scriptServer.initializeForWorld();
     }
 
     public static void tick(MinecraftServer server) {
@@ -114,13 +112,11 @@ public class CarpetServer // static for now - easier to handle all around the co
         DistanceCommand.register(dispatcher, commandBuildContext);
         PerimeterInfoCommand.register(dispatcher, commandBuildContext);
         DrawCommand.register(dispatcher, commandBuildContext);
-        ScriptCommand.register(dispatcher, commandBuildContext);
+        if (JavaScripts.isAvailable()) ScriptCommand.register(dispatcher, commandBuildContext);
         MobAICommand.register(dispatcher, commandBuildContext);
         // registering command of extensions that has registered before either server is created
         // for all other, they will have them registered when they add themselves
-        extensions.forEach(e -> {
-            e.registerCommands(dispatcher, commandBuildContext);
-        });
+        extensions.forEach(e -> e.registerCommands(dispatcher, commandBuildContext));
 
         if (environment != Commands.CommandSelection.DEDICATED)
             PerfCommand.register(dispatcher);
@@ -134,7 +130,7 @@ public class CarpetServer // static for now - easier to handle all around the co
         ServerNetworkHandler.onPlayerJoin(player);
         LoggerRegistry.playerConnected(player);
         extensions.forEach(e -> e.onPlayerLoggedIn(player));
-        scriptServer.onPlayerJoin(player);
+        if (JavaScripts.isAvailable()) scriptServer.onPlayerJoin(player);
     }
 
     public static void onPlayerLoggedOut(ServerPlayer player, Component reason) {
@@ -196,7 +192,7 @@ public class CarpetServer // static for now - easier to handle all around the co
 
     public static void onReload(MinecraftServer server) {
         Translations.updateLanguage();
-        scriptServer.reload(server);
+        if (JavaScripts.isAvailable()) scriptServer.reload(server);
         extensions.forEach(e -> e.onReload(server));
     }
 }

@@ -8,6 +8,7 @@ import net.minecraft.network.PacketListener;
 import net.minecraft.network.ProtocolInfo;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 public class FakeClientConnection extends Connection {
@@ -23,7 +24,7 @@ public class FakeClientConnection extends Connection {
     }
 
     @Override
-    public void send(Packet<?> packet, @Nullable ChannelFutureListener channelFutureListener, boolean bl) {
+    public void send(@NonNull Packet<?> packet, @Nullable ChannelFutureListener channelFutureListener, boolean bl) {
     }
 
     @Override
@@ -31,10 +32,10 @@ public class FakeClientConnection extends Connection {
     }
 
     @Override
-    public void setListenerForServerboundHandshake(PacketListener packetListener) {
+    public void setListenerForServerboundHandshake(@NonNull PacketListener packetListener) {
     }
 
     @Override
-    public <T extends PacketListener> void setupInboundProtocol(ProtocolInfo<T> protocolInfo, T packetListener) {
+    public <T extends PacketListener> void setupInboundProtocol(@NonNull ProtocolInfo<T> protocolInfo, @NonNull T packetListener) {
     }
 }

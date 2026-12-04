@@ -68,13 +68,11 @@ public class ExplosionLogHelper {
                 } else {
                     messages.add(c("w   affected entities:"));
                     this.impactedEntities.forEach((k, v) ->
-                    {
-                        messages.add(c((k.pos.equals(this.pos)) ? "r   - TNT" : "w   - ",
-                                Messenger.dblt((k.pos.equals(this.pos)) ? "r" : "y", k.pos.x, k.pos.y, k.pos.z), "w  dV",
-                                Messenger.dblt("d", k.accel.x, k.accel.y, k.accel.z),
-                                "w  " + this.regs.lookupOrThrow(Registries.ENTITY_TYPE).getKey(k.type).getPath(), (v > 1) ? "l (" + v + ")" : ""
-                        ));
-                    });
+                            messages.add(c((k.pos.equals(this.pos)) ? "r   - TNT" : "w   - ",
+                                    Messenger.dblt((k.pos.equals(this.pos)) ? "r" : "y", k.pos.x, k.pos.y, k.pos.z), "w  dV",
+                                    Messenger.dblt("d", k.accel.x, k.accel.y, k.accel.z),
+                                    "w  " + this.regs.lookupOrThrow(Registries.ENTITY_TYPE).getKey(k.type).getPath(), (v > 1) ? "l (" + v + ")" : ""
+                            )));
                 }
             }
             return messages.toArray(new Component[0]);

@@ -33,7 +33,7 @@
   "carpet.category.command": "comando",
   "carpet.category.tnt": "TNT",
   "carpet.category.dispenser": "distribuidor",
-  "carpet.category.scarpet": "scarpet",
+  "carpet.category.scarpet": "JavaScript",
   "carpet.category.client": "cliente",
   
   // Rules
@@ -102,10 +102,10 @@
   // commandScript
   "carpet.rule.commandScript.desc": "Habilita o comando /script",
 
-  "carpet.rule.commandScript.extra.0": "Uma API de script no jogo para a linguagem de programação Scarpet",
+  "carpet.rule.commandScript.extra.0": "Uma API de script no jogo para a linguagem de programação JavaScript",
 
   // commandScriptACE
-  "carpet.rule.commandScriptACE.desc": "Habilita restrições para execução de código arbitrário com scarpet",
+  "carpet.rule.commandScriptACE.desc": "Habilita restrições para execução de código arbitrário com JavaScript",
 
   "carpet.rule.commandScriptACE.extra.0": "Usuários que não têm esse nível de permissão",
   "carpet.rule.commandScriptACE.extra.1": "não poderá carregar aplicativos ou executar /script.",
@@ -321,14 +321,14 @@
   "carpet.rule.rotatorBlock.extra.0": "Gira o bloco no sentido anti-horário, se possível",
 
   // scriptsAppStore
-  "carpet.rule.scriptsAppStore.desc": "Localização do repositório online de aplicativos scarpet",
+  "carpet.rule.scriptsAppStore.desc": "Localização do repositório online de aplicativos JavaScript",
 
   "carpet.rule.scriptsAppStore.extra.0": "defina como 'none' para desabilitar.",
-  "carpet.rule.scriptsAppStore.extra.1": "Aponte para qualquer repositório do github com aplicativos scarpet",
+  "carpet.rule.scriptsAppStore.extra.1": "Aponte para qualquer repositório do github com aplicativos JavaScript",
   "carpet.rule.scriptsAppStore.extra.2": "usando <usuario>/<repositorio>/content/<caminho...>",
 
   // scriptsAutoload
-  "carpet.rule.scriptsAutoload.desc": "O script Scarpet dos arquivos do mundo será carregado automaticamente no início do servidor/mundo ",
+  "carpet.rule.scriptsAutoload.desc": "O script JavaScript dos arquivos do mundo será carregado automaticamente no início do servidor/mundo ",
 
   "carpet.rule.scriptsAutoload.extra.0": "se /script estiver habilitado",
 

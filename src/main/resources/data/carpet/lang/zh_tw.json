@@ -36,7 +36,7 @@
 
   "carpet.rule.commandScript.name": "地毯腳本控制器",
   "carpet.rule.commandScript.desc": "允許使用/script相關指令",
-  "carpet.rule.commandScript.extra.0": "一個Scarpet程式語言的遊戲內API",
+  "carpet.rule.commandScript.extra.0": "一個JavaScript程式語言的遊戲內API",
 
   "carpet.rule.commandSpawn.name": "刷怪追蹤器",
   "carpet.rule.commandSpawn.desc": "允許使用/spawn指令用於怪物生成追蹤",
@@ -154,8 +154,8 @@
   "carpet.rule.rotatorBlock.name": "仙人掌扳手發射器版",
   "carpet.rule.rotatorBlock.desc": "發射器中的仙人掌可以旋轉方塊（盡可能以逆時針）",
 
-  "carpet.rule.scriptsAutoload.name": "Scarpet腳本自動加載",
-  "carpet.rule.scriptsAutoload.desc": "在伺服器/世界加載的時候將會自動從世界文件中加載Scarpet腳本文件",
+  "carpet.rule.scriptsAutoload.name": "JavaScript腳本自動加載",
+  "carpet.rule.scriptsAutoload.desc": "在伺服器/世界加載的時候將會自動從世界文件中加載JavaScript腳本文件",
   "carpet.rule.scriptsAutoload.extra.0": "/script指令必須為啟用狀態",
 
   "carpet.rule.shulkerSpawningInEndCities.name": "可重生界伏蚌",
@@ -296,7 +296,7 @@
   "carpet.category.command": "指令",
   "carpet.category.tnt": "TNT",
   "carpet.category.dispenser": "發射器",
-  "carpet.category.scarpet": "scarpet腳本程式語言",
+  "carpet.category.scarpet": "JavaScript腳本程式語言",
   "carpet.category.client": "玩家端",
 
   "carpet.settings.command.browse_categories": "瀏覽分類",

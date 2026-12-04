@@ -74,7 +74,7 @@ public class SpawnReporter {
         spawn_stats.get(key).addTo(mob.getType(), 1);
         spawned_mobs.get(key).put(Pair.of(mob.getType(), pos));
         if (!local_spawns.containsKey(cat)) {
-            CarpetSettings.LOG.error("Rogue spawn detected for category " + cat.getName() + " for mob " + mob.getType().getDescription().getString() + ". If you see this message let carpet peeps know about it on github issues.");
+            CarpetSettings.LOG.error("Rogue spawn detected for category {} for mob {}. If you see this message let carpet peeps know about it on github issues.", cat.getName(), mob.getType().getDescription().getString());
             local_spawns.put(cat, 0L);
         }
         local_spawns.addTo(cat, 1);
@@ -120,8 +120,8 @@ public class SpawnReporter {
             }
         }
         if (!multiline) {
-            if (shortCodes.size() > 0) {
-                shortCodes.remove(shortCodes.size() - 1);
+            if (!shortCodes.isEmpty()) {
+                shortCodes.removeLast();
                 lst.add(Messenger.c(shortCodes.toArray(new Object[0])));
             } else {
                 lst.add(Messenger.c("g   --UNAVAILABLE--"));
@@ -337,7 +337,7 @@ public class SpawnReporter {
             }
         }
         entity.discard();
-        toRemove.forEach(entry -> killEntity(entry));
+        toRemove.forEach(SpawnReporter::killEntity);
     }
 
     // yeeted from NaturalSpawner - temporary access fix

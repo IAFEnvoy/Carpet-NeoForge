@@ -4,6 +4,7 @@ import carpet.CarpetSettings;
 import carpet.api.settings.CarpetRule;
 import carpet.api.settings.InvalidRuleValueException;
 import carpet.api.settings.RuleHelper;
+import carpet.script.JavaScripts;
 import carpet.script.utils.AppStoreManager;
 import com.mojang.brigadier.tree.CommandNode;
 import net.minecraft.commands.CommandSourceStack;
@@ -84,7 +85,7 @@ final class CarpetRuleGameTests {
 
     private static List<String> extraValues(String rule) {
         return switch (rule) {
-            case "creativeFlyDrag" -> List.of("0", "0.5", "1");
+            case "creativeFlyDrag", "tntRandomRange" -> List.of("0", "0.5", "1");
             case "creativeFlySpeed" -> List.of("0", "2.5");
             case "customMOTD" -> List.of("Carpet GameTest server");
             case "forceloadLimit" -> List.of("1", "20000000");
@@ -94,7 +95,6 @@ final class CarpetRuleGameTests {
             case "scriptsAppStore" -> List.of("none", "gnembon/scarpet/contents/programs/");
             case "stackableShulkerBoxes" -> List.of("2", "64");
             case "structureBlockIgnored" -> List.of("minecraft:stone");
-            case "tntRandomRange" -> List.of("0", "0.5", "1");
             default -> List.of();
         };
     }
@@ -182,11 +182,13 @@ final class CarpetRuleGameTests {
             case "commandTrackAI" -> "track";
             default -> null;
         };
-        if (command != null) {
+        if (command != null && (!command.equals("script") || JavaScripts.isAvailable())) {
             assertCommandGate(helper, source, command, rule.value().toString());
         }
         switch (rule.name()) {
-            case "commandScriptACE" -> assertCommandGate(helper, source, "script run", rule.value().toString());
+            case "commandScriptACE" -> {
+                if (JavaScripts.isAvailable()) assertCommandGate(helper, source, "script run", rule.value().toString());
+            }
             case "customMOTD" -> {
                 ServerStatus status = new ServerStatus(Component.literal("Server properties"), Optional.empty(),
                         Optional.empty(), Optional.empty(), false);
@@ -198,7 +200,7 @@ final class CarpetRuleGameTests {
                 helper.assertTrue(CarpetSettings.perfPermissionCheck == expected, "profiling permission did not update");
             }
             case "scriptsAppStore" -> helper.assertTrue(AppStoreManager.enabled() != "none".equals(rule.value()),
-                    "Scarpet app store did not update");
+                    "JavaScript app store did not update");
             case "structureBlockIgnored" -> {
                 Block expected = switch (rule.value().toString()) {
                     case "minecraft:air" -> Blocks.AIR;

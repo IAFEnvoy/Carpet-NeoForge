@@ -37,7 +37,6 @@ final class ParsedRule<T> implements CarpetRule<T> {
     private final List<String> categories;
     private final List<String> options;
     private final boolean strict;
-    private final String scarpetApp;
     private final List<Validator<T>> validators = new ArrayList<>();
     private final FromStringConverter<T> converter;
 
@@ -49,7 +48,6 @@ final class ParsedRule<T> implements CarpetRule<T> {
         this.type = (Class<T>) ClassUtils.primitiveToWrapper(field.getType());
         this.defaultValue = this.value();
         this.categories = List.of(annotation.categories());
-        this.scarpetApp = annotation.appSource();
         this.options = this.ruleOptions(annotation);
         this.strict = annotation.strict() && !this.options.isEmpty();
         this.converter = this.type.isEnum() ? this::parseEnum : (FromStringConverter<T>) CONVERTERS.get(this.type);
@@ -205,14 +203,7 @@ final class ParsedRule<T> implements CarpetRule<T> {
                     + "In these situations (on vanilla servers) it will only affect the executing player, so each player needs to type it"
                     + " separately for the desired effect");
         }
-        if (!this.scarpetApp.isEmpty()) {
-            notes.add("It controls an accompanying Scarpet App");
-        }
         return notes;
-    }
-
-    String scarpetApp() {
-        return this.scarpetApp;
     }
 
     @Override

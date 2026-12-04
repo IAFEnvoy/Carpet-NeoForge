@@ -199,7 +199,7 @@ public class HopperCounter {
                     "g : ", "wb " + count, "g , ",
                     String.format("wb %.1f", count * (20.0 * 60.0 * 60.0) / ticks), "w /h"
             );
-        }).collect(Collectors.toList()));
+        }).toList());
         return items;
     }
 

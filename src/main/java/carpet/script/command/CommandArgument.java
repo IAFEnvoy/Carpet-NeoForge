@@ -216,7 +216,7 @@ public abstract class CommandArgument {
 
     public static final Map<String, CommandArgument> builtIns = baseTypes.stream().collect(Collectors.toMap(CommandArgument::getTypeSuffix, a -> a));
 
-    public static final CommandArgument DEFAULT = baseTypes.get(0);
+    public static final CommandArgument DEFAULT = baseTypes.getFirst();
 
     public static CommandArgument getTypeForArgument(String argument, CarpetScriptHost host) {
         String[] components = argument.split("_");
@@ -240,14 +240,14 @@ public abstract class CommandArgument {
         if (arg.suggestionProvider != null) {
             return argument(param, arg.getArgumentType(host)).suggests(arg.suggestionProvider.apply(param));
         }
-        if (!arg.needsMatching) {
+        if (!arg.needsMatching && arg.customSuggester == null) {
             return argument(param, arg.getArgumentType(host));
         }
         String hostName = host.getName();
         CarpetScriptServer scriptServer = host.scriptServer();
         return argument(param, arg.getArgumentType(host)).suggests((ctx, b) -> {
             CarpetScriptHost cHost = scriptServer.modules.get(hostName).retrieveOwnForExecution(ctx.getSource());
-            return arg.suggest(ctx, b, cHost);
+            return getTypeForArgument(param, cHost).suggest(ctx, b, cHost);
         });
     }
 
@@ -337,7 +337,7 @@ public abstract class CommandArgument {
 
     protected Collection<String> getOptions(CommandContext<CommandSourceStack> context, CarpetScriptHost host) throws CommandSyntaxException {
         if (this.customSuggester != null) {
-            Runnable currentSection = Carpet.startProfilerSection("Scarpet command");
+            Runnable currentSection = Carpet.startProfilerSection("Script command");
             Map<Value, Value> params = new HashMap<>();
             for (ParsedCommandNode<CommandSourceStack> pnode : context.getNodes()) {
                 CommandNode<CommandSourceStack> node = pnode.getNode();

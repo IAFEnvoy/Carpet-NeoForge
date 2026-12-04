@@ -21,11 +21,11 @@ public class Sys {
     public static void apply(Expression expression) {
         expression.addUnaryFunction("hash_code", v -> new NumericValue(v.hashCode()));
 
-        expression.addImpureUnaryFunction("copy", Value::deepcopy);
+        expression.addUnaryFunction("copy", Value::deepcopy);
 
         expression.addTypedContextFunction("bool", 1, Context.BOOLEAN, (c, t, lv) ->
         {
-            Value v = lv.get(0);
+            Value v = lv.getFirst();
             if (v instanceof StringValue) {
                 String str = v.getString().toLowerCase(Locale.ROOT);
                 if ("false".equals(str) || "null".equals(str)) {
@@ -55,7 +55,7 @@ public class Sys {
             if (lv.isEmpty()) {
                 throw new InternalExpressionException("'str' requires at least one argument");
             }
-            String format = lv.get(0).getString();
+            String format = lv.getFirst().getString();
             if (lv.size() == 1) {
                 return new StringValue(format);
             }
@@ -176,7 +176,7 @@ public class Sys {
             return t == Context.BOOLEAN ? BooleanValue.of(value >= 1.0D) : new NumericValue(value);
         });
         expression.addContextFunction("reset_seed", 1, (c, t, lv) -> {
-            boolean gotIt = c.host.resetRandom(NumericValue.asNumber(lv.get(0)).getLong());
+            boolean gotIt = c.host.resetRandom(NumericValue.asNumber(lv.getFirst()).getLong());
             return BooleanValue.of(gotIt);
         });
 
@@ -278,7 +278,7 @@ public class Sys {
             if (lv.isEmpty()) {
                 throw new InternalExpressionException("'convert_date' requires at least one parameter");
             }
-            Value value = lv.get(0);
+            Value value = lv.getFirst();
             if (argsize == 1 && !(value instanceof ListValue)) {
                 Calendar cal = new GregorianCalendar(Locale.ROOT);
                 cal.setTimeInMillis(NumericValue.asNumber(value, "timestamp").getLong());
@@ -327,7 +327,7 @@ public class Sys {
         // lazy cause evaluates expression multiple times
         expression.addLazyFunction("profile_expr", 1, (c, t, lv) ->
         {
-            LazyValue lazy = lv.get(0);
+            LazyValue lazy = lv.getFirst();
             long end = System.nanoTime() + 50000000L;
             long it = 0;
             while (System.nanoTime() < end) {
@@ -339,11 +339,11 @@ public class Sys {
         });
 
         expression.addContextFunction("var", 1, (c, t, lv) ->
-                expression.getOrSetAnyVariable(c, lv.get(0).getString()).evalValue(c));
+                expression.getOrSetAnyVariable(c, lv.getFirst().getString()).evalValue(c));
 
         expression.addContextFunction("undef", 1, (c, t, lv) ->
         {
-            Value remove = lv.get(0);
+            Value remove = lv.getFirst();
             if (remove instanceof FunctionValue) {
                 c.host.delFunction(expression.module, remove.getString());
                 return Value.NULL;

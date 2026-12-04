@@ -45,7 +45,7 @@ public class InfoCommand {
         Messenger.m(source, "");
         if (grep != null) {
             Pattern p = Pattern.compile(grep);
-            Messenger.m(source, messages.get(0));
+            Messenger.m(source, messages.getFirst());
             for (int i = 1; i < messages.size(); i++) {
                 Component line = messages.get(i);
                 Matcher m = p.matcher(line.getString());

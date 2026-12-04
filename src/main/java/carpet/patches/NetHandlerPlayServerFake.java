@@ -9,6 +9,7 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.entity.Relative;
+import org.jspecify.annotations.NonNull;
 
 import java.util.Set;
 
@@ -25,7 +26,7 @@ public class NetHandlerPlayServerFake extends ServerGamePacketListenerImpl {
     }
 
     @Override
-    public void teleport(PositionMoveRotation positionMoveRotation, Set<Relative> set) {
+    public void teleport(@NonNull PositionMoveRotation positionMoveRotation, @NonNull Set<Relative> set) {
         super.teleport(positionMoveRotation, set);
         if (this.player.level().getPlayerByUUID(this.player.getUUID()) != null) {
             this.resetPosition();

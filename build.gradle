@@ -19,13 +19,7 @@ sourceSets.main.resources {
 }
 
 repositories {
-    maven {
-        name = 'Cursemaven'
-        url = 'https://cursemaven.com'
-        content {
-            includeGroup 'curse.maven'
-        }
-    }
+    maven { url = "https://cursemaven.com" }
 }
 
 base {
@@ -78,8 +72,11 @@ configurations {
 }
 
 dependencies {
-    implementation "curse.maven:server-i18n-api-1278793:8328775"
-    jarJar "curse.maven:server-i18n-api-1278793:8328775"
+    implementation jarJar("curse.maven:server-i18n-api-1278793:8328775")
+    compileOnly "curse.maven:rhino-416294:8463898"
+    if (!providers.gradleProperty("withoutRhino").isPresent()) {
+        localRuntime "curse.maven:rhino-416294:8463898"
+    }
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {

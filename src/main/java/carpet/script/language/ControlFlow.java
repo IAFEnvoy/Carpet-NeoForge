@@ -13,12 +13,7 @@ public class ControlFlow {
     public static void apply(Expression expression) // public just to get the javadoc right
     {
         // needs to be lazy cause of custom contextualization
-        expression.addLazyBinaryOperator(";", "then", Operators.precedence.get("nextop;"), true, true, t -> Context.Type.VOID, (c, t, lv1, lv2) ->
-        {
-            lv1.evalValue(c, Context.VOID);
-            Value v2 = lv2.evalValue(c, t);
-            return (cc, tt) -> v2;
-        }, (c, t, lv) -> {
+        expression.addLazyFunction("then", (c, t, lv) -> {
             int imax = lv.size() - 1;
             for (int i = 0; i < imax; i++) {
                 lv.get(i).evalValue(c, Context.VOID);
@@ -41,17 +36,17 @@ public class ControlFlow {
                 }
             }
             if (lv.size() % 2 == 1) {
-                Value ret = lv.get(lv.size() - 1).evalValue(c, t);
+                Value ret = lv.getLast().evalValue(c, t);
                 return (cc, tt) -> ret;
             }
             return (cc, tt) -> Value.NULL;
         });
 
-        expression.addImpureFunction("exit", lv -> {
-            throw new ExitStatement(lv.isEmpty() ? Value.NULL : lv.get(0));
+        expression.addFunction("exit", lv -> {
+            throw new ExitStatement(lv.isEmpty() ? Value.NULL : lv.getFirst());
         });
 
-        expression.addImpureFunction("throw", lv ->
+        expression.addFunction("throw", lv ->
         {
             switch (lv.size()) {
                 case 0 -> throw new ThrowStatement(Value.NULL, Throwables.USER_DEFINED);
@@ -70,7 +65,7 @@ public class ControlFlow {
                 throw new InternalExpressionException("'try' needs at least an expression block, and either a catch_epr, or a number of pairs of filters and catch_expr");
             }
             try {
-                Value retval = lv.get(0).evalValue(c, t);
+                Value retval = lv.getFirst().evalValue(c, t);
                 return (ct, tt) -> retval;
             } catch (ProcessedThrowStatement ret) {
                 if (lv.size() == 1) {

@@ -207,45 +207,48 @@ public class ValueConversions {
     }
 
     private static Value fromEntityMemory(Entity e, Object v) {
-        if (v instanceof GlobalPos pos) {
-            return of(pos);
-        }
-        if (v instanceof final Entity entity) {
-            return new EntityValue(entity);
-        }
-        if (v instanceof final BlockPos pos) {
-            return new BlockValue(null, (ServerLevel) e.level(), pos);
-        }
-        if (v instanceof final Number number) {
-            return new NumericValue(number.doubleValue());
-        }
-        if (v instanceof final Boolean bool) {
-            return BooleanValue.of(bool);
-        }
-        if (v instanceof final UUID uuid) {
-            return ofUUID((ServerLevel) e.level(), uuid);
-        }
-        if (v instanceof final DamageSource source) {
-            return ListValue.of(
-                    new StringValue(source.getMsgId()),
-                    source.getEntity() == null ? Value.NULL : new EntityValue(source.getEntity())
-            );
-        }
-        if (v instanceof final Path path) {
-            return fromPath((ServerLevel) e.level(), path);
-        }
-        if (v instanceof final PositionTracker tracker) {
-            return new BlockValue(null, (ServerLevel) e.level(), tracker.currentBlockPosition());
-        }
-        if (v instanceof final WalkTarget target) {
-            return ListValue.of(
-                    new BlockValue(null, (ServerLevel) e.level(), target.getTarget().currentBlockPosition()),
-                    new NumericValue(target.getSpeedModifier()),
-                    new NumericValue(target.getCloseEnoughDist())
-            );
-        }
-        if (v instanceof final NearestVisibleLivingEntities nvle) {
-            v = StreamSupport.stream(nvle.findAll(entity -> true).spliterator(), false).toList();
+        switch (v) {
+            case GlobalPos pos -> {
+                return of(pos);
+            }
+            case final Entity entity -> {
+                return new EntityValue(entity);
+            }
+            case final BlockPos pos -> {
+                return new BlockValue(null, (ServerLevel) e.level(), pos);
+            }
+            case final Number number -> {
+                return new NumericValue(number.doubleValue());
+            }
+            case final Boolean bool -> {
+                return BooleanValue.of(bool);
+            }
+            case final UUID uuid -> {
+                return ofUUID((ServerLevel) e.level(), uuid);
+            }
+            case final DamageSource source -> {
+                return ListValue.of(
+                        new StringValue(source.getMsgId()),
+                        source.getEntity() == null ? Value.NULL : new EntityValue(source.getEntity())
+                );
+            }
+            case final Path path -> {
+                return fromPath((ServerLevel) e.level(), path);
+            }
+            case final PositionTracker tracker -> {
+                return new BlockValue(null, (ServerLevel) e.level(), tracker.currentBlockPosition());
+            }
+            case final WalkTarget target -> {
+                return ListValue.of(
+                        new BlockValue(null, (ServerLevel) e.level(), target.getTarget().currentBlockPosition()),
+                        new NumericValue(target.getSpeedModifier()),
+                        new NumericValue(target.getCloseEnoughDist())
+                );
+            }
+            case final NearestVisibleLivingEntities nvle ->
+                    v = StreamSupport.stream(nvle.findAll(entity -> true).spliterator(), false).toList();
+            default -> {
+            }
         }
         if (v instanceof final Set<?> set) {
             v = new ArrayList<>(set);
@@ -254,7 +257,7 @@ public class ValueConversions {
             if (l.isEmpty()) {
                 return ListValue.of();
             }
-            Object el = l.get(0);
+            Object el = l.getFirst();
             if (el instanceof final Entity entity) {
                 return ListValue.wrap(l.stream().map(o -> new EntityValue(entity)));
             }
@@ -415,42 +418,20 @@ public class ValueConversions {
     }
 
     public static Value guess(ServerLevel serverWorld, Object o) {
-        if (o == null) {
-            return Value.NULL;
-        }
-        if (o instanceof final List<?> list) {
-            return ListValue.wrap(list.stream().map(oo -> guess(serverWorld, oo)));
-        }
-        if (o instanceof final BlockPos pos) {
-            return new BlockValue(null, serverWorld, pos);
-        }
-        if (o instanceof final Entity e) {
-            return EntityValue.of(e);
-        }
-        if (o instanceof final Vec3 vec3) {
-            return of(vec3);
-        }
-        if (o instanceof final Vec3i vec3i) {
-            return of(new BlockPos(vec3i));
-        }
-        if (o instanceof final AABB aabb) {
-            return of(aabb);
-        }
-        if (o instanceof final BoundingBox bb) {
-            return of(bb);
-        }
-        if (o instanceof final ItemStack itemStack) {
-            return of(itemStack, serverWorld.registryAccess());
-        }
-        if (o instanceof final Boolean bool) {
-            return BooleanValue.of(bool);
-        }
-        if (o instanceof final Number number) {
-            return NumericValue.of(number);
-        }
-        if (o instanceof final Identifier resourceLocation) {
-            return of(resourceLocation);
-        }
-        return StringValue.of(o.toString());
+        return switch (o) {
+            case null -> Value.NULL;
+            case final List<?> list -> ListValue.wrap(list.stream().map(oo -> guess(serverWorld, oo)));
+            case final BlockPos pos -> new BlockValue(null, serverWorld, pos);
+            case final Entity e -> EntityValue.of(e);
+            case final Vec3 vec3 -> of(vec3);
+            case final Vec3i vec3i -> of(new BlockPos(vec3i));
+            case final AABB aabb -> of(aabb);
+            case final BoundingBox bb -> of(bb);
+            case final ItemStack itemStack -> of(itemStack, serverWorld.registryAccess());
+            case final Boolean bool -> BooleanValue.of(bool);
+            case final Number number -> NumericValue.of(number);
+            case final Identifier resourceLocation -> of(resourceLocation);
+            default -> StringValue.of(o.toString());
+        };
     }
 }

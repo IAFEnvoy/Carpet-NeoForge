@@ -7,6 +7,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.Level;
+import org.jspecify.annotations.NonNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -33,7 +34,7 @@ public abstract class ThrowableProjectileMixin extends Entity {
     }
 
     @Override
-    public void remove(Entity.RemovalReason arg) {
+    public void remove(Entity.@NonNull RemovalReason arg) {
         super.remove(arg);
         if (LoggerRegistry.__projectiles && this.logHelper != null)
             this.logHelper.onFinish();

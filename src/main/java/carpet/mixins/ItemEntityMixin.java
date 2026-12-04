@@ -8,6 +8,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
+import org.jspecify.annotations.NonNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
@@ -23,7 +24,7 @@ public abstract class ItemEntityMixin extends Entity implements ItemEntityInterf
     }
 
     @Override
-    public void thunderHit(ServerLevel world, LightningBolt lightning) {
+    public void thunderHit(@NonNull ServerLevel world, @NonNull LightningBolt lightning) {
         if (CarpetSettings.lightningKillsDropsFix) {
             if (this.age > 8) { //Only kill item if it's older than 8 ticks
                 super.thunderHit(world, lightning);

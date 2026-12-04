@@ -38,6 +38,7 @@ public class BooleanValue extends NumericValue {
 
     @Override
     public Value clone() {
+        Value value = super.clone();
         return new BooleanValue(this.boolValue);
     }
 

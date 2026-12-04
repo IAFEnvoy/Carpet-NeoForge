@@ -39,6 +39,7 @@ import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.NonNull;
 
 import java.util.HashSet;
 import java.util.Optional;
@@ -169,12 +170,12 @@ public class EntityPlayerMPFake extends ServerPlayer {
     }
 
     @Override
-    public void onEquipItem(final EquipmentSlot slot, final ItemStack previous, final ItemStack stack) {
+    public void onEquipItem(final @NonNull EquipmentSlot slot, final @NonNull ItemStack previous, final @NonNull ItemStack stack) {
         if (!this.isUsingItem()) super.onEquipItem(slot, previous, stack);
     }
 
     @Override
-    public void kill(ServerLevel level) {
+    public void kill(@NonNull ServerLevel level) {
         this.kill(Messenger.s("Killed"));
     }
 
@@ -184,9 +185,7 @@ public class EntityPlayerMPFake extends ServerPlayer {
         if (reason.getContents() instanceof TranslatableContents text && text.getKey().equals("multiplayer.disconnect.duplicate_login")) {
             this.connection.onDisconnect(new DisconnectionDetails(reason));
         } else {
-            this.level().getServer().schedule(new TickTask(this.level().getServer().getTickCount(), () -> {
-                this.connection.onDisconnect(new DisconnectionDetails(reason));
-            }));
+            this.level().getServer().schedule(new TickTask(this.level().getServer().getTickCount(), () -> this.connection.onDisconnect(new DisconnectionDetails(reason))));
         }
     }
 
@@ -206,7 +205,7 @@ public class EntityPlayerMPFake extends ServerPlayer {
     }
 
     @Override
-    public boolean startRiding(Entity entityToRide, boolean force, boolean sendEventAndTriggers) {
+    public boolean startRiding(@NonNull Entity entityToRide, boolean force, boolean sendEventAndTriggers) {
         if (super.startRiding(entityToRide, force, sendEventAndTriggers)) {
             // from ClientPacketListener.handleSetEntityPassengersPacket
             if (entityToRide instanceof AbstractBoat) {
@@ -228,7 +227,7 @@ public class EntityPlayerMPFake extends ServerPlayer {
     }
 
     @Override
-    public void die(DamageSource cause) {
+    public void die(@NonNull DamageSource cause) {
         this.shakeOff();
         super.die(cause);
         this.setHealth(20);
@@ -237,7 +236,7 @@ public class EntityPlayerMPFake extends ServerPlayer {
     }
 
     @Override
-    public String getIpAddress() {
+    public @NonNull String getIpAddress() {
         return "127.0.0.1";
     }
 
@@ -247,12 +246,12 @@ public class EntityPlayerMPFake extends ServerPlayer {
     }
 
     @Override
-    protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {
+    protected void checkFallDamage(double y, boolean onGround, @NonNull BlockState state, @NonNull BlockPos pos) {
         this.doCheckFallDamage(0.0, y, 0.0, onGround);
     }
 
     @Override
-    public ServerPlayer teleport(TeleportTransition serverLevel) {
+    public ServerPlayer teleport(@NonNull TeleportTransition serverLevel) {
         super.teleport(serverLevel);
         if (this.wonGame) {
             ServerboundClientCommandPacket p = new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN);

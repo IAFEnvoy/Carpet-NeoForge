@@ -19,11 +19,11 @@ public class Token implements Comparable<Token> {
         }
 
         public boolean isFunctional() {
-            return functional;
+            return this.functional;
         }
 
         public boolean isConstant() {
-            return constant;
+            return this.constant;
         }
     }
 
@@ -36,26 +36,23 @@ public class Token implements Comparable<Token> {
     public int linepos;
     public int lineno;
 
-    public Expression.@Nullable ExpressionNode node = null;
-
     public static final Token NONE = new Token();
 
     public Token morphedInto(TokenType newType, String newSurface) {
         Token created = new Token();
         created.surface = newSurface;
         created.type = newType;
-        created.pos = pos;
-        created.linepos = linepos;
-        created.lineno = lineno;
-        created.node = node;
-        created.ordinal = ordinal + 1;
+        created.pos = this.pos;
+        created.linepos = this.linepos;
+        created.lineno = this.lineno;
+        created.ordinal = this.ordinal + 1;
         return created;
     }
 
     public void swapPlace(Token other) {
         int order = other.ordinal;
-        other.ordinal = ordinal;
-        ordinal = order;
+        other.ordinal = this.ordinal;
+        this.ordinal = order;
     }
 
     public void morph(TokenType type, String s) {
@@ -67,46 +64,44 @@ public class Token implements Comparable<Token> {
 
     public Token disguiseAs(@Nullable String s, @Nullable String s1) {
         if (s != null) {
-            display = s;
+            this.display = s;
         }
         if (s1 != null) {
-            comment = s1;
+            this.comment = s1;
         }
         return this;
     }
 
     public void append(char c) {
-        surface += c;
+        this.surface += c;
     }
 
     public void append(String s) {
-        surface += s;
+        this.surface += s;
     }
 
     public char charAt(int pos) {
-        return surface.charAt(pos);
+        return this.surface.charAt(pos);
     }
 
     public int length() {
-        return surface.length();
+        return this.surface.length();
     }
 
     @Override
     public String toString() {
-        return surface;
+        return this.surface;
     }
 
     @Override
     public int compareTo(Token o) {
         // compare by lineno, then by linepos, then by ordinal
-        if (lineno != o.lineno)
-        {
-            return lineno - o.lineno;
+        if (this.lineno != o.lineno) {
+            return this.lineno - o.lineno;
         }
-        if (linepos != o.linepos)
-        {
-            return linepos - o.linepos;
+        if (this.linepos != o.linepos) {
+            return this.linepos - o.linepos;
         }
-        return ordinal - o.ordinal;
+        return this.ordinal - o.ordinal;
     }
 }

@@ -22,6 +22,7 @@ import net.minecraft.world.level.levelgen.feature.CoralMushroomFeature;
 import net.minecraft.world.level.levelgen.feature.CoralTreeFeature;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.material.MapColor;
+import org.jspecify.annotations.NonNull;
 
 /**
  * Deduplicates logic for the different behaviors of the {@code renewableCoral} rule
@@ -33,19 +34,19 @@ public interface FertilizableCoral extends BonemealableBlock {
     boolean isEnabled();
 
     @Override
-    default boolean isValidBonemealTarget(LevelReader world, BlockPos pos, BlockState state) {
+    default boolean isValidBonemealTarget(@NonNull LevelReader world, @NonNull BlockPos pos, @NonNull BlockState state) {
         return this.isEnabled()
                 && state.getValue(BaseCoralPlantTypeBlock.WATERLOGGED)
                 && world.getFluidState(pos.above()).is(FluidTags.WATER);
     }
 
     @Override
-    default boolean isBonemealSuccess(Level world, RandomSource random, BlockPos pos, BlockState state) {
+    default boolean isBonemealSuccess(@NonNull Level world, RandomSource random, @NonNull BlockPos pos, @NonNull BlockState state) {
         return random.nextFloat() < 0.15D;
     }
 
     @Override
-    default void performBonemeal(ServerLevel worldIn, RandomSource random, BlockPos pos, BlockState blockUnder) {
+    default void performBonemeal(@NonNull ServerLevel worldIn, RandomSource random, @NonNull BlockPos pos, @NonNull BlockState blockUnder) {
         int variant = random.nextInt(3);
         CoralFeature coral = switch (variant) {
             case 0 -> new CoralClawFeature(NoneFeatureConfiguration.CODEC);

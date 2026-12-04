@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import org.jspecify.annotations.NonNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -48,7 +49,7 @@ public abstract class PistonMovingBlockEntity_movableBEMixin extends BlockEntity
     }
 
     @Override
-    public void setLevel(Level world) {
+    public void setLevel(@NonNull Level world) {
         super.setLevel(world);
         if (this.carriedBlockEntity != null) this.carriedBlockEntity.setLevel(world);
     }

@@ -29,7 +29,6 @@ import net.minecraft.world.entity.EntityType;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jspecify.annotations.Nullable;
 
-import java.math.BigInteger;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.Map.Entry;
@@ -38,7 +37,6 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static java.lang.Math.max;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
@@ -53,13 +51,18 @@ public class CarpetScriptHost extends ScriptHost {
     public Map<Value, Value> appConfig;
     public Map<String, CommandArgument> appArgTypes;
 
-    Predicate<CommandSourceStack> commandValidator;
-    boolean isRuleApp;
     public AppStoreManager.StoreNode storeSource;
     boolean hasCommand;
+    private JavaScripts.Engine jsEngine;
 
-    private CarpetScriptHost(CarpetScriptServer server, @Nullable Module code, boolean perUser, ScriptHost parent, Map<Value, Value> config, Map<String, CommandArgument> argTypes, Predicate<CommandSourceStack> commandValidator, boolean isRuleApp, Expression.LoadOverride override) {
-        super(code, server, perUser, parent, override);
+    JavaScripts.Engine javaScript() {
+        if (this.jsEngine == null) this.jsEngine = JavaScripts.create();
+        return this.jsEngine;
+    }
+
+    private CarpetScriptHost(CarpetScriptServer server, @Nullable Module code, boolean perUser, ScriptHost parent,
+                             Map<Value, Value> config, Map<String, CommandArgument> argTypes) {
+        super(code, server, perUser, parent);
         this.saveTimeout = 0;
         this.persistenceRequired = true;
         if (parent == null && code != null) // app, not a global host
@@ -71,24 +74,22 @@ public class CarpetScriptHost extends ScriptHost {
         }
         this.appConfig = config;
         this.appArgTypes = argTypes;
-        this.commandValidator = commandValidator;
-        this.isRuleApp = isRuleApp;
         this.storeSource = null;
     }
 
-    public static CarpetScriptHost create(CarpetScriptServer scriptServer, @Nullable Module module, boolean perPlayer, CommandSourceStack source, Predicate<CommandSourceStack> commandValidator, boolean isRuleApp, AppStoreManager.StoreNode storeSource, Expression.LoadOverride override) {
-        CarpetScriptHost host = new CarpetScriptHost(scriptServer, module, perPlayer, null, Collections.emptyMap(), new HashMap<>(), commandValidator, isRuleApp, override);
+    static CarpetScriptHost create(CarpetScriptServer scriptServer, @Nullable Module module, boolean perPlayer,
+                                   CommandSourceStack source, AppStoreManager.StoreNode storeSource) {
+        CarpetScriptHost host = new CarpetScriptHost(scriptServer, module, perPlayer, null, Collections.emptyMap(), new HashMap<>());
         // parse code and convert to expression
         if (module != null) {
             try {
                 host.setChatErrorSnooper(source);
                 CarpetExpression ex = new CarpetExpression(host.main, module.code(), source, new BlockPos(0, 0, 0));
-                ex.getExpr().asATextSource();
                 host.storeSource = storeSource;
-                host.root = ex.scriptRunCommand(host, BlockPos.containing(source.getPosition())).getRight();
+                ex.runJavaScript(host, BlockPos.containing(source.getPosition()), true);
             } catch (CarpetExpressionException e) {
-                host.handleErrorWithStack("Error while evaluating expression", e);
-                throw new LoadException();
+                host.handleErrorWithStack("Error while evaluating JavaScript", e);
+                throw new LoadException(e.getMessage());
             } catch (
                     ArithmeticException ae) // is this branch ever reached? Seems like arithmetic exceptions are converted to CEEs earlier
             {
@@ -99,21 +100,27 @@ public class CarpetScriptHost extends ScriptHost {
             } finally {
                 host.storeSource = null;
             }
-        } else {
-            host.root = Expression.ExpressionNode.ofConstant(Value.NULL, new Token());
         }
         return host;
     }
 
-    private static int execute(CommandContext<CommandSourceStack> ctx, String hostName, FunctionArgument funcSpec, List<String> paramNames) throws CommandSyntaxException {
-        Runnable token = Carpet.startProfilerSection("Scarpet command");
+    private record CommandBinding(Value configKey, FunctionArgument template) {
+        FunctionArgument resolve(CarpetScriptHost host) throws CommandSyntaxException {
+            if (host.parent == null) return this.template;
+            if (host.appConfig.get(StringValue.of("commands")) instanceof MapValue commands) {
+                Value spec = commands.getMap().get(this.configKey);
+                if (spec != null) return FunctionArgument.fromCommandSpec(host, spec);
+            }
+            throw CommandArgument.error("Command '" + this.configKey.getString() + "' is missing from this player's app config");
+        }
+    }
+
+    private static int execute(CommandContext<CommandSourceStack> ctx, String hostName, CommandBinding binding, List<String> paramNames) throws CommandSyntaxException {
+        Runnable token = Carpet.startProfilerSection("Script command");
         CarpetScriptServer scriptServer = Vanilla.MinecraftServer_getScriptServer(ctx.getSource().getServer());
         CarpetScriptHost cHost = scriptServer.modules.get(hostName).retrieveOwnForExecution(ctx.getSource());
-        List<String> argNames = funcSpec.function.getArguments();
-        if ((argNames.size() - funcSpec.args.size()) != paramNames.size()) {
-            throw new SimpleCommandExceptionType(Component.literal("Target function " + funcSpec.function.getPrettyString() + " as wrong number of arguments, required " + paramNames.size() + ", found " + argNames.size() + " with " + funcSpec.args.size() + " provided")).create();
-        }
-        List<Value> args = new ArrayList<>(argNames.size());
+        FunctionArgument funcSpec = binding.resolve(cHost);
+        List<Value> args = new ArrayList<>(paramNames.size() + funcSpec.args.size());
         for (String s : paramNames) {
             args.add(CommandArgument.getValue(ctx, s, cHost));
         }
@@ -124,36 +131,31 @@ public class CarpetScriptHost extends ScriptHost {
         return intres;
     }
 
-    public LiteralArgumentBuilder<CommandSourceStack> addPathToCommand(
+    private LiteralArgumentBuilder<CommandSourceStack> addPathToCommand(
             LiteralArgumentBuilder<CommandSourceStack> command,
             List<CommandToken> path,
-            FunctionArgument functionSpec
+            CommandBinding binding
     ) throws CommandSyntaxException {
         String hostName = this.main.name();
-        List<String> commandArgs = path.stream().filter(t -> t.isArgument).map(t -> t.surface).collect(Collectors.toList());
-        if (commandArgs.size() != (functionSpec.function.getNumParams() - functionSpec.args.size())) {
-            throw CommandArgument.error("Number of parameters in function " + functionSpec.function.fullName() + " doesn't match parameters for a command");
-        }
+        List<String> commandArgs = path.stream().filter(t -> t.isArgument).map(t -> t.surface).toList();
         if (path.isEmpty()) {
-            return command.executes((c) -> execute(c, hostName, functionSpec, Collections.emptyList()));
+            return command.executes((c) -> execute(c, hostName, binding, Collections.emptyList()));
         }
         List<CommandToken> reversedPath = new ArrayList<>(path);
         Collections.reverse(reversedPath);
-        ArgumentBuilder<CommandSourceStack, ?> argChain = reversedPath.get(0).getCommandNode(this).executes(c -> execute(c, hostName, functionSpec, commandArgs));
+        ArgumentBuilder<CommandSourceStack, ?> argChain = reversedPath.getFirst().getCommandNode(this).executes(c -> execute(c, hostName, binding, commandArgs));
         for (int i = 1; i < reversedPath.size(); i++) {
             argChain = reversedPath.get(i).getCommandNode(this).then(argChain);
         }
         return command.then(argChain);
     }
 
-    public LiteralArgumentBuilder<CommandSourceStack> getNewCommandTree(
-            List<Pair<List<CommandToken>, FunctionArgument>> entries, Predicate<CommandSourceStack> useValidator
+    private LiteralArgumentBuilder<CommandSourceStack> getNewCommandTree(
+            List<Pair<List<CommandToken>, CommandBinding>> entries
     ) throws CommandSyntaxException {
         String hostName = this.main.name();
-        Predicate<CommandSourceStack> configValidator = this.getCommandConfigPermissions();
-        LiteralArgumentBuilder<CommandSourceStack> command = literal(hostName).
-                requires((player) -> useValidator.test(player) && configValidator.test(player));
-        for (Pair<List<CommandToken>, FunctionArgument> commandData : entries) {
+        LiteralArgumentBuilder<CommandSourceStack> command = literal(hostName).requires(this.getCommandConfigPermissions());
+        for (Pair<List<CommandToken>, CommandBinding> commandData : entries) {
             command = this.addPathToCommand(command, commandData.getKey(), commandData.getValue());
         }
         return command;
@@ -170,7 +172,7 @@ public class CarpetScriptHost extends ScriptHost {
         };
     }
 
-    public Predicate<CommandSourceStack> getCommandConfigPermissions() throws CommandSyntaxException {
+    private Predicate<CommandSourceStack> getCommandConfigPermissions() throws CommandSyntaxException {
         Value confValue = this.appConfig.get(StringValue.of("command_permission"));
         if (confValue == null) {
             return s -> true;
@@ -192,15 +194,14 @@ public class CarpetScriptHost extends ScriptHost {
                 default -> throw CommandArgument.error("Unknown command permission: " + perm);
             };
         }
-        if (fun.getNumParams() != 1) {
-            throw CommandArgument.error("Custom command permission function should expect 1 argument");
-        }
         String hostName = this.getName();
         return s -> {
             try {
-                Runnable token = Carpet.startProfilerSection("Scarpet command");
+                Runnable token = Carpet.startProfilerSection("Script command");
                 CarpetScriptHost cHost = this.scriptServer().modules.get(hostName).retrieveOwnForExecution(s);
-                Value response = cHost.handleCommand(s, fun, Collections.singletonList(
+                if (!(cHost.appConfig.get(StringValue.of("command_permission")) instanceof FunctionValue permission))
+                    return false;
+                Value response = cHost.handleCommand(s, permission, Collections.singletonList(
                         (s.getEntity() instanceof ServerPlayer) ? new EntityValue(s.getEntity()) : Value.NULL)
                 );
                 boolean res = response.getBoolean();
@@ -215,15 +216,22 @@ public class CarpetScriptHost extends ScriptHost {
 
     @Override
     protected ScriptHost duplicate() {
-        return new CarpetScriptHost(this.scriptServer(), this.main, false, this, this.appConfig, this.appArgTypes, this.commandValidator, this.isRuleApp, this.loadOverrides);
+        return new CarpetScriptHost(this.scriptServer(), this.main, false, this, this.appConfig, new HashMap<>(this.appArgTypes));
     }
 
     @Override
     protected void setupUserHost(ScriptHost host) {
-        super.setupUserHost(host);
-        // transfer Events
         CarpetScriptHost child = (CarpetScriptHost) host;
-        CarpetEventServer.Event.transferAllHostEventsToChild(child);
+        ServerPlayer player = this.scriptServer().server.getPlayerList().getPlayerByName(child.user);
+        CommandSourceStack source = player == null ? this.responsibleSource : player.createCommandSourceStack();
+        child.setChatErrorSnooper(source);
+        new CarpetExpression(this.main, this.main.code(), source, BlockPos.ZERO)
+                .runJavaScript(child, BlockPos.containing(source.getPosition()), true);
+        try {
+            child.readCustomArgumentTypes();
+        } catch (CommandSyntaxException error) {
+            throw new CarpetExpressionException(error.getMessage(), null);
+        }
         FunctionValue onStart = child.getFunction("__on_start");
         if (onStart != null) {
             child.callNow(onStart, Collections.emptyList());
@@ -265,7 +273,12 @@ public class CarpetScriptHost extends ScriptHost {
                 return false;
             }
             Map<Value, Value> config = map.getMap();
-            this.setPerPlayer(config.getOrDefault(new StringValue("scope"), new StringValue("player")).getString().equalsIgnoreCase("player"));
+            if (this.parent != null) {
+                this.appConfig = config;
+                return true;
+            }
+            this.setPerPlayer(this.perUser && config.getOrDefault(StringValue.of("scope"), StringValue.of("player"))
+                    .getString().equalsIgnoreCase("player"));
             this.persistenceRequired = config.getOrDefault(new StringValue("stay_loaded"), Value.TRUE).getBoolean();
             this.strict = config.getOrDefault(StringValue.of("strict"), Value.FALSE).getBoolean();
             this.eventPriority = config.getOrDefault(new StringValue("event_priority"), Value.ZERO).readDoubleNumber();
@@ -328,7 +341,7 @@ public class CarpetScriptHost extends ScriptHost {
         this.hasCommand = true;
     }
 
-    public void readCustomArgumentTypes() throws CommandSyntaxException {
+    private void readCustomArgumentTypes() throws CommandSyntaxException {
         // read custom arguments
         Value arguments = this.appConfig.get(StringValue.of("arguments"));
         if (arguments != null) {
@@ -361,7 +374,7 @@ public class CarpetScriptHost extends ScriptHost {
                 return null;
             }
             try {
-                LiteralArgumentBuilder<CommandSourceStack> command = this.readCommands(this.commandValidator);
+                LiteralArgumentBuilder<CommandSourceStack> command = this.readCommands();
                 if (command != null) {
                     this.registerCommand(command);
                     return true;
@@ -377,7 +390,7 @@ public class CarpetScriptHost extends ScriptHost {
         return this.addLegacyCommand(notifier);
     }
 
-    public void checkModVersionRequirements(Value reqs) {
+    private void checkModVersionRequirements(Value reqs) {
         if (reqs == null) {
             return;
         }
@@ -412,59 +425,44 @@ public class CarpetScriptHost extends ScriptHost {
         }
         String hostName = this.getName();
         LiteralArgumentBuilder<CommandSourceStack> command = literal(hostName).
-                requires((player) -> this.commandValidator.test(player) && configValidator.test(player)).
+                requires(configValidator).
                 executes((c) ->
                 {
                     CarpetScriptHost targetHost = this.scriptServer().modules.get(hostName).retrieveOwnForExecution(c.getSource());
-                    Value response = targetHost.handleCommandLegacy(c.getSource(), "__command", null, "");
+                    Value response = targetHost.handleInvoke(c.getSource(), "__command", null, "");
                     if (!response.isNull()) {
                         Carpet.Messenger_message(c.getSource(), "gi " + response.getString());
                     }
                     return (int) response.readInteger();
                 });
 
-        boolean hasTypeSupport = this.appConfig.getOrDefault(StringValue.of("legacy_command_type_support"), Value.FALSE).getBoolean();
-
-        for (String function : this.globalFunctionNames(this.main, s -> !s.startsWith("_")).sorted().collect(Collectors.toList())) {
-            if (hasTypeSupport) {
-                try {
-                    FunctionValue functionValue = this.getFunction(function);
-                    command = this.addPathToCommand(
-                            command,
-                            CommandToken.parseSpec(CommandToken.specFromSignature(functionValue), this),
-                            FunctionArgument.fromCommandSpec(this, functionValue)
-                    );
-                } catch (CommandSyntaxException e) {
-                    return false;
-                }
-            } else {
-                command = command.
-                        then(literal(function).
-                                requires((player) -> this.scriptServer().modules.get(hostName).getFunction(function) != null).
-                                executes((c) -> {
-                                    CarpetScriptHost targetHost = this.scriptServer().modules.get(hostName).retrieveOwnForExecution(c.getSource());
-                                    Value response = targetHost.handleCommandLegacy(c.getSource(), function, null, "");
-                                    if (!response.isNull()) {
-                                        Carpet.Messenger_message(c.getSource(), "gi " + response.getString());
-                                    }
-                                    return (int) response.readInteger();
-                                }).
-                                then(argument("args...", StringArgumentType.greedyString()).
-                                        executes((c) -> {
-                                            CarpetScriptHost targetHost = this.scriptServer().modules.get(hostName).retrieveOwnForExecution(c.getSource());
-                                            Value response = targetHost.handleCommandLegacy(c.getSource(), function, null, StringArgumentType.getString(c, "args..."));
-                                            if (!response.isNull()) {
-                                                Carpet.Messenger_message(c.getSource(), "gi " + response.getString());
-                                            }
-                                            return (int) response.readInteger();
-                                        })));
-            }
+        for (String function : this.globalFunctionNames(this.main, s -> !s.startsWith("_")).sorted().toList()) {
+            command = command.
+                    then(literal(function).
+                            requires((player) -> this.scriptServer().modules.get(hostName).getFunction(function) != null).
+                            executes((c) -> {
+                                CarpetScriptHost targetHost = this.scriptServer().modules.get(hostName).retrieveOwnForExecution(c.getSource());
+                                Value response = targetHost.handleInvoke(c.getSource(), function, null, "");
+                                if (!response.isNull()) {
+                                    Carpet.Messenger_message(c.getSource(), "gi " + response.getString());
+                                }
+                                return (int) response.readInteger();
+                            }).
+                            then(argument("args...", StringArgumentType.greedyString()).
+                                    executes((c) -> {
+                                        CarpetScriptHost targetHost = this.scriptServer().modules.get(hostName).retrieveOwnForExecution(c.getSource());
+                                        Value response = targetHost.handleInvoke(c.getSource(), function, null, StringArgumentType.getString(c, "args..."));
+                                        if (!response.isNull()) {
+                                            Carpet.Messenger_message(c.getSource(), "gi " + response.getString());
+                                        }
+                                        return (int) response.readInteger();
+                                    })));
         }
         this.registerCommand(command);
         return true;
     }
 
-    public LiteralArgumentBuilder<CommandSourceStack> readCommands(Predicate<CommandSourceStack> useValidator) throws CommandSyntaxException {
+    private LiteralArgumentBuilder<CommandSourceStack> readCommands() throws CommandSyntaxException {
         Value commands = this.appConfig.get(StringValue.of("commands"));
 
         if (commands == null) {
@@ -473,12 +471,12 @@ public class CarpetScriptHost extends ScriptHost {
         if (!(commands instanceof final MapValue map)) {
             throw CommandArgument.error("'commands' element in config should be a map");
         }
-        List<Pair<List<CommandToken>, FunctionArgument>> commandEntries = new ArrayList<>();
+        List<Pair<List<CommandToken>, CommandBinding>> commandEntries = new ArrayList<>();
 
         for (Map.Entry<Value, Value> commandsData : map.getMap().entrySet().stream().sorted(Entry.comparingByKey()).toList()) {
             List<CommandToken> elements = CommandToken.parseSpec(commandsData.getKey().getString(), this);
             FunctionArgument funSpec = FunctionArgument.fromCommandSpec(this, commandsData.getValue());
-            commandEntries.add(Pair.of(elements, funSpec));
+            commandEntries.add(Pair.of(elements, new CommandBinding(commandsData.getKey(), funSpec)));
         }
         commandEntries.sort(new ListComparator<>());
         if (!this.appConfig.getOrDefault(StringValue.of("allow_command_conflicts"), Value.FALSE).getBoolean()) {
@@ -500,7 +498,7 @@ public class CarpetScriptHost extends ScriptHost {
                 }
             }
         }
-        return this.getNewCommandTree(commandEntries, useValidator);
+        return this.getNewCommandTree(commandEntries);
     }
 
     @Override
@@ -516,8 +514,7 @@ public class CarpetScriptHost extends ScriptHost {
     protected void runModuleCode(Context c, Module module) {
         CarpetContext cc = (CarpetContext) c;
         CarpetExpression ex = new CarpetExpression(module, module.code(), cc.source(), cc.origin());
-        ex.getExpr().asATextSource();
-        ex.scriptRunCommand(this, cc.origin());
+        ex.runJavaScript(this, cc.origin(), true);
     }
 
     @Override
@@ -563,10 +560,10 @@ public class CarpetScriptHost extends ScriptHost {
         return userHost;
     }
 
-    public Value handleCommandLegacy(CommandSourceStack source, String call, List<Integer> coords, String arg) {
+    public Value handleInvoke(CommandSourceStack source, String call, List<Integer> coords, String arg) {
         try {
-            Runnable token = Carpet.startProfilerSection("Scarpet command");
-            Value res = this.callLegacy(source, call, coords, arg);
+            Runnable token = Carpet.startProfilerSection("Script command");
+            Value res = this.invoke(source, call, coords, arg);
             token.run();
             return res;
         } catch (CarpetExpressionException exc) {
@@ -592,109 +589,29 @@ public class CarpetScriptHost extends ScriptHost {
         return Value.NULL;
     }
 
-    public Value callLegacy(CommandSourceStack source, String call, List<Integer> coords, String arg) {
-        if (this.scriptServer().stopAll) {
-            throw new CarpetExpressionException("SCARPET PAUSED (unpause with /script resume)", null);
-        }
-        FunctionValue function = this.getFunction(call);
-        if (function == null) {
-            throw new CarpetExpressionException("Couldn't find function '" + call + "' in app '" + this.getVisualName() + "'", null);
-        }
-        List<LazyValue> argv = new ArrayList<>();
-        if (coords != null) {
-            for (Integer i : coords) {
-                argv.add((c, t) -> new NumericValue(i));
-            }
-        }
-        String sign = "";
-        for (Token tok : Tokenizer.simple(arg).parseTokens()) {
-            switch (tok.type) {
-                case VARIABLE:
-                    LazyValue variable = this.getGlobalVariable(tok.surface);
-                    if (variable != null) {
-                        argv.add(variable);
-                    }
-                    break;
-                case STRINGPARAM:
-                    argv.add((c, t) -> new StringValue(tok.surface));
-                    sign = "";
-                    break;
+    public Value invoke(CommandSourceStack source, String name, List<Integer> coordinates, String arguments) {
+        this.requireRunning();
+        BlockPos pos = BlockPos.containing(source.getPosition());
+        CarpetContext context = new CarpetContext(this, source, BlockPos.ZERO);
+        CarpetExpression.setPosition(context, source, BlockPos.ZERO, pos);
+        return this.scriptServer().events.handleEvents.getWhileDisabled(
+                () -> this.javaScript().invoke(context, this.main, name, coordinates, arguments,
+                        Vanilla.ServerPlayer_canScriptACE(source)));
+    }
 
-                case LITERAL:
-                    try {
-                        String finalSign = sign;
-                        argv.add((c, t) -> new NumericValue(finalSign + tok.surface));
-                        sign = "";
-                    } catch (NumberFormatException exception) {
-                        throw new CarpetExpressionException("Fail: " + sign + tok.surface + " seems like a number but it is" +
-                                " not a number. Use quotes to ensure its a string", null);
-                    }
-                    break;
-                case HEX_LITERAL:
-                    try {
-                        String finalSign = sign;
-                        argv.add((c, t) -> new NumericValue(new BigInteger(finalSign + tok.surface.substring(2), 16).doubleValue()));
-                        sign = "";
-                    } catch (NumberFormatException exception) {
-                        throw new CarpetExpressionException("Fail: " + sign + tok.surface + " seems like a number but it is" +
-                                " not a number. Use quotes to ensure its a string", null);
-                    }
-                    break;
-                case OPERATOR, UNARY_OPERATOR:
-                    if ((tok.surface.equals("-") || tok.surface.equals("-u")) && sign.isEmpty()) {
-                        sign = "-";
-                    } else {
-                        throw new CarpetExpressionException("Fail: operators, like " + tok.surface + " are not " +
-                                "allowed in invoke", null);
-                    }
-                    break;
-                case FUNCTION:
-                    throw new CarpetExpressionException("Fail: passing functions like " + tok.surface + "() to invoke is " +
-                            "not allowed", null);
-                case OPEN_PAREN, COMMA, CLOSE_PAREN, MARKER:
-                    throw new CarpetExpressionException("Fail: " + tok.surface + " is not allowed in invoke", null);
-            }
-        }
-        List<String> args = function.getArguments();
-        if (argv.size() != args.size()) {
-            String error = "Fail: stored function " + call + " takes " + args.size() + " arguments, not " + argv.size() + ":\n";
-            for (int i = 0; i < max(argv.size(), args.size()); i++) {
-                error += (i < args.size() ? args.get(i) : "??") + " => " + (i < argv.size() ? argv.get(i).evalValue(null).getString() : "??") + "\n";
-            }
-            throw new CarpetExpressionException(error, null);
-        }
-        try {
-            // TODO: this is just for now - invoke would be able to invoke other hosts scripts
-            this.assertAppIntegrity(function.getModule());
-            Context context = new CarpetContext(this, source);
-            return this.scriptServer().events.handleEvents.getWhileDisabled(() -> function.getExpression().evaluatePartial(
-                    () -> function.lazyEval(context, Context.VOID, function.getExpression(), function.getToken(), argv),
-                    context,
-                    Context.VOID
-            ));
-        } catch (ExpressionException e) {
-            throw new CarpetExpressionException(e.getMessage(), e.stack);
+    private void requireRunning() {
+        if (this.scriptServer().stopAll) {
+            throw new CarpetExpressionException("Scripting is paused (use /script resume)", null);
         }
     }
 
     public Value call(CommandSourceStack source, FunctionValue function, List<Value> argv) {
-        if (this.scriptServer().stopAll) {
-            throw new CarpetExpressionException("SCARPET PAUSED (unpause with /script resume)", null);
-        }
-
-        List<String> args = function.getArguments();
-        if (argv.size() != args.size()) {
-            String error = "Fail: stored function " + function.getPrettyString() + " takes " + args.size() + " arguments, not " + argv.size() + ":\n";
-            for (int i = 0; i < max(argv.size(), args.size()); i++) {
-                error += (i < args.size() ? args.get(i) : "??") + " => " + (i < argv.size() ? argv.get(i).getString() : "??") + "\n";
-            }
-            throw new CarpetExpressionException(error, null);
-        }
+        this.requireRunning();
         try {
             this.assertAppIntegrity(function.getModule());
             Context context = new CarpetContext(this, source);
             return function.getExpression().evaluatePartial(
-                    () -> function.execute(context, Context.VOID, function.getExpression(), function.getToken(), argv, null),
+                    () -> function.callInContext(context, Context.VOID, argv),
                     context,
                     Context.VOID
             );
@@ -703,30 +620,25 @@ public class CarpetScriptHost extends ScriptHost {
         }
     }
 
-    public Value callUDF(CommandSourceStack source, FunctionValue fun, List<Value> argv) throws InvalidCallbackException, IntegrityException {
+    public Value callUDF(CommandSourceStack source, FunctionValue fun, List<Value> argv) throws IntegrityException {
         return this.callUDF(BlockPos.ZERO, source, fun, argv);
     }
 
-    public Value callUDF(BlockPos origin, CommandSourceStack source, FunctionValue fun, List<Value> argv) throws InvalidCallbackException, IntegrityException {
+    public Value callUDF(BlockPos origin, CommandSourceStack source, FunctionValue fun, List<Value> argv) throws IntegrityException {
         if (this.scriptServer().stopAll) {
             return Value.NULL;
-        }
-        try { // cause we can't throw checked exceptions in lambda. Left if be until need to handle these more gracefully
-            fun.assertArgsOk(argv, (b) -> {
-                throw new InternalExpressionException("");
-            });
-        } catch (InternalExpressionException ignored) {
-            throw new InvalidCallbackException();
         }
         try {
             this.assertAppIntegrity(fun.getModule());
             Context context = new CarpetContext(this, source, origin);
             return fun.getExpression().evaluatePartial(
-                    () -> fun.execute(context, Context.VOID, fun.getExpression(), fun.getToken(), argv, null),
+                    () -> fun.callInContext(context, Context.VOID, argv),
                     context,
                     Context.VOID);
         } catch (ExpressionException e) {
             this.handleExpressionException("Callback failed", e);
+        } catch (CarpetExpressionException e) {
+            this.handleErrorWithStack("JavaScript callback failed", e);
         }
         return Value.NULL;
     }
@@ -734,13 +646,7 @@ public class CarpetScriptHost extends ScriptHost {
     public Value callNow(FunctionValue fun, List<Value> arguments) {
         ServerPlayer player = (this.user == null) ? null : this.scriptServer().server.getPlayerList().getPlayerByName(this.user);
         CommandSourceStack source = (player != null) ? player.createCommandSourceStack() : this.scriptServer().server.createCommandSourceStack();
-        return this.scriptServer().events.handleEvents.getWhileDisabled(() -> {
-            try {
-                return this.callUDF(source, fun, arguments);
-            } catch (InvalidCallbackException ignored) {
-                return Value.NULL;
-            }
-        });
+        return this.scriptServer().events.handleEvents.getWhileDisabled(() -> this.callUDF(source, fun, arguments));
     }
 
 
@@ -941,7 +847,7 @@ public class CarpetScriptHost extends ScriptHost {
             String message = exception.getMessage();
             Carpet.Messenger_message(this.responsibleSource, "r " + intro + ((message == null || message.isEmpty()) ? "" : ": " + message));
         } else {
-            CarpetScriptServer.LOG.error(intro + ": " + exception.getMessage());
+            CarpetScriptServer.LOG.error("{}: {}", intro, exception.getMessage());
         }
     }
 

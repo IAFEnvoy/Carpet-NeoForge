@@ -40,13 +40,13 @@ public class CarpetProfiler {
     );
 
     private static final Map<String, String> SCARPET_SECTIONS = Map.of(
-            "Scarpet run", "script run command execution",
-            "Scarpet events", "script events, custom or built-in",
-            "Scarpet schedule", "script scheduled calls/events",
-            "Scarpet command", "script custom commands. Calls, executions, suggestions, etc.",
-            "Scarpet load", "script and libraries (if required) loading",
-            "Scarpet app data", "script module data (if required) ticking and saving",
-            "Scarpet client", "script shape rendering. (Client side)"
+            "Script run", "script run command execution",
+            "Script events", "script events, custom or built-in",
+            "Script schedule", "script scheduled calls/events",
+            "Script command", "script custom commands. Calls, executions, suggestions, etc.",
+            "Script load", "script and libraries (if required) loading",
+            "Script app data", "script module data (if required) ticking and saving",
+            "Script client", "script shape rendering. (Client side)"
     );
 
     private static final Map<String, String> SECTIONS = Map.ofEntries(

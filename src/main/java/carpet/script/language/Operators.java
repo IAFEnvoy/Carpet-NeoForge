@@ -6,77 +6,64 @@ import carpet.script.LazyValue;
 import carpet.script.exception.InternalExpressionException;
 import carpet.script.value.*;
 
-import java.util.*;
+import java.util.Comparator;
+import java.util.Iterator;
+import java.util.List;
 
 public class Operators {
-    public static final Map<String, Integer> precedence = new HashMap<>() {{
-        this.put("attribute~:", 80);
-        this.put("unary+-!...", 60);
-        this.put("exponent^", 40);
-        this.put("multiplication*/%", 30);
-        this.put("addition+-", 20);
-        this.put("compare>=><=<", 10);
-        this.put("equal==!=", 7);
-        this.put("and&&", 5);
-        this.put("or||", 4);
-        this.put("assign=<>", 3);
-        this.put("def->", 2);
-        this.put("nextop;", 1);
-    }};
-
     public static void apply(Expression expression) {
-        expression.addBinaryOperator("+", "sum", precedence.get("addition+-"), true, Value::add, lv -> {
+        expression.addFunction("sum", lv -> {
             int size = lv.size();
             if (size == 0) {
                 return Value.NULL;
             }
-            Value accumulator = lv.get(0);
+            Value accumulator = lv.getFirst();
             for (Value v : lv.subList(1, size)) {
                 accumulator = accumulator.add(v);
             }
             return accumulator;
         });
 
-        expression.addBinaryOperator("-", "difference", precedence.get("addition+-"), true, Value::subtract, lv -> {
+        expression.addFunction("difference", lv -> {
             int size = lv.size();
             if (size == 0) {
                 return Value.NULL;
             }
-            Value accumulator = lv.get(0);
+            Value accumulator = lv.getFirst();
             for (Value v : lv.subList(1, size)) {
                 accumulator = accumulator.subtract(v);
             }
             return accumulator;
         });
 
-        expression.addBinaryOperator("*", "product", precedence.get("multiplication*/%"), true, Value::multiply, lv -> {
+        expression.addFunction("product", lv -> {
             int size = lv.size();
             if (size == 0) {
                 return Value.NULL;
             }
-            Value accumulator = lv.get(0);
+            Value accumulator = lv.getFirst();
             for (Value v : lv.subList(1, size)) {
                 accumulator = accumulator.multiply(v);
             }
             return accumulator;
         });
 
-        expression.addBinaryOperator("/", "quotient", precedence.get("multiplication*/%"), true, Value::divide, lv -> {
+        expression.addFunction("quotient", lv -> {
             int size = lv.size();
             if (size == 0) {
                 return Value.NULL;
             }
-            Value accumulator = lv.get(0);
+            Value accumulator = lv.getFirst();
             for (Value v : lv.subList(1, size)) {
                 accumulator = accumulator.divide(v);
             }
             return accumulator;
         });
 
-        expression.addBinaryOperator("%", "modulo", precedence.get("multiplication*/%"), true, (v1, v2) ->
+        expression.addBinaryFunction("modulo", (v1, v2) ->
                 NumericValue.asNumber(v1).mod(NumericValue.asNumber(v2)));
 
-        expression.addBinaryOperator("^", "exponent", precedence.get("exponent^"), false, (v1, v2) ->
+        expression.addBinaryFunction("exponent", (v1, v2) ->
                 new NumericValue(Math.pow(NumericValue.asNumber(v1).getDouble(), NumericValue.asNumber(v2).getDouble())));
 
         expression.addFunction("bitwise_and", lv -> {
@@ -84,7 +71,7 @@ public class Operators {
             if (size == 0) {
                 return Value.NULL;
             }
-            long accumulator = NumericValue.asNumber(lv.get(0)).getLong();
+            long accumulator = NumericValue.asNumber(lv.getFirst()).getLong();
             for (Value v : lv.subList(1, size)) {
                 accumulator = accumulator & NumericValue.asNumber(v).getLong();
             }
@@ -96,7 +83,7 @@ public class Operators {
             if (size == 0) {
                 return Value.NULL;
             }
-            long accumulator = NumericValue.asNumber(lv.get(0)).getLong();
+            long accumulator = NumericValue.asNumber(lv.getFirst()).getLong();
             for (Value v : lv.subList(1, size)) {
                 accumulator = accumulator ^ NumericValue.asNumber(v).getLong();
             }
@@ -108,7 +95,7 @@ public class Operators {
             if (size == 0) {
                 return Value.NULL;
             }
-            long accumulator = NumericValue.asNumber(lv.get(0)).getLong();
+            long accumulator = NumericValue.asNumber(lv.getFirst()).getLong();
             for (Value v : lv.subList(1, size)) {
                 accumulator = accumulator | NumericValue.asNumber(v).getLong();
             }
@@ -116,11 +103,7 @@ public class Operators {
         });
 
         // lazy cause RHS is only conditional
-        expression.addLazyBinaryOperator("&&", "and", precedence.get("and&&"), false, true, t -> Context.Type.BOOLEAN, (c, t, lv1, lv2) ->
-        { // todo check how is optimizations going
-            Value v1 = lv1.evalValue(c, Context.BOOLEAN);
-            return v1.getBoolean() ? lv2 : ((cc, tt) -> v1);
-        }, (c, t, lv) -> {
+        expression.addLazyFunction("and", (c, t, lv) -> {
             int last = lv.size() - 1;
             if (last == -1) {
                 return LazyValue.TRUE;
@@ -143,11 +126,7 @@ public class Operators {
         });
 
         // lazy cause RHS is only conditional
-        expression.addLazyBinaryOperator("||", "or", precedence.get("or||"), false, true, t -> Context.Type.BOOLEAN, (c, t, lv1, lv2) ->
-        {
-            Value v1 = lv1.evalValue(c, Context.BOOLEAN);
-            return v1.getBoolean() ? ((cc, tt) -> v1) : lv2;
-        }, (c, t, lv) -> {
+        expression.addLazyFunction("or", (c, t, lv) -> {
             int last = lv.size() - 1;
             if (last == -1) {
                 return LazyValue.FALSE;
@@ -169,14 +148,14 @@ public class Operators {
             return lv.get(last);
         });
 
-        expression.addBinaryOperator("~", "match", precedence.get("attribute~:"), true, Value::in);
+        expression.addBinaryFunction("match", Value::in);
 
-        expression.addBinaryOperator(">", "decreasing", precedence.get("compare>=><=<"), false, (v1, v2) -> BooleanValue.of(v1.compareTo(v2) > 0), lv -> {
+        expression.addFunction("decreasing", lv -> {
             int size = lv.size();
             if (size < 2) {
                 return Value.TRUE;
             }
-            Value prev = lv.get(0);
+            Value prev = lv.getFirst();
             for (Value next : lv.subList(1, size)) {
                 if (prev.compareTo(next) <= 0) {
                     return Value.FALSE;
@@ -186,12 +165,12 @@ public class Operators {
             return Value.TRUE;
         });
 
-        expression.addBinaryOperator(">=", "nonincreasing", precedence.get("compare>=><=<"), false, (v1, v2) -> BooleanValue.of(v1.compareTo(v2) >= 0), lv -> {
+        expression.addFunction("nonincreasing", lv -> {
             int size = lv.size();
             if (size < 2) {
                 return Value.TRUE;
             }
-            Value prev = lv.get(0);
+            Value prev = lv.getFirst();
             for (Value next : lv.subList(1, size)) {
                 if (prev.compareTo(next) < 0) {
                     return Value.FALSE;
@@ -201,12 +180,12 @@ public class Operators {
             return Value.TRUE;
         });
 
-        expression.addBinaryOperator("<", "increasing", precedence.get("compare>=><=<"), false, (v1, v2) -> BooleanValue.of(v1.compareTo(v2) < 0), lv -> {
+        expression.addFunction("increasing", lv -> {
             int size = lv.size();
             if (size < 2) {
                 return Value.TRUE;
             }
-            Value prev = lv.get(0);
+            Value prev = lv.getFirst();
             for (Value next : lv.subList(1, size)) {
                 if (prev.compareTo(next) >= 0) {
                     return Value.FALSE;
@@ -216,12 +195,12 @@ public class Operators {
             return Value.TRUE;
         });
 
-        expression.addBinaryOperator("<=", "nondecreasing", precedence.get("compare>=><=<"), false, (v1, v2) -> BooleanValue.of(v1.compareTo(v2) <= 0), lv -> {
+        expression.addFunction("nondecreasing", lv -> {
             int size = lv.size();
             if (size < 2) {
                 return Value.TRUE;
             }
-            Value prev = lv.get(0);
+            Value prev = lv.getFirst();
             for (Value next : lv.subList(1, size)) {
                 if (prev.compareTo(next) > 0) {
                     return Value.FALSE;
@@ -244,12 +223,12 @@ public class Operators {
         expression.addMathematicalUnaryIntFunction("double_to_long_bits", Double::doubleToLongBits);
         expression.addUnaryFunction("long_to_double_bits", v ->
                 new NumericValue(Double.longBitsToDouble(NumericValue.asNumber(v).getLong())));
-        expression.addBinaryOperator("==", "equal", precedence.get("equal==!="), false, (v1, v2) -> v1.equals(v2) ? Value.TRUE : Value.FALSE, lv -> {
+        expression.addFunction("equal", lv -> {
             int size = lv.size();
             if (size < 2) {
                 return Value.TRUE;
             }
-            Value prev = lv.get(0);
+            Value prev = lv.getFirst();
             for (Value next : lv.subList(1, size)) {
                 if (!prev.equals(next)) {
                     return Value.FALSE;
@@ -259,14 +238,14 @@ public class Operators {
             return Value.TRUE;
         });
 
-        expression.addBinaryOperator("!=", "unique", precedence.get("equal==!="), false, (v1, v2) -> v1.equals(v2) ? Value.FALSE : Value.TRUE, lv -> {
+        expression.addFunction("unique", lv -> {
             int size = lv.size();
             if (size < 2) {
                 return Value.TRUE;
             }
             // need to order them so same obejects will be next to each other.
             lv.sort(Comparator.comparingInt(Value::hashCode));
-            Value prev = lv.get(0);
+            Value prev = lv.getFirst();
             for (Value next : lv.subList(1, size)) {
                 if (prev.equals(next)) {
                     return Value.FALSE;
@@ -277,7 +256,7 @@ public class Operators {
         });
 
         // lazy cause of assignment which is non-trivial
-        expression.addLazyBinaryOperator("=", "assign", precedence.get("assign=<>"), false, false, t -> Context.Type.LVALUE, (c, t, lv1, lv2) ->
+        expression.addLazyBinaryFunction("assign", (c, t, lv1, lv2) ->
         {
             Value v1 = lv1.evalValue(c, Context.LVALUE);
             Value v2 = lv2.evalValue(c);
@@ -322,7 +301,7 @@ public class Operators {
         });
 
         // lazy due to assignment
-        expression.addLazyBinaryOperator("+=", "append", precedence.get("assign=<>"), false, false, t -> Context.Type.LVALUE, (c, t, lv1, lv2) ->
+        expression.addLazyBinaryFunction("append", (c, t, lv1, lv2) ->
         {
             Value v1 = lv1.evalValue(c, Context.LVALUE);
             Value v2 = lv2.evalValue(c);
@@ -378,7 +357,7 @@ public class Operators {
             return boundedLHS;
         });
 
-        expression.addBinaryContextOperator("<>", "swap", precedence.get("assign=<>"), false, false, false, (c, t, v1, v2) ->
+        expression.addBinaryContextFunction("swap", (c, t, v1, v2) ->
         {
             if (v1 instanceof final ListValue.ListConstructorValue lcv1 && v2 instanceof final ListValue.ListConstructorValue lcv2) {
                 List<Value> ll = lcv1.getItems();
@@ -420,21 +399,18 @@ public class Operators {
             return lval;
         });
 
-        expression.addUnaryOperator("-", "opposite", false, v -> NumericValue.asNumber(v).opposite());
+        expression.addUnaryFunction("opposite", v -> NumericValue.asNumber(v).opposite());
 
-        expression.addUnaryOperator("+", "identity", false, NumericValue::asNumber);
+        expression.addUnaryFunction("identity", NumericValue::asNumber);
 
         // could be non-lazy, but who cares - its a small one.
-        expression.addLazyUnaryOperator("!", "not", precedence.get("unary+-!..."), false, true, x -> Context.Type.BOOLEAN, (c, t, lv) ->
+        expression.addLazyUnaryFunction("not", (c, t, lv) ->
                 lv.evalValue(c, Context.BOOLEAN).getBoolean() ? (cc, tt) -> Value.FALSE : (cc, tt) -> Value.TRUE
         ); // might need context boolean
 
         // lazy because of typed evaluation of the argument
-        expression.addLazyUnaryOperator("...", "unpack", precedence.get("unary+-!..."), false, true, t -> t == Context.Type.LOCALIZATION ? Context.NONE : t, (c, t, lv) ->
+        expression.addLazyUnaryFunction("unpack", (c, t, lv) ->
         {
-            if (t == Context.LOCALIZATION) {
-                return (cc, tt) -> new FunctionAnnotationValue(lv.evalValue(c), FunctionAnnotationValue.Type.VARARG);
-            }
             if (!(lv.evalValue(c, t) instanceof final AbstractListValue alv)) {
                 throw new InternalExpressionException("Unable to unpack a non-list");
             }

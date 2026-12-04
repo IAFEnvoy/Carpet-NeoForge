@@ -188,9 +188,7 @@ public class SpawnCommand {
     }
 
     private static int resetSpawnRates(CommandSourceStack source) {
-        for (MobCategory s : SpawnReporter.spawn_tries.keySet()) {
-            SpawnReporter.spawn_tries.put(s, 1);
-        }
+        SpawnReporter.spawn_tries.replaceAll((s, v) -> 1);
         Messenger.m(source, "gi Spawn rates brought to 1 round per tick for all groups.");
 
         return 1;

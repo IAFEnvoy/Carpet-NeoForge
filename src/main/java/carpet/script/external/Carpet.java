@@ -9,7 +9,9 @@ import carpet.fakes.MinecraftServerInterface;
 import carpet.logging.HUDController;
 import carpet.network.ServerNetworkHandler;
 import carpet.patches.EntityPlayerMPFake;
-import carpet.script.*;
+import carpet.script.CarpetEventServer;
+import carpet.script.CarpetScriptHost;
+import carpet.script.CarpetScriptServer;
 import carpet.script.Module;
 import carpet.script.exception.InternalExpressionException;
 import carpet.script.exception.LoadException;
@@ -107,10 +109,6 @@ public class Carpet {
         return null;
     }
 
-    public static void handleExtensionsAPI(CarpetExpression expression) {
-        CarpetServer.extensions.forEach(e -> e.scarpetApi(expression));
-    }
-
     public static boolean getFillUpdates() {
         return CarpetSettings.fillUpdates;
     }
@@ -128,9 +126,7 @@ public class Carpet {
             }
             try (Stream<Path> folderWalker = Files.walk(globalFolder)) {
                 Optional<Path> scriptPath = folderWalker
-                        .filter(script -> script.getFileName().toString().equalsIgnoreCase(name + ".sc") ||
-                                (allowLibraries && script.getFileName().toString().equalsIgnoreCase(name + ".scl")))
-                        .findFirst();
+                        .filter(script -> Files.isRegularFile(script) && Module.matchesPath(script, name, allowLibraries)).min(Comparator.comparing(path -> !Module.isAppPath(path)));
                 if (scriptPath.isPresent()) {
                     return Module.fromPath(scriptPath.get());
                 }
@@ -147,8 +143,8 @@ public class Carpet {
             }
             try (Stream<Path> folderWalker = Files.walk(globalScripts, FileVisitOption.FOLLOW_LINKS)) {
                 folderWalker
-                        .filter(f -> f.toString().endsWith(".sc"))
-                        .forEach(f -> moduleNames.add(f.getFileName().toString().replaceFirst("\\.sc$", "").toLowerCase(Locale.ROOT)));
+                        .filter(file -> Files.isRegularFile(file) && Module.isAppPath(file))
+                        .map(Module::pathName).forEach(moduleNames::add);
             }
         }
     }

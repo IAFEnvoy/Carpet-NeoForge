@@ -186,11 +186,6 @@ public abstract class LazyListValue extends AbstractListValue implements Iterato
     }
 
     @Override
-    public Value fromConstant() {
-        return (Value) this.clone();
-    }
-
-    @Override
     public int hashCode() {
         return ("i" + this.getString()).hashCode();
     }

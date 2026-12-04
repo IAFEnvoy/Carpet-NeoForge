@@ -105,8 +105,7 @@ public interface CarpetRule<T> {
      *
      * <p>Implementations of this method must notify their {@link SettingsManager} by calling
      * {@link SettingsManager#notifyRuleChanged(CommandSourceStack, CarpetRule, String)}, who is responsible for notifying the
-     * {@link ServerNetworkHandler} (if the rule isn't restricted from being synchronized with clients) and other rule observers like the Scarpet
-     * event, in case the value of the rule was changed because of the invocation.</p>
+     * {@link ServerNetworkHandler} (if the rule is synchronized with clients) and other rule observers when the value changes.</p>
      *
      * <p>This method must not throw any exception other than the documented {@link InvalidRuleValueException}.</p>
      *

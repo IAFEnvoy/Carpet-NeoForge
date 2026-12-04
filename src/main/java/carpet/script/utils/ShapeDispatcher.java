@@ -72,7 +72,7 @@ public class ShapeDispatcher {
             for (int i = 2; i < lv.size(); i++) {
                 paramList.add(lv.get(i));
             }
-            params = ShapeDispatcher.parseParams(paramList);
+            params = parseParams(paramList);
         }
         params.putIfAbsent("dim", new StringValue(world.dimension().identifier().toString()));
         params.putIfAbsent("duration", duration);
@@ -94,7 +94,7 @@ public class ShapeDispatcher {
             }
             params.remove("player");
         }
-        return new ShapeWithConfig(ShapeDispatcher.create(server, shapeType, params), params);
+        return new ShapeWithConfig(create(server, shapeType, params), params);
     }
 
     public static void sendShape(Collection<ServerPlayer> players, List<ShapeWithConfig> shapes, RegistryAccess regs) {
@@ -174,7 +174,7 @@ public class ShapeDispatcher {
         for (String key : tag.keySet()) {
             Param decoder = Param.of.get(key);
             if (decoder == null) {
-                CarpetScriptServer.LOG.info("Unknown parameter for shape: " + key);
+                CarpetScriptServer.LOG.info("Unknown parameter for shape: {}", key);
                 return null;
             }
             Value decodedValue = decoder.decode(tag.get(key), level);
@@ -182,12 +182,12 @@ public class ShapeDispatcher {
         }
         Value shapeValue = options.get("shape");
         if (shapeValue == null) {
-            CarpetScriptServer.LOG.info("Shape id missing in " + String.join(", ", tag.keySet()));
+            CarpetScriptServer.LOG.info("Shape id missing in {}", String.join(", ", tag.keySet()));
             return null;
         }
         BiFunction<Map<String, Value>, RegistryAccess, ExpiringShape> factory = ExpiringShape.shapeProviders.get(shapeValue.getString());
         if (factory == null) {
-            CarpetScriptServer.LOG.info("Unknown shape: " + shapeValue.getString());
+            CarpetScriptServer.LOG.info("Unknown shape: {}", shapeValue.getString());
             return null;
         }
         try {
@@ -200,14 +200,14 @@ public class ShapeDispatcher {
 
     public abstract static class ExpiringShape {
         public static final Map<String, BiFunction<Map<String, Value>, RegistryAccess, ExpiringShape>> shapeProviders = new HashMap<>() {{
-            put("line", creator(Line::new));
-            put("box", creator(Box::new));
-            put("sphere", creator(Sphere::new));
-            put("cylinder", creator(Cylinder::new));
-            put("label", creator(DisplayedText::new));
-            put("polygon", creator(Polyface::new));
-            put("block", creator(() -> new DisplayedSprite(false)));
-            put("item", creator(() -> new DisplayedSprite(true)));
+            this.put("line", creator(Line::new));
+            this.put("box", creator(Box::new));
+            this.put("sphere", creator(Sphere::new));
+            this.put("cylinder", creator(Cylinder::new));
+            this.put("label", creator(DisplayedText::new));
+            this.put("polygon", creator(Polyface::new));
+            this.put("block", creator(() -> new DisplayedSprite(false)));
+            this.put("item", creator(() -> new DisplayedSprite(true)));
         }};
 
         private static BiFunction<Map<String, Value>, RegistryAccess, ExpiringShape> creator(Supplier<ExpiringShape> shapeFactory) {
@@ -251,8 +251,8 @@ public class ShapeDispatcher {
         }
 
         private void fromOptions(Map<String, Value> options, RegistryAccess regs) {
-            Set<String> optionalParams = optionalParams();
-            Set<String> requiredParams = requiredParams();
+            Set<String> optionalParams = this.optionalParams();
+            Set<String> requiredParams = this.requiredParams();
             Set<String> all = Sets.union(optionalParams, requiredParams);
             if (!all.containsAll(options.keySet())) {
                 throw new InternalExpressionException("Received unexpected parameters for shape: " + Sets.difference(options.keySet(), all));
@@ -265,7 +265,7 @@ public class ShapeDispatcher {
                     throw new InternalExpressionException("Parameter " + k + " doesn't apply for shape " + options.get("shape").getString());
                 }
             });
-            init(options, regs);
+            this.init(options, regs);
         }
 
         private int rgba2argb(int color) {
@@ -276,70 +276,70 @@ public class ShapeDispatcher {
 
         protected void init(Map<String, Value> options, RegistryAccess regs) {
 
-            duration = NumericValue.asNumber(options.get("duration")).getInt();
+            this.duration = NumericValue.asNumber(options.get("duration")).getInt();
 
-            lineWidth = NumericValue.asNumber(options.getOrDefault("line", optional.get("line"))).getFloat();
+            this.lineWidth = NumericValue.asNumber(options.getOrDefault("line", this.optional.get("line"))).getFloat();
 
-            fillColor = NumericValue.asNumber(options.getOrDefault("fill", optional.get("fill"))).getInt();
-            this.fargb = rgba2argb(fillColor);
-            this.fr = (fillColor >> 24 & 0xFF) / 255.0F;
-            this.fg = (fillColor >> 16 & 0xFF) / 255.0F;
-            this.fb = (fillColor >> 8 & 0xFF) / 255.0F;
-            this.fa = (fillColor & 0xFF) / 255.0F;
+            this.fillColor = NumericValue.asNumber(options.getOrDefault("fill", this.optional.get("fill"))).getInt();
+            this.fargb = this.rgba2argb(this.fillColor);
+            this.fr = (this.fillColor >> 24 & 0xFF) / 255.0F;
+            this.fg = (this.fillColor >> 16 & 0xFF) / 255.0F;
+            this.fb = (this.fillColor >> 8 & 0xFF) / 255.0F;
+            this.fa = (this.fillColor & 0xFF) / 255.0F;
 
-            color = NumericValue.asNumber(options.getOrDefault("color", optional.get("color"))).getInt();
-            this.argb = rgba2argb(color);
-            this.r = (color >> 24 & 0xFF) / 255.0F;
-            this.g = (color >> 16 & 0xFF) / 255.0F;
-            this.b = (color >> 8 & 0xFF) / 255.0F;
-            this.a = (color & 0xFF) / 255.0F;
+            this.color = NumericValue.asNumber(options.getOrDefault("color", this.optional.get("color"))).getInt();
+            this.argb = this.rgba2argb(this.color);
+            this.r = (this.color >> 24 & 0xFF) / 255.0F;
+            this.g = (this.color >> 16 & 0xFF) / 255.0F;
+            this.b = (this.color >> 8 & 0xFF) / 255.0F;
+            this.a = (this.color & 0xFF) / 255.0F;
 
-            debug = false;
+            this.debug = false;
             if (options.containsKey("debug")) {
-                debug = options.get("debug").getBoolean();
+                this.debug = options.get("debug").getBoolean();
             }
 
-            seethrough = false;
+            this.seethrough = false;
             if (options.containsKey("debug")) {
-                seethrough = options.get("seethrough").getBoolean();
+                this.seethrough = options.get("seethrough").getBoolean();
             }
 
-            key = 0;
-            followEntity = -1;
-            shapeDimension = ResourceKey.create(Registries.DIMENSION, Identifier.parse(options.get("dim").getString()));
+            this.key = 0;
+            this.followEntity = -1;
+            this.shapeDimension = ResourceKey.create(Registries.DIMENSION, Identifier.parse(options.get("dim").getString()));
             if (options.containsKey("follow")) {
-                followEntity = NumericValue.asNumber(options.getOrDefault("follow", optional.get("follow"))).getInt();
-                snapTo = options.getOrDefault("snap", optional.get("snap")).getString().toLowerCase(Locale.ROOT);
-                snapX = snapTo.contains("x");
-                snapY = snapTo.contains("y");
-                snapZ = snapTo.contains("z");
-                discreteX = snapTo.contains("dx");
-                discreteY = snapTo.contains("dy");
-                discreteZ = snapTo.contains("dz");
+                this.followEntity = NumericValue.asNumber(options.getOrDefault("follow", this.optional.get("follow"))).getInt();
+                this.snapTo = options.getOrDefault("snap", this.optional.get("snap")).getString().toLowerCase(Locale.ROOT);
+                this.snapX = this.snapTo.contains("x");
+                this.snapY = this.snapTo.contains("y");
+                this.snapZ = this.snapTo.contains("z");
+                this.discreteX = this.snapTo.contains("dx");
+                this.discreteY = this.snapTo.contains("dy");
+                this.discreteZ = this.snapTo.contains("dz");
             }
         }
 
         public int getExpiry() {
-            return duration;
+            return this.duration;
         }
 
         public Vec3 toAbsolute(Entity e, Vec3 vec, float partialTick) {
             return vec.add(
-                    snapX ? (discreteX ? Mth.floor(e.getX()) : Mth.lerp(partialTick, e.xo, e.getX())) : 0.0,
-                    snapY ? (discreteY ? Mth.floor(e.getY()) : Mth.lerp(partialTick, e.yo, e.getY())) : 0.0,
-                    snapZ ? (discreteZ ? Mth.floor(e.getZ()) : Mth.lerp(partialTick, e.zo, e.getZ())) : 0.0
+                    this.snapX ? (this.discreteX ? Mth.floor(e.getX()) : Mth.lerp(partialTick, e.xo, e.getX())) : 0.0,
+                    this.snapY ? (this.discreteY ? Mth.floor(e.getY()) : Mth.lerp(partialTick, e.yo, e.getY())) : 0.0,
+                    this.snapZ ? (this.discreteZ ? Mth.floor(e.getZ()) : Mth.lerp(partialTick, e.zo, e.getZ())) : 0.0
             );
         }
 
         public Vec3 relativiseRender(Level world, Vec3 vec, float partialTick) {
-            if (followEntity < 0) {
+            if (this.followEntity < 0) {
                 return vec;
             }
-            Entity e = world.getEntity(followEntity);
+            Entity e = world.getEntity(this.followEntity);
             if (e == null) {
                 return vec;
             }
-            return toAbsolute(e, vec, partialTick);
+            return this.toAbsolute(e, vec, partialTick);
         }
 
         public Vec3 vecFromValue(Value value) {
@@ -355,40 +355,40 @@ public class ShapeDispatcher {
         }
 
         protected ParticleOptions replacementParticle(RegistryAccess regs) {
-            boolean bg = fa == 0;
-            return new DustParticleOptions(ARGB.colorFromFloat(1.0f, (bg ? r : fr), (bg ? r : fr), (bg ? r : fr)), 1);
+            boolean bg = this.fa == 0;
+            return new DustParticleOptions(ARGB.colorFromFloat(1.0f, (bg ? this.r : this.fr), (bg ? this.r : this.fr), (bg ? this.r : this.fr)), 1);
         }
 
 
         public abstract Consumer<ServerPlayer> alternative();
 
         public long key(RegistryAccess regs) {
-            if (key != 0) {
-                return key;
+            if (this.key != 0) {
+                return this.key;
             }
-            key = calcKey(regs);
-            return key;
+            this.key = this.calcKey(regs);
+            return this.key;
         }
 
         protected long calcKey(RegistryAccess regs) { // using FNV-1a algorithm
             long hash = -3750763034362895579L;
-            hash ^= shapeDimension.hashCode();
+            hash ^= this.shapeDimension.hashCode();
             hash *= 1099511628211L;
-            hash ^= color;
+            hash ^= this.color;
             hash *= 1099511628211L;
-            hash ^= followEntity;
+            hash ^= this.followEntity;
             hash *= 1099511628211L;
-            hash ^= Boolean.hashCode(debug);
-            hash ^= Boolean.hashCode(seethrough);
+            hash ^= Boolean.hashCode(this.debug);
+            hash ^= Boolean.hashCode(this.seethrough);
             hash *= 1099511628211L;
-            if (followEntity >= 0) {
-                hash ^= snapTo.hashCode();
+            if (this.followEntity >= 0) {
+                hash ^= this.snapTo.hashCode();
                 hash *= 1099511628211L;
             }
-            hash ^= Float.hashCode(lineWidth);
+            hash ^= Float.hashCode(this.lineWidth);
             hash *= 1099511628211L;
-            if (fa != 0.0) {
-                hash = 31 * hash + fillColor;
+            if (this.fa != 0.0) {
+                hash = 31 * hash + this.fillColor;
                 hash *= 1099511628211L;
             }
             return hash;
@@ -415,16 +415,16 @@ public class ShapeDispatcher {
         );
 
         protected Set<String> requiredParams() {
-            return required;
+            return this.required;
         }
 
         // list of params that can be there, with defaults
         protected Set<String> optionalParams() {
-            return optional.keySet();
+            return this.optional.keySet();
         }
 
         private boolean canTake(String param) {
-            return requiredParams().contains(param) || optionalParams().contains(param);
+            return this.requiredParams().contains(param) || this.optionalParams().contains(param);
         }
     }
 
@@ -445,12 +445,12 @@ public class ShapeDispatcher {
 
         @Override
         protected Set<String> requiredParams() {
-            return Sets.union(super.requiredParams(), required);
+            return Sets.union(super.requiredParams(), this.required);
         }
 
         @Override
         protected Set<String> optionalParams() {
-            return Sets.union(super.optionalParams(), optional.keySet());
+            return Sets.union(super.optionalParams(), this.optional.keySet());
         }
 
         public DisplayedText() {
@@ -476,38 +476,38 @@ public class ShapeDispatcher {
         @Override
         protected void init(Map<String, Value> options, RegistryAccess regs) {
             super.init(options, regs);
-            pos = vecFromValue(options.get("pos"));
-            value = ((FormattedTextValue) options.get("text")).getText();
-            text = value.getString();
+            this.pos = this.vecFromValue(options.get("pos"));
+            this.value = ((FormattedTextValue) options.get("text")).getText();
+            this.text = this.value.getString();
             if (options.containsKey("value")) {
-                value = ((FormattedTextValue) options.get("value")).getText();
+                this.value = ((FormattedTextValue) options.get("value")).getText();
             }
-            textcolor = rgba2argb(color);
-            textbck = rgba2argb(fillColor);
-            String dir = options.getOrDefault("facing", optional.get("facing")).getString();
-            facing = ShapeDirection.fromString(dir);
-            align = 0;
+            this.textcolor = this.rgba2argb(this.color);
+            this.textbck = this.rgba2argb(this.fillColor);
+            String dir = options.getOrDefault("facing", this.optional.get("facing")).getString();
+            this.facing = ShapeDirection.fromString(dir);
+            this.align = 0;
             if (options.containsKey("align")) {
                 String alignStr = options.get("align").getString();
                 if ("right".equalsIgnoreCase(alignStr)) {
-                    align = 1;
+                    this.align = 1;
                 } else if ("left".equalsIgnoreCase(alignStr)) {
-                    align = -1;
+                    this.align = -1;
                 }
             }
-            doublesided = false;
+            this.doublesided = false;
             if (options.containsKey("doublesided")) {
-                doublesided = options.get("doublesided").getBoolean();
+                this.doublesided = options.get("doublesided").getBoolean();
             }
 
-            raise = NumericValue.asNumber(options.getOrDefault("raise", optional.get("raise"))).getFloat();
-            tilt = NumericValue.asNumber(options.getOrDefault("tilt", optional.get("tilt"))).getFloat();
-            lean = NumericValue.asNumber(options.getOrDefault("lean", optional.get("lean"))).getFloat();
-            turn = NumericValue.asNumber(options.getOrDefault("turn", optional.get("turn"))).getFloat();
-            indent = NumericValue.asNumber(options.getOrDefault("indent", optional.get("indent"))).getFloat();
-            height = NumericValue.asNumber(options.getOrDefault("height", optional.get("height"))).getFloat();
+            this.raise = NumericValue.asNumber(options.getOrDefault("raise", this.optional.get("raise"))).getFloat();
+            this.tilt = NumericValue.asNumber(options.getOrDefault("tilt", this.optional.get("tilt"))).getFloat();
+            this.lean = NumericValue.asNumber(options.getOrDefault("lean", this.optional.get("lean"))).getFloat();
+            this.turn = NumericValue.asNumber(options.getOrDefault("turn", this.optional.get("turn"))).getFloat();
+            this.indent = NumericValue.asNumber(options.getOrDefault("indent", this.optional.get("indent"))).getFloat();
+            this.height = NumericValue.asNumber(options.getOrDefault("height", this.optional.get("height"))).getFloat();
 
-            size = NumericValue.asNumber(options.getOrDefault("size", optional.get("size"))).getFloat();
+            this.size = NumericValue.asNumber(options.getOrDefault("size", this.optional.get("size"))).getFloat();
         }
 
         private int rgba2argb(int color) {
@@ -529,31 +529,31 @@ public class ShapeDispatcher {
             long hash = super.calcKey(regs);
             hash ^= 5;
             hash *= 1099511628211L;
-            hash ^= vec3dhash(pos);
+            hash ^= this.vec3dhash(this.pos);
             hash *= 1099511628211L;
-            hash ^= text.hashCode();
+            hash ^= this.text.hashCode();
             hash *= 1099511628211L;
-            if (facing != null) {
-                hash ^= facing.hashCode();
+            if (this.facing != null) {
+                hash ^= this.facing.hashCode();
             }
             hash *= 1099511628211L;
-            hash ^= Float.hashCode(raise);
+            hash ^= Float.hashCode(this.raise);
             hash *= 1099511628211L;
-            hash ^= Float.hashCode(tilt);
+            hash ^= Float.hashCode(this.tilt);
             hash *= 1099511628211L;
-            hash ^= Float.hashCode(lean);
+            hash ^= Float.hashCode(this.lean);
             hash *= 1099511628211L;
-            hash ^= Float.hashCode(turn);
+            hash ^= Float.hashCode(this.turn);
             hash *= 1099511628211L;
-            hash ^= Float.hashCode(indent);
+            hash ^= Float.hashCode(this.indent);
             hash *= 1099511628211L;
-            hash ^= Float.hashCode(height);
+            hash ^= Float.hashCode(this.height);
             hash *= 1099511628211L;
-            hash ^= Float.hashCode(size);
+            hash ^= Float.hashCode(this.size);
             hash *= 1099511628211L;
-            hash ^= Integer.hashCode(align);
+            hash ^= Integer.hashCode(this.align);
             hash *= 1099511628211L;
-            hash ^= Boolean.hashCode(doublesided);
+            hash ^= Boolean.hashCode(this.doublesided);
             hash *= 1099511628211L;
 
             return hash;
@@ -574,16 +574,16 @@ public class ShapeDispatcher {
 
         @Override
         protected Set<String> requiredParams() {
-            return Sets.union(Sets.union(super.requiredParams(), required), Set.of(isitem ? "item" : "block"));
+            return Sets.union(Sets.union(super.requiredParams(), this.required), Set.of(this.isitem ? "item" : "block"));
         }
 
         @Override
         protected Set<String> optionalParams() {
-            return Sets.union(Sets.union(super.optionalParams(), optional.keySet()), isitem ? Set.of("variant") : Set.of());
+            return Sets.union(Sets.union(super.optionalParams(), this.optional.keySet()), this.isitem ? Set.of("variant") : Set.of());
         }
 
         public DisplayedSprite(boolean i) {
-            isitem = i;
+            this.isitem = i;
         }
 
         Vec3 pos;
@@ -608,38 +608,38 @@ public class ShapeDispatcher {
         @Override
         protected void init(Map<String, Value> options, RegistryAccess regs) {
             super.init(options, regs);
-            pos = vecFromValue(options.get("pos"));
+            this.pos = this.vecFromValue(options.get("pos"));
             if (!this.isitem) {
                 BlockValue block = (BlockValue) options.get("block");
-                blockState = block.getBlockState();
-                blockEntity = block.getData();
+                this.blockState = block.getBlockState();
+                this.blockEntity = block.getData();
             } else {
                 this.item = ItemStack.CODEC.parse(regs.createSerializationContext(NbtOps.INSTANCE), ((NBTSerializableValue) options.get("item")).getCompoundTag()).getOrThrow(s -> new InternalExpressionException("Failed to parse item stack data: " + s));
             }
-            blockLight = NumericValue.asNumber(options.getOrDefault("blocklight", optional.get("blocklight"))).getInt();
-            if (blockLight > 15) {
-                blockLight = 15;
+            this.blockLight = NumericValue.asNumber(options.getOrDefault("blocklight", this.optional.get("blocklight"))).getInt();
+            if (this.blockLight > 15) {
+                this.blockLight = 15;
             }
-            skyLight = NumericValue.asNumber(options.getOrDefault("skylight", optional.get("skylight"))).getInt();
-            if (skyLight > 15) {
-                skyLight = 15;
+            this.skyLight = NumericValue.asNumber(options.getOrDefault("skylight", this.optional.get("skylight"))).getInt();
+            if (this.skyLight > 15) {
+                this.skyLight = 15;
             }
 
-            itemTransformType = "none";
+            this.itemTransformType = "none";
             if (options.containsKey("variant")) {
-                itemTransformType = options.get("variant").getString().toLowerCase(Locale.ROOT);
+                this.itemTransformType = options.get("variant").getString().toLowerCase(Locale.ROOT);
             }
 
-            String dir = options.getOrDefault("facing", optional.get("facing")).getString();
-            facing = ShapeDirection.fromString(dir);
+            String dir = options.getOrDefault("facing", this.optional.get("facing")).getString();
+            this.facing = ShapeDirection.fromString(dir);
 
-            tilt = NumericValue.asNumber(options.getOrDefault("tilt", optional.get("tilt"))).getFloat();
-            lean = NumericValue.asNumber(options.getOrDefault("lean", optional.get("lean"))).getFloat();
-            turn = NumericValue.asNumber(options.getOrDefault("turn", optional.get("turn"))).getFloat();
-            List<Value> scale = ((ListValue) options.getOrDefault("scale", optional.get("scale"))).unpack();
-            scaleY = NumericValue.asNumber(scale.get(1)).getFloat();
-            scaleX = NumericValue.asNumber(scale.get(0)).getFloat();
-            scaleZ = NumericValue.asNumber(scale.get(2)).getFloat();
+            this.tilt = NumericValue.asNumber(options.getOrDefault("tilt", this.optional.get("tilt"))).getFloat();
+            this.lean = NumericValue.asNumber(options.getOrDefault("lean", this.optional.get("lean"))).getFloat();
+            this.turn = NumericValue.asNumber(options.getOrDefault("turn", this.optional.get("turn"))).getFloat();
+            List<Value> scale = ((ListValue) options.getOrDefault("scale", this.optional.get("scale"))).unpack();
+            this.scaleY = NumericValue.asNumber(scale.get(1)).getFloat();
+            this.scaleX = NumericValue.asNumber(scale.get(0)).getFloat();
+            this.scaleZ = NumericValue.asNumber(scale.get(2)).getFloat();
         }
 
         @Override
@@ -656,7 +656,7 @@ public class ShapeDispatcher {
                     particle = getParticleData("block_marker " + blocks.getKey(this.blockState.getBlock()), p.level().registryAccess());
                 }
 
-                Vec3 v = relativiseRender(p.level(), this.pos, 0);
+                Vec3 v = this.relativiseRender(p.level(), this.pos, 0);
                 p.level().sendParticles(p, particle, true, true, v.x, v.y, v.z, 1, 0.0, 0.0, 0.0, 0.0);
             };
         }
@@ -666,41 +666,41 @@ public class ShapeDispatcher {
             long hash = super.calcKey(regs);
             hash ^= 7;
             hash *= 1099511628211L;
-            hash ^= Boolean.hashCode(isitem);
+            hash ^= Boolean.hashCode(this.isitem);
             hash *= 1099511628211L;
-            hash ^= vec3dhash(pos);
+            hash ^= this.vec3dhash(this.pos);
             hash *= 1099511628211L;
-            if (facing != null) {
-                hash ^= facing.hashCode();
+            if (this.facing != null) {
+                hash ^= this.facing.hashCode();
             }
             hash *= 1099511628211L;
-            hash ^= Float.hashCode(tilt);
+            hash ^= Float.hashCode(this.tilt);
             hash *= 1099511628211L;
-            hash ^= Float.hashCode(lean);
+            hash ^= Float.hashCode(this.lean);
             hash *= 1099511628211L;
-            hash ^= Float.hashCode(turn);
+            hash ^= Float.hashCode(this.turn);
             hash *= 1099511628211L;
-            hash ^= Float.hashCode(scaleY);
+            hash ^= Float.hashCode(this.scaleY);
             hash *= 1099511628211L;
-            hash ^= Float.hashCode(scaleZ);
+            hash ^= Float.hashCode(this.scaleZ);
             hash *= 1099511628211L;
-            hash ^= Float.hashCode(scaleX);
+            hash ^= Float.hashCode(this.scaleX);
             hash *= 1099511628211L;
-            hash ^= Float.hashCode(skyLight);
+            hash ^= Float.hashCode(this.skyLight);
             hash *= 1099511628211L;
-            hash ^= Float.hashCode(blockLight);
+            hash ^= Float.hashCode(this.blockLight);
             hash *= 1099511628211L;
-            if (blockEntity != null) {
-                hash ^= blockEntity.toString().hashCode();
+            if (this.blockEntity != null) {
+                hash ^= this.blockEntity.toString().hashCode();
             }
             hash *= 1099511628211L;
-            if (blockState != null) {
-                hash ^= blockState.hashCode();
+            if (this.blockState != null) {
+                hash ^= this.blockState.hashCode();
             }
             hash *= 1099511628211L;
-            hash ^= ValueConversions.of(item, regs).getString().hashCode();
+            hash ^= ValueConversions.of(this.item, regs).getString().hashCode();
             hash *= 1099511628211L;
-            hash ^= itemTransformType.hashCode();
+            hash ^= this.itemTransformType.hashCode();
             hash *= 1099511628211L;
 
             return hash;
@@ -714,12 +714,12 @@ public class ShapeDispatcher {
 
         @Override
         protected Set<String> requiredParams() {
-            return Sets.union(super.requiredParams(), required);
+            return Sets.union(super.requiredParams(), this.required);
         }
 
         @Override
         protected Set<String> optionalParams() {
-            return Sets.union(super.optionalParams(), optional.keySet());
+            return Sets.union(super.optionalParams(), this.optional.keySet());
         }
 
         public Box() {
@@ -731,22 +731,22 @@ public class ShapeDispatcher {
         @Override
         protected void init(Map<String, Value> options, RegistryAccess regs) {
             super.init(options, regs);
-            from = vecFromValue(options.get("from"));
-            to = vecFromValue(options.get("to"));
+            this.from = this.vecFromValue(options.get("from"));
+            this.to = this.vecFromValue(options.get("to"));
         }
 
         @Override
         public Consumer<ServerPlayer> alternative() {
-            double density = Math.max(2.0, from.distanceTo(to) / 50 / (a + 0.1));
+            double density = Math.max(2.0, this.from.distanceTo(this.to) / 50 / (this.a + 0.1));
             return p ->
             {
-                if (p.level().dimension() == shapeDimension) {
+                if (p.level().dimension() == this.shapeDimension) {
                     particleMesh(
                             Collections.singletonList(p),
-                            replacementParticle(p.level().registryAccess()),
+                            this.replacementParticle(p.level().registryAccess()),
                             density,
-                            relativiseRender(p.level(), from, 0),
-                            relativiseRender(p.level(), to, 0)
+                            this.relativiseRender(p.level(), this.from, 0),
+                            this.relativiseRender(p.level(), this.to, 0)
                     );
                 }
             };
@@ -757,9 +757,9 @@ public class ShapeDispatcher {
             long hash = super.calcKey(regs);
             hash ^= 1;
             hash *= 1099511628211L;
-            hash ^= vec3dhash(from);
+            hash ^= this.vec3dhash(this.from);
             hash *= 1099511628211L;
-            hash ^= vec3dhash(to);
+            hash ^= this.vec3dhash(this.to);
             hash *= 1099511628211L;
             return hash;
         }
@@ -796,19 +796,19 @@ public class ShapeDispatcher {
             long hash = super.calcKey(regs);
             hash ^= 6;
             hash *= 1099511628211L;
-            hash ^= mode;
+            hash ^= this.mode;
             hash *= 1099511628211L;
-            hash ^= relative.hashCode();
+            hash ^= this.relative.hashCode();
             hash *= 1099511628211L;
-            for (Vec3 i : vertexList) {
-                hash ^= vec3dhash(i);
+            for (Vec3 i : this.vertexList) {
+                hash ^= this.vec3dhash(i);
                 hash *= 1099511628211L;
             }
-            hash ^= Boolean.hashCode(doublesided);
+            hash ^= Boolean.hashCode(this.doublesided);
             hash *= 1099511628211L;
-            hash ^= Integer.hashCode(vertexList.size());
+            hash ^= Integer.hashCode(this.vertexList.size());
             hash *= 1099511628211L;
-            hash ^= Boolean.hashCode(inneredges);
+            hash ^= Boolean.hashCode(this.inneredges);
             hash *= 1099511628211L;
             return hash;
         }
@@ -818,63 +818,63 @@ public class ShapeDispatcher {
         boolean doublesided;
 
         ArrayList<Vec3> getAlterPoint(ServerPlayer p) {
-            if (alterPoint != null) {
-                return alterPoint;
+            if (this.alterPoint != null) {
+                return this.alterPoint;
             }
-            alterPoint = new ArrayList<>();
-            switch (mode) {
+            this.alterPoint = new ArrayList<>();
+            switch (this.mode) {
                 case 4:
-                    for (int i = 0; i < vertexList.size(); i++) {
-                        Vec3 vecA = vertexList.get(i);
-                        if (relative.get(i)) {
-                            vecA = relativiseRender(p.level(), vecA, 0);
+                    for (int i = 0; i < this.vertexList.size(); i++) {
+                        Vec3 vecA = this.vertexList.get(i);
+                        if (this.relative.get(i)) {
+                            vecA = this.relativiseRender(p.level(), vecA, 0);
                         }
                         i++;
-                        Vec3 vecB = vertexList.get(i);
-                        if (relative.get(i)) {
-                            vecB = relativiseRender(p.level(), vecB, 0);
+                        Vec3 vecB = this.vertexList.get(i);
+                        if (this.relative.get(i)) {
+                            vecB = this.relativiseRender(p.level(), vecB, 0);
                         }
                         i++;
-                        Vec3 vecC = vertexList.get(i);
-                        if (relative.get(i)) {
-                            vecC = relativiseRender(p.level(), vecC, 0);
+                        Vec3 vecC = this.vertexList.get(i);
+                        if (this.relative.get(i)) {
+                            vecC = this.relativiseRender(p.level(), vecC, 0);
                         }
-                        alterDrawTriangles(vecA, vecB, vecC);
+                        this.alterDrawTriangles(vecA, vecB, vecC);
                     }
                     break;
                 case 6:
-                    Vec3 vec0 = vertexList.get(0);
-                    if (relative.get(0)) {
-                        vec0 = relativiseRender(p.level(), vec0, 0);
+                    Vec3 vec0 = this.vertexList.get(0);
+                    if (this.relative.get(0)) {
+                        vec0 = this.relativiseRender(p.level(), vec0, 0);
                     }
-                    Vec3 vec1 = vertexList.get(1);
-                    if (relative.get(1)) {
-                        vec1 = relativiseRender(p.level(), vec1, 0);
+                    Vec3 vec1 = this.vertexList.get(1);
+                    if (this.relative.get(1)) {
+                        vec1 = this.relativiseRender(p.level(), vec1, 0);
                     }
-                    for (int i = 2; i < vertexList.size(); i++) {
-                        Vec3 vec = vertexList.get(i);
-                        if (relative.get(i)) {
-                            vec = relativiseRender(p.level(), vec, 0);
+                    for (int i = 2; i < this.vertexList.size(); i++) {
+                        Vec3 vec = this.vertexList.get(i);
+                        if (this.relative.get(i)) {
+                            vec = this.relativiseRender(p.level(), vec, 0);
                         }
-                        alterDrawTriangles(vec0, vec1, vec);
+                        this.alterDrawTriangles(vec0, vec1, vec);
                         vec1 = vec;
                     }
                     break;
                 case 5:
-                    Vec3 vecA = vertexList.get(0);
-                    if (relative.get(0)) {
-                        vecA = relativiseRender(p.level(), vecA, 0);
+                    Vec3 vecA = this.vertexList.get(0);
+                    if (this.relative.get(0)) {
+                        vecA = this.relativiseRender(p.level(), vecA, 0);
                     }
-                    Vec3 vecB = vertexList.get(1);
-                    if (relative.get(1)) {
-                        vecB = relativiseRender(p.level(), vecB, 0);
+                    Vec3 vecB = this.vertexList.get(1);
+                    if (this.relative.get(1)) {
+                        vecB = this.relativiseRender(p.level(), vecB, 0);
                     }
-                    for (int i = 2; i < vertexList.size(); i++) {
-                        Vec3 vec = vertexList.get(i);
-                        if (relative.get(i)) {
-                            vec = relativiseRender(p.level(), vec, 0);
+                    for (int i = 2; i < this.vertexList.size(); i++) {
+                        Vec3 vec = this.vertexList.get(i);
+                        if (this.relative.get(i)) {
+                            vec = this.relativiseRender(p.level(), vec, 0);
                         }
-                        alterDrawTriangles(vecA, vecB, vec);
+                        this.alterDrawTriangles(vecA, vecB, vec);
                         vecA = vecB;
                         vecB = vec;
                     }
@@ -883,22 +883,22 @@ public class ShapeDispatcher {
                     break;
             }
 
-            return alterPoint;
+            return this.alterPoint;
         }
 
         void alterDrawTriangles(Vec3 a, Vec3 b, Vec3 c) {
             Vec3 bb = b.subtract(a);
             Vec3 cc = c.subtract(a);
             for (int i = 0; i / 8 < bb.cross(cc).length(); i++) {
-                double x = random.nextDouble();
-                double y = random.nextDouble();
-                alterPoint.add(a.add(bb.scale(x / 2)).add(cc.scale(y / 2)));
+                double x = this.random.nextDouble();
+                double y = this.random.nextDouble();
+                this.alterPoint.add(a.add(bb.scale(x / 2)).add(cc.scale(y / 2)));
                 if (x + y < 1) {
-                    alterPoint.add(a.add(bb.scale((x + 1) / 2)).add(cc.scale(y / 2)));
+                    this.alterPoint.add(a.add(bb.scale((x + 1) / 2)).add(cc.scale(y / 2)));
                 } else {
                     x = 1 - x;
                     y = 1 - y;
-                    alterPoint.add(a.add(bb.scale(x / 2)).add(cc.scale((y + 1) / 2)));
+                    this.alterPoint.add(a.add(bb.scale(x / 2)).add(cc.scale((y + 1) / 2)));
                 }
             }
         }
@@ -909,9 +909,9 @@ public class ShapeDispatcher {
                 if (p.level().dimension() != this.shapeDimension) {
                     return;
                 }
-                if (fa > 0.0f) {
-                    ParticleOptions locparticledata = new DustParticleOptions(ARGB.colorFromFloat(1.0f, fr, fg, fb), 1);
-                    for (Vec3 v : getAlterPoint(p)) {
+                if (this.fa > 0.0f) {
+                    ParticleOptions locparticledata = new DustParticleOptions(ARGB.colorFromFloat(1.0f, this.fr, this.fg, this.fb), 1);
+                    for (Vec3 v : this.getAlterPoint(p)) {
                         p.level().sendParticles(p, locparticledata, true, true,
                                 v.x, v.y, v.z, 1,
                                 0.0, 0.0, 0.0, 0.0);
@@ -930,12 +930,12 @@ public class ShapeDispatcher {
 
         @Override
         protected Set<String> requiredParams() {
-            return Sets.union(super.requiredParams(), required);
+            return Sets.union(super.requiredParams(), this.required);
         }
 
         @Override
         protected Set<String> optionalParams() {
-            return Sets.union(super.optionalParams(), optional.keySet());
+            return Sets.union(super.optionalParams(), this.optional.keySet());
         }
 
         ArrayList<Vec3> vertexList = new ArrayList<>();
@@ -947,40 +947,40 @@ public class ShapeDispatcher {
         protected void init(Map<String, Value> options, RegistryAccess regs) {
             super.init(options, regs);
 
-            doublesided = options.getOrDefault("doublesided", optional.get("doublesided")).getBoolean();
+            this.doublesided = options.getOrDefault("doublesided", this.optional.get("doublesided")).getBoolean();
 
             if (options.get("points") instanceof final AbstractListValue abl) {
-                abl.forEach(x -> vertexList.add(vecFromValue(x)));
+                abl.forEach(x -> this.vertexList.add(this.vecFromValue(x)));
             }
-            String modeOption = options.getOrDefault("mode", optional.get("mode")).getString();
-            inneredges = options.getOrDefault("inner", optional.get("inner")).getBoolean();
-            if (vertexList.size() < 3) {
-                throw new IllegalArgumentException("Unexpected vertex list size: " + vertexList.size());
-            } else if (vertexList.size() < 4) {
-                inneredges = false;
+            String modeOption = options.getOrDefault("mode", this.optional.get("mode")).getString();
+            this.inneredges = options.getOrDefault("inner", this.optional.get("inner")).getBoolean();
+            if (this.vertexList.size() < 3) {
+                throw new IllegalArgumentException("Unexpected vertex list size: " + this.vertexList.size());
+            } else if (this.vertexList.size() < 4) {
+                this.inneredges = false;
             }
-            if ("polygon".equals(modeOption)) {
-                this.mode = 6;
-            } else if ("strip".equals(modeOption)) {
-                this.mode = 5;
-            } else if ("triangles".equals(modeOption)) {
-                this.mode = 4;
-                if (vertexList.size() % 3 != 0) {
-                    throw new IllegalArgumentException("Unexpected vertex list size: " + vertexList.size());
+            switch (modeOption) {
+                case "polygon" -> this.mode = 6;
+                case "strip" -> this.mode = 5;
+                case "triangles" -> {
+                    this.mode = 4;
+                    if (this.vertexList.size() % 3 != 0) {
+                        throw new IllegalArgumentException("Unexpected vertex list size: " + this.vertexList.size());
+                    }
                 }
             }
-            if (options.getOrDefault("relative", optional.get("relative")) instanceof final AbstractListValue abl) {
+            if (options.getOrDefault("relative", this.optional.get("relative")) instanceof final AbstractListValue abl) {
                 Iterator<Value> it = abl.iterator();
-                for (long i = 0L; i < vertexList.size(); i++) {
-                    relative.add(it.hasNext() && it.next().getBoolean());//if part of it got defined.
+                for (long i = 0L; i < this.vertexList.size(); i++) {
+                    this.relative.add(it.hasNext() && it.next().getBoolean());//if part of it got defined.
                 }
-            } else if (options.getOrDefault("relative", optional.get("relative")) instanceof final BooleanValue boolv) {
-                for (long i = 0L; i < vertexList.size(); i++) {
-                    relative.add(boolv.getBoolean());//if it is a boolean.
+            } else if (options.getOrDefault("relative", this.optional.get("relative")) instanceof final BooleanValue boolv) {
+                for (long i = 0L; i < this.vertexList.size(); i++) {
+                    this.relative.add(boolv.getBoolean());//if it is a boolean.
                 }
             } else {
-                for (long i = 0L; i < vertexList.size(); i++) {
-                    relative.add(true);//if there is nothing defined at all.
+                for (long i = 0L; i < this.vertexList.size(); i++) {
+                    this.relative.add(true);//if there is nothing defined at all.
                 }
             }
 
@@ -993,12 +993,12 @@ public class ShapeDispatcher {
 
         @Override
         protected Set<String> requiredParams() {
-            return Sets.union(super.requiredParams(), required);
+            return Sets.union(super.requiredParams(), this.required);
         }
 
         @Override
         protected Set<String> optionalParams() {
-            return Sets.union(super.optionalParams(), optional.keySet());
+            return Sets.union(super.optionalParams(), this.optional.keySet());
         }
 
         private Line() {
@@ -1011,21 +1011,21 @@ public class ShapeDispatcher {
         @Override
         protected void init(Map<String, Value> options, RegistryAccess regs) {
             super.init(options, regs);
-            from = vecFromValue(options.get("from"));
-            to = vecFromValue(options.get("to"));
+            this.from = this.vecFromValue(options.get("from"));
+            this.to = this.vecFromValue(options.get("to"));
         }
 
         @Override
         public Consumer<ServerPlayer> alternative() {
-            double density = Math.max(2.0, from.distanceTo(to) / 50) / (a + 0.1);
+            double density = Math.max(2.0, this.from.distanceTo(this.to) / 50) / (this.a + 0.1);
             return p ->
             {
-                if (p.level().dimension() == shapeDimension) {
+                if (p.level().dimension() == this.shapeDimension) {
                     drawParticleLine(
                             Collections.singletonList(p),
-                            replacementParticle(p.level().registryAccess()),
-                            relativiseRender(p.level(), from, 0),
-                            relativiseRender(p.level(), to, 0),
+                            this.replacementParticle(p.level().registryAccess()),
+                            this.relativiseRender(p.level(), this.from, 0),
+                            this.relativiseRender(p.level(), this.to, 0),
                             density
                     );
                 }
@@ -1037,9 +1037,9 @@ public class ShapeDispatcher {
             long hash = super.calcKey(regs);
             hash ^= 2;
             hash *= 1099511628211L;
-            hash ^= vec3dhash(from);
+            hash ^= this.vec3dhash(this.from);
             hash *= 1099511628211L;
-            hash ^= vec3dhash(to);
+            hash ^= this.vec3dhash(this.to);
             hash *= 1099511628211L;
             return hash;
         }
@@ -1051,12 +1051,12 @@ public class ShapeDispatcher {
 
         @Override
         protected Set<String> requiredParams() {
-            return Sets.union(super.requiredParams(), required);
+            return Sets.union(super.requiredParams(), this.required);
         }
 
         @Override
         protected Set<String> optionalParams() {
-            return Sets.union(super.optionalParams(), optional.keySet());
+            return Sets.union(super.optionalParams(), this.optional.keySet());
         }
 
         private Sphere() {
@@ -1071,12 +1071,12 @@ public class ShapeDispatcher {
         @Override
         protected void init(Map<String, Value> options, RegistryAccess regs) {
             super.init(options, regs);
-            center = vecFromValue(options.get("center"));
-            radius = NumericValue.asNumber(options.get("radius")).getFloat();
-            level = NumericValue.asNumber(options.getOrDefault("level", optional.get("level"))).getInt();
-            subdivisions = level;
-            if (subdivisions <= 0) {
-                subdivisions = Math.max(10, (int) (10 * Math.sqrt(radius)));
+            this.center = this.vecFromValue(options.get("center"));
+            this.radius = NumericValue.asNumber(options.get("radius")).getFloat();
+            this.level = NumericValue.asNumber(options.getOrDefault("level", this.optional.get("level"))).getInt();
+            this.subdivisions = this.level;
+            if (this.subdivisions <= 0) {
+                this.subdivisions = Math.max(10, (int) (10 * Math.sqrt(this.radius)));
             }
         }
 
@@ -1084,12 +1084,12 @@ public class ShapeDispatcher {
         public Consumer<ServerPlayer> alternative() {
             return p ->
             {
-                int partno = Math.min(1000, 20 * subdivisions);
+                int partno = Math.min(1000, 20 * this.subdivisions);
                 RandomSource rand = p.level().getRandom();
                 ServerLevel world = p.level();
-                ParticleOptions particle = replacementParticle(world.registryAccess());
+                ParticleOptions particle = this.replacementParticle(world.registryAccess());
 
-                Vec3 ccenter = relativiseRender(world, center, 0);
+                Vec3 ccenter = this.relativiseRender(world, this.center, 0);
 
                 double ccx = ccenter.x;
                 double ccy = ccenter.y;
@@ -1099,9 +1099,9 @@ public class ShapeDispatcher {
                     float theta = (float) Math.asin(rand.nextDouble() * 2.0 - 1.0);
                     float phi = (float) (2 * Math.PI * rand.nextDouble());
 
-                    double x = radius * Mth.cos(theta) * Mth.cos(phi);
-                    double y = radius * Mth.cos(theta) * Mth.sin(phi);
-                    double z = radius * Mth.sin(theta);
+                    double x = this.radius * Mth.cos(theta) * Mth.cos(phi);
+                    double y = this.radius * Mth.cos(theta) * Mth.sin(phi);
+                    double z = this.radius * Mth.sin(theta);
                     world.sendParticles(p, particle, true, true,
                             x + ccx, y + ccy, z + ccz, 1,
                             0.0, 0.0, 0.0, 0.0);
@@ -1114,11 +1114,11 @@ public class ShapeDispatcher {
             long hash = super.calcKey(regs);
             hash ^= 3;
             hash *= 1099511628211L;
-            hash ^= vec3dhash(center);
+            hash ^= this.vec3dhash(this.center);
             hash *= 1099511628211L;
-            hash ^= Double.hashCode(radius);
+            hash ^= Double.hashCode(this.radius);
             hash *= 1099511628211L;
-            hash ^= level;
+            hash ^= this.level;
             hash *= 1099511628211L;
             return hash;
         }
@@ -1134,12 +1134,12 @@ public class ShapeDispatcher {
 
         @Override
         protected Set<String> requiredParams() {
-            return Sets.union(super.requiredParams(), required);
+            return Sets.union(super.requiredParams(), this.required);
         }
 
         @Override
         protected Set<String> optionalParams() {
-            return Sets.union(super.optionalParams(), optional.keySet());
+            return Sets.union(super.optionalParams(), this.optional.keySet());
         }
 
         Vec3 center;
@@ -1156,15 +1156,15 @@ public class ShapeDispatcher {
         @Override
         protected void init(Map<String, Value> options, RegistryAccess regs) {
             super.init(options, regs);
-            center = vecFromValue(options.get("center"));
-            radius = NumericValue.asNumber(options.get("radius")).getFloat();
-            level = NumericValue.asNumber(options.getOrDefault("level", optional.get("level"))).getInt();
-            subdivisions = level;
-            if (subdivisions <= 0) {
-                subdivisions = Math.max(10, (int) (10 * Math.sqrt(radius)));
+            this.center = this.vecFromValue(options.get("center"));
+            this.radius = NumericValue.asNumber(options.get("radius")).getFloat();
+            this.level = NumericValue.asNumber(options.getOrDefault("level", this.optional.get("level"))).getInt();
+            this.subdivisions = this.level;
+            if (this.subdivisions <= 0) {
+                this.subdivisions = Math.max(10, (int) (10 * Math.sqrt(this.radius)));
             }
-            height = NumericValue.asNumber(options.getOrDefault("height", optional.get("height"))).getFloat();
-            axis = Direction.Axis.byName(options.getOrDefault("axis", optional.get("axis")).getString());
+            this.height = NumericValue.asNumber(options.getOrDefault("height", this.optional.get("height"))).getFloat();
+            this.axis = Direction.Axis.byName(options.getOrDefault("axis", this.optional.get("axis")).getString());
         }
 
 
@@ -1172,42 +1172,42 @@ public class ShapeDispatcher {
         public Consumer<ServerPlayer> alternative() {
             return p ->
             {
-                int partno = (int) Math.min(1000, Math.sqrt(20 * subdivisions * (1 + height)));
+                int partno = (int) Math.min(1000, Math.sqrt(20 * this.subdivisions * (1 + this.height)));
                 RandomSource rand = p.level().getRandom();
                 ServerLevel world = p.level();
-                ParticleOptions particle = replacementParticle(world.registryAccess());
+                ParticleOptions particle = this.replacementParticle(world.registryAccess());
 
-                Vec3 ccenter = relativiseRender(world, center, 0);
+                Vec3 ccenter = this.relativiseRender(world, this.center, 0);
 
                 double ccx = ccenter.x;
                 double ccy = ccenter.y;
                 double ccz = ccenter.z;
 
-                if (axis == Direction.Axis.Y) {
+                if (this.axis == Direction.Axis.Y) {
                     for (int i = 0; i < partno; i++) {
-                        float d = rand.nextFloat() * height;
+                        float d = rand.nextFloat() * this.height;
                         float phi = (float) (2 * Math.PI * rand.nextDouble());
-                        double x = radius * Mth.cos(phi);
+                        double x = this.radius * Mth.cos(phi);
                         double y = d;
-                        double z = radius * Mth.sin(phi);
+                        double z = this.radius * Mth.sin(phi);
                         world.sendParticles(p, particle, true, true, x + ccx, y + ccy, z + ccz, 1, 0.0, 0.0, 0.0, 0.0);
                     }
-                } else if (axis == Direction.Axis.X) {
+                } else if (this.axis == Direction.Axis.X) {
                     for (int i = 0; i < partno; i++) {
-                        float d = rand.nextFloat() * height;
+                        float d = rand.nextFloat() * this.height;
                         float phi = (float) (2 * Math.PI * rand.nextDouble());
                         double x = d;
-                        double y = radius * Mth.cos(phi);
-                        double z = radius * Mth.sin(phi);
+                        double y = this.radius * Mth.cos(phi);
+                        double z = this.radius * Mth.sin(phi);
                         world.sendParticles(p, particle, true, true, x + ccx, y + ccy, z + ccz, 1, 0.0, 0.0, 0.0, 0.0);
                     }
                 } else  // Z
                 {
                     for (int i = 0; i < partno; i++) {
-                        float d = rand.nextFloat() * height;
+                        float d = rand.nextFloat() * this.height;
                         float phi = (float) (2 * Math.PI * rand.nextDouble());
-                        double x = radius * Mth.sin(phi);
-                        double y = radius * Mth.cos(phi);
+                        double x = this.radius * Mth.sin(phi);
+                        double y = this.radius * Mth.cos(phi);
                         double z = d;
                         world.sendParticles(p, particle, true, true, x + ccx, y + ccy, z + ccz, 1, 0.0, 0.0, 0.0, 0.0);
                     }
@@ -1220,13 +1220,13 @@ public class ShapeDispatcher {
             long hash = super.calcKey(regs);
             hash ^= 4;
             hash *= 1099511628211L;
-            hash ^= vec3dhash(center);
+            hash ^= this.vec3dhash(this.center);
             hash *= 1099511628211L;
-            hash ^= Double.hashCode(radius);
+            hash ^= Double.hashCode(this.radius);
             hash *= 1099511628211L;
-            hash ^= Double.hashCode(height);
+            hash ^= Double.hashCode(this.height);
             hash *= 1099511628211L;
-            hash ^= level;
+            hash ^= this.level;
             hash *= 1099511628211L;
             return hash;
         }
@@ -1235,15 +1235,15 @@ public class ShapeDispatcher {
 
     public abstract static class Param {
         public static final Map<String, Param> of = new HashMap<>() {{
-            put("mode", new StringChoiceParam("mode", "polygon", "strip", "triangles"));
-            put("relative", new OptionalBoolListParam("relative"));
-            put("inner", new BoolParam("inner"));
-            put("shape", new ShapeParam());
-            put("dim", new DimensionParam());
-            put("duration", new NonNegativeIntParam("duration"));
-            put("color", new ColorParam("color"));
-            put("follow", new EntityParam("follow"));
-            put("variant", new StringChoiceParam("variant",
+            this.put("mode", new StringChoiceParam("mode", "polygon", "strip", "triangles"));
+            this.put("relative", new OptionalBoolListParam("relative"));
+            this.put("inner", new BoolParam("inner"));
+            this.put("shape", new ShapeParam());
+            this.put("dim", new DimensionParam());
+            this.put("duration", new NonNegativeIntParam("duration"));
+            this.put("color", new ColorParam("color"));
+            this.put("follow", new EntityParam("follow"));
+            this.put("variant", new StringChoiceParam("variant",
                     "NONE",
                     "THIRD_PERSON_LEFT_HAND",
                     "THIRD_PERSON_RIGHT_HAND",
@@ -1259,26 +1259,26 @@ public class ShapeDispatcher {
                     return super.validate(o, s, new StringValue(v.getString().toUpperCase(Locale.ROOT)));
                 }
             });
-            put("snap", new StringChoiceParam("snap",
+            this.put("snap", new StringChoiceParam("snap",
                     "xyz", "xz", "yz", "xy", "x", "y", "z",
                     "dxdydz", "dxdz", "dydz", "dxdy", "dx", "dy", "dz",
                     "xdz", "dxz", "ydz", "dyz", "xdy", "dxy",
                     "xydz", "xdyz", "xdydz", "dxyz", "dxydz", "dxdyz"
             ));
-            put("line", new PositiveFloatParam("line"));
-            put("fill", new ColorParam("fill"));
+            this.put("line", new PositiveFloatParam("line"));
+            this.put("fill", new ColorParam("fill"));
 
-            put("from", new Vec3Param("from", false));
-            put("to", new Vec3Param("to", true));
-            put("center", new Vec3Param("center", false));
-            put("pos", new Vec3Param("pos", false));
-            put("radius", new PositiveFloatParam("radius"));
-            put("level", new PositiveIntParam("level"));
-            put("height", new FloatParam("height"));
-            put("width", new FloatParam("width"));
-            put("scale", new Vec3Param("scale", false) {
+            this.put("from", new Vec3Param("from", false));
+            this.put("to", new Vec3Param("to", true));
+            this.put("center", new Vec3Param("center", false));
+            this.put("pos", new Vec3Param("pos", false));
+            this.put("radius", new PositiveFloatParam("radius"));
+            this.put("level", new PositiveIntParam("level"));
+            this.put("height", new FloatParam("height"));
+            this.put("width", new FloatParam("width"));
+            this.put("scale", new Vec3Param("scale", false) {
                 @Override
-                public Value validate(java.util.Map<String, Value> options, MinecraftServer server, Value value) {
+                public Value validate(Map<String, Value> options, MinecraftServer server, Value value) {
                     if (value instanceof final NumericValue vn) {
                         value = ListValue.of(vn, vn, vn);
                     }
@@ -1286,25 +1286,25 @@ public class ShapeDispatcher {
                 }
 
             });
-            put("axis", new StringChoiceParam("axis", "x", "y", "z"));
-            put("points", new PointsParam("points"));
-            put("text", new FormattedTextParam("text"));
-            put("value", new FormattedTextParam("value"));
-            put("size", new PositiveIntParam("size"));
-            put("align", new StringChoiceParam("align", "center", "left", "right"));
+            this.put("axis", new StringChoiceParam("axis", "x", "y", "z"));
+            this.put("points", new PointsParam("points"));
+            this.put("text", new FormattedTextParam("text"));
+            this.put("value", new FormattedTextParam("value"));
+            this.put("size", new PositiveIntParam("size"));
+            this.put("align", new StringChoiceParam("align", "center", "left", "right"));
 
-            put("block", new BlockParam("block"));
-            put("item", new ItemParam("item"));
-            put("blocklight", new NonNegativeIntParam("blocklight"));
-            put("skylight", new NonNegativeIntParam("skylight"));
-            put("indent", new FloatParam("indent"));
-            put("raise", new FloatParam("raise"));
-            put("tilt", new FloatParam("tilt"));
-            put("lean", new FloatParam("lean"));
-            put("turn", new FloatParam("turn"));
-            put("facing", new StringChoiceParam("facing", "player", "camera", "north", "south", "east", "west", "up", "down"));
-            put("doublesided", new BoolParam("doublesided"));
-            put("debug", new BoolParam("debug"));
+            this.put("block", new BlockParam("block"));
+            this.put("item", new ItemParam("item"));
+            this.put("blocklight", new NonNegativeIntParam("blocklight"));
+            this.put("skylight", new NonNegativeIntParam("skylight"));
+            this.put("indent", new FloatParam("indent"));
+            this.put("raise", new FloatParam("raise"));
+            this.put("tilt", new FloatParam("tilt"));
+            this.put("lean", new FloatParam("lean"));
+            this.put("turn", new FloatParam("turn"));
+            this.put("facing", new StringChoiceParam("facing", "player", "camera", "north", "south", "east", "west", "up", "down"));
+            this.put("doublesided", new BoolParam("doublesided"));
+            this.put("debug", new BoolParam("debug"));
 
         }};
         protected String id;
@@ -1524,7 +1524,7 @@ public class ShapeDispatcher {
         @Override
         public Value validate(Map<String, Value> options, MinecraftServer server, Value value) {
             if (!(value instanceof NumericValue)) {
-                throw new InternalExpressionException("'" + id + "' needs to be a number");
+                throw new InternalExpressionException("'" + this.id + "' needs to be a number");
             }
             return value;
         }
@@ -1558,7 +1558,7 @@ public class ShapeDispatcher {
 
         @Override
         public Tag toTag(Value value, final RegistryAccess regs) {
-            return FloatTag.valueOf(NumericValue.asNumber(value, id).getFloat());
+            return FloatTag.valueOf(NumericValue.asNumber(value, this.id).getFloat());
         }
     }
 
@@ -1571,7 +1571,7 @@ public class ShapeDispatcher {
         public Value validate(Map<String, Value> options, MinecraftServer server, Value value) {
             Value ret = super.validate(options, server, value);
             if (((NumericValue) ret).getDouble() <= 0) {
-                throw new InternalExpressionException("'" + id + "' should be positive");
+                throw new InternalExpressionException("'" + this.id + "' should be positive");
             }
             return ret;
         }
@@ -1589,7 +1589,7 @@ public class ShapeDispatcher {
 
         @Override
         public Tag toTag(Value value, final RegistryAccess regs) {
-            return FloatTag.valueOf(NumericValue.asNumber(value, id).getFloat());
+            return FloatTag.valueOf(NumericValue.asNumber(value, this.id).getFloat());
         }
 
     }
@@ -1606,7 +1606,7 @@ public class ShapeDispatcher {
 
         @Override
         public Tag toTag(Value value, final RegistryAccess regs) {
-            return IntTag.valueOf(NumericValue.asNumber(value, id).getInt());
+            return IntTag.valueOf(NumericValue.asNumber(value, this.id).getInt());
         }
 
     }
@@ -1623,14 +1623,14 @@ public class ShapeDispatcher {
 
         @Override
         public Tag toTag(Value value, final RegistryAccess regs) {
-            return IntTag.valueOf(NumericValue.asNumber(value, id).getInt());
+            return IntTag.valueOf(NumericValue.asNumber(value, this.id).getInt());
         }
 
         @Override
         public Value validate(Map<String, Value> options, MinecraftServer server, Value value) {
             Value ret = super.validate(options, server, value);
             if (((NumericValue) ret).getDouble() < 0) {
-                throw new InternalExpressionException("'" + id + "' should be non-negative");
+                throw new InternalExpressionException("'" + this.id + "' should be non-negative");
             }
             return ret;
         }
@@ -1648,14 +1648,14 @@ public class ShapeDispatcher {
 
         @Override
         public Tag toTag(Value value, final RegistryAccess regs) {
-            return FloatTag.valueOf(NumericValue.asNumber(value, id).getFloat());
+            return FloatTag.valueOf(NumericValue.asNumber(value, this.id).getFloat());
         }
 
         @Override
         public Value validate(Map<String, Value> options, MinecraftServer server, Value value) {
             Value ret = super.validate(options, server, value);
             if (((NumericValue) ret).getDouble() < 0) {
-                throw new InternalExpressionException("'" + id + "' should be non-negative");
+                throw new InternalExpressionException("'" + this.id + "' should be non-negative");
             }
             return ret;
         }
@@ -1667,51 +1667,55 @@ public class ShapeDispatcher {
 
         protected Vec3Param(String id, boolean doesRoundUpForBlocks) {
             super(id);
-            roundsUpForBlocks = doesRoundUpForBlocks;
+            this.roundsUpForBlocks = doesRoundUpForBlocks;
         }
 
         @Override
         public Value validate(Map<String, Value> options, MinecraftServer server, Value value) {
-            return validate(this, options, value, roundsUpForBlocks);
+            return validate(this, options, value, this.roundsUpForBlocks);
         }
 
         public static Value validate(Param p, Map<String, Value> options, Value value, boolean roundsUp) {
-            if (value instanceof final BlockValue bv) {
-                if (options.containsKey("follow")) {
-                    throw new InternalExpressionException(p.id + " parameter cannot use blocks as positions for relative positioning due to 'follow' attribute being present");
+            switch (value) {
+                case final BlockValue bv -> {
+                    if (options.containsKey("follow")) {
+                        throw new InternalExpressionException(p.id + " parameter cannot use blocks as positions for relative positioning due to 'follow' attribute being present");
+                    }
+                    BlockPos pos = bv.getPos();
+                    int offset = roundsUp ? 1 : 0;
+                    return ListValue.of(
+                            new NumericValue(pos.getX() + offset),
+                            new NumericValue(pos.getY() + offset),
+                            new NumericValue(pos.getZ() + offset)
+                    );
                 }
-                BlockPos pos = bv.getPos();
-                int offset = roundsUp ? 1 : 0;
-                return ListValue.of(
-                        new NumericValue(pos.getX() + offset),
-                        new NumericValue(pos.getY() + offset),
-                        new NumericValue(pos.getZ() + offset)
-                );
-            }
-            if (value instanceof final ListValue list) {
-                List<Value> values = list.getItems();
-                if (values.size() != 3) {
-                    throw new InternalExpressionException("'" + p.id + "' requires 3 numerical values");
-                }
-                for (Value component : values) {
-                    if (!(component instanceof NumericValue)) {
+                case final ListValue list -> {
+                    List<Value> values = list.getItems();
+                    if (values.size() != 3) {
                         throw new InternalExpressionException("'" + p.id + "' requires 3 numerical values");
                     }
+                    for (Value component : values) {
+                        if (!(component instanceof NumericValue)) {
+                            throw new InternalExpressionException("'" + p.id + "' requires 3 numerical values");
+                        }
+                    }
+                    return value;
                 }
-                return value;
-            }
-            if (value instanceof final EntityValue ev) {
-                if (options.containsKey("follow")) {
-                    throw new InternalExpressionException(p.id + " parameter cannot use entity as positions for relative positioning due to 'follow' attribute being present");
+                case final EntityValue ev -> {
+                    if (options.containsKey("follow")) {
+                        throw new InternalExpressionException(p.id + " parameter cannot use entity as positions for relative positioning due to 'follow' attribute being present");
+                    }
+                    Entity e = ev.getEntity();
+                    return ListValue.of(
+                            new NumericValue(e.getX()),
+                            new NumericValue(e.getY()),
+                            new NumericValue(e.getZ())
+                    );
                 }
-                Entity e = ev.getEntity();
-                return ListValue.of(
-                        new NumericValue(e.getX()),
-                        new NumericValue(e.getY()),
-                        new NumericValue(e.getZ())
-                );
+                default -> {
+                }
             }
-            CarpetScriptServer.LOG.error("Value: " + value.getString());
+            CarpetScriptServer.LOG.error("Value: {}", value.getString());
             throw new InternalExpressionException("'" + p.id + "' requires a triple, block or entity to indicate position");
         }
 
@@ -1744,7 +1748,7 @@ public class ShapeDispatcher {
         @Override
         public Value validate(Map<String, Value> options, MinecraftServer server, Value value) {
             if (!(value instanceof final ListValue list)) {
-                throw new InternalExpressionException(id + " parameter should be a list");
+                throw new InternalExpressionException(this.id + " parameter should be a list");
             }
             List<Value> points = new ArrayList<>();
             for (Value point : list.getItems()) {
@@ -1797,7 +1801,7 @@ public class ShapeDispatcher {
 
         @Override
         public Tag toTag(Value value, final RegistryAccess regs) {
-            return IntTag.valueOf(NumericValue.asNumber(value, id).getInt());
+            return IntTag.valueOf(NumericValue.asNumber(value, this.id).getInt());
         }
     }
 
@@ -1809,7 +1813,7 @@ public class ShapeDispatcher {
 
         @Override
         public Tag toTag(Value value, final RegistryAccess regs) {
-            return IntTag.valueOf(NumericValue.asNumber(value, id).getInt());
+            return IntTag.valueOf(NumericValue.asNumber(value, this.id).getInt());
         }
 
         @Override
@@ -1819,7 +1823,7 @@ public class ShapeDispatcher {
             }
             ServerPlayer player = EntityValue.getPlayerByValue(server, value);
             if (player == null) {
-                throw new InternalExpressionException(id + " parameter needs to represent an entity or player");
+                throw new InternalExpressionException(this.id + " parameter needs to represent an entity or player");
             }
             return new NumericValue(player.getId());
         }
@@ -1879,7 +1883,7 @@ public class ShapeDispatcher {
         }
         int pcount = 0;
         if (distance < 100) {
-            RandomSource rand = players.get(0).level().getRandom();
+            RandomSource rand = players.getFirst().level().getRandom();
             int particles = (int) (distance / density) + 1;
             Vec3 towards = to.subtract(from);
             for (int i = 0; i < particles; i++) {

@@ -53,26 +53,30 @@ public class Vector3Argument extends Argument {
     public static Vector3Argument findIn(Iterator<Value> params, int offset, boolean optionalDirection, boolean optionalEntity) {
         try {
             Value v1 = params.next();
-            if (v1 instanceof BlockValue) {
-                return (new Vector3Argument(Vec3.atCenterOf(((BlockValue) v1).getPos()), 1 + offset)).fromBlock();
-            }
-            if (optionalEntity && v1 instanceof EntityValue) {
-                Entity e = ((EntityValue) v1).getEntity();
-                return new Vector3Argument(e.position(), 1 + offset).withEntity(e);
-            }
-            if (v1 instanceof ListValue) {
-                List<Value> args = ((ListValue) v1).getItems();
-                Vec3 pos = new Vec3(
-                        NumericValue.asNumber(args.get(0)).getDouble(),
-                        NumericValue.asNumber(args.get(1)).getDouble(),
-                        NumericValue.asNumber(args.get(2)).getDouble());
-                double yaw = 0.0D;
-                double pitch = 0.0D;
-                if (args.size() > 3 && optionalDirection) {
-                    yaw = NumericValue.asNumber(args.get(3)).getDouble();
-                    pitch = NumericValue.asNumber(args.get(4)).getDouble();
+            switch (v1) {
+                case BlockValue blockValue -> {
+                    return (new Vector3Argument(Vec3.atCenterOf(blockValue.getPos()), 1 + offset)).fromBlock();
                 }
-                return new Vector3Argument(pos, offset + 1, yaw, pitch);
+                case EntityValue entityValue when optionalEntity -> {
+                    Entity e = entityValue.getEntity();
+                    return new Vector3Argument(e.position(), 1 + offset).withEntity(e);
+                }
+                case ListValue values -> {
+                    List<Value> args = values.getItems();
+                    Vec3 pos = new Vec3(
+                            NumericValue.asNumber(args.get(0)).getDouble(),
+                            NumericValue.asNumber(args.get(1)).getDouble(),
+                            NumericValue.asNumber(args.get(2)).getDouble());
+                    double yaw = 0.0D;
+                    double pitch = 0.0D;
+                    if (args.size() > 3 && optionalDirection) {
+                        yaw = NumericValue.asNumber(args.get(3)).getDouble();
+                        pitch = NumericValue.asNumber(args.get(4)).getDouble();
+                    }
+                    return new Vector3Argument(pos, offset + 1, yaw, pitch);
+                }
+                default -> {
+                }
             }
             Vec3 pos = new Vec3(
                     NumericValue.asNumber(v1).getDouble(),

@@ -7,6 +7,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
+import org.jspecify.annotations.NonNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -33,7 +34,7 @@ public abstract class FallingBlockEntityMixin extends Entity {
     }
 
     @Override
-    public void remove(Entity.RemovalReason arg) // reason
+    public void remove(Entity.@NonNull RemovalReason arg) // reason
     {
         super.remove(arg);
         if (LoggerRegistry.__fallingBlocks && this.logHelper != null)

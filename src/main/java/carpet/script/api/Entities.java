@@ -49,7 +49,7 @@ public class Entities {
                 Player closestPlayer = ((CarpetContext) c).level().getNearestPlayer(pos.x, pos.y, pos.z, -1.0, EntitySelector.ENTITY_STILL_ALIVE);
                 return EntityValue.of(closestPlayer);
             }
-            String playerName = lv.get(0).getString();
+            String playerName = lv.getFirst().getString();
             return switch (playerName) {
                 case "all" -> {
                     List<Value> ret = new ArrayList<>();
@@ -76,7 +76,7 @@ public class Entities {
             if (lv.size() < 2) {
                 throw new InternalExpressionException("'spawn' function takes mob name, and position to spawn");
             }
-            String entityString = lv.get(0).getString();
+            String entityString = lv.getFirst().getString();
             Identifier entityId;
             try {
                 entityId = Identifier.read(new StringReader(entityString));
@@ -125,7 +125,7 @@ public class Entities {
 
         expression.addContextFunction("entity_id", 1, (c, t, lv) ->
         {
-            Value who = lv.get(0);
+            Value who = lv.getFirst();
             if (who instanceof final NumericValue numericValue) {
                 return EntityValue.of(((CarpetContext) c).level().getEntity((int) numericValue.getLong()));
             }
@@ -134,7 +134,7 @@ public class Entities {
 
         expression.addContextFunction("entity_list", 1, (c, t, lv) ->
         {
-            String who = lv.get(0).getString();
+            String who = lv.getFirst().getString();
             CommandSourceStack source = ((CarpetContext) c).source();
             EntityValue.EntityClassDescriptor eDesc = EntityValue.getEntityDescriptor(who, source.getServer());
             List<? extends Entity> entityList = source.getLevel().getEntities(eDesc.directType, eDesc.filteringPredicate);
@@ -146,7 +146,7 @@ public class Entities {
             if (lv.size() < 3) {
                 throw new InternalExpressionException("'entity_area' requires entity type, center and range arguments");
             }
-            String who = lv.get(0).getString();
+            String who = lv.getFirst().getString();
             CarpetContext cc = (CarpetContext) c;
             Vector3Argument centerLocator = Vector3Argument.findIn(lv, 1, false, true);
 
@@ -173,7 +173,7 @@ public class Entities {
 
         expression.addContextFunction("entity_selector", -1, (c, t, lv) ->
         {
-            String selector = lv.get(0).getString();
+            String selector = lv.getFirst().getString();
             List<Value> retlist = new ArrayList<>();
             for (Entity e : EntityValue.getEntitiesFromSelector(((CarpetContext) c).source(), selector)) {
                 retlist.add(new EntityValue(e));
@@ -222,7 +222,7 @@ public class Entities {
             if (lv.size() > 1) {
                 throw new InternalExpressionException("'entity_types' requires one or no arguments");
             }
-            String desc = (lv.size() == 1) ? lv.get(0).getString() : "*";
+            String desc = (lv.size() == 1) ? lv.getFirst().getString() : "*";
             return EntityValue.getEntityDescriptor(desc, ((CarpetContext) c).server()).listValue(((CarpetContext) c).registryAccess());
         });
 
@@ -231,13 +231,13 @@ public class Entities {
             if (lv.size() < 2) {
                 throw new InternalExpressionException("'entity_load_handler' required the entity type, and a function to call");
             }
-            Value entityValue = lv.get(0);
+            Value entityValue = lv.getFirst();
             List<String> descriptors = (entityValue instanceof final ListValue list)
                     ? list.getItems().stream().map(Value::getString).toList()
                     : Collections.singletonList(entityValue.getString());
             Set<EntityType<? extends Entity>> types = new HashSet<>();
             descriptors.forEach(s -> types.addAll(EntityValue.getEntityDescriptor(s, ((CarpetContext) c).server()).types));
-            FunctionArgument funArg = FunctionArgument.findIn(c, expression.module, lv, 1, true, false);
+            FunctionArgument funArg = FunctionArgument.findIn(c, expression.module, lv, 1, true);
             CarpetEventServer events = ((CarpetScriptHost) c.host).scriptServer().events;
             if (funArg.function == null) {
                 types.forEach(et -> events.removeBuiltInEvent(CarpetEventServer.Event.getEntityHandlerEventName(et), (CarpetScriptHost) c.host));
@@ -259,7 +259,7 @@ public class Entities {
             }
             String what = lv.get(1).getString();
 
-            FunctionArgument funArg = FunctionArgument.findIn(c, expression.module, lv, 2, true, false);
+            FunctionArgument funArg = FunctionArgument.findIn(c, expression.module, lv, 2, true);
 
             ev.setEvent((CarpetContext) c, what, funArg.function, funArg.args);
 

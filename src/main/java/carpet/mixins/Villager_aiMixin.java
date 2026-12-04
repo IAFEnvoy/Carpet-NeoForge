@@ -62,7 +62,7 @@ public abstract class Villager_aiMixin extends AbstractVillager {
         if (MobAI.isTracking(this, MobAI.TrackingType.IRON_GOLEM_SPAWNING)) {
             long time;
             Optional<Boolean> last_seen = this.brain.getMemory(MemoryModuleType.GOLEM_DETECTED_RECENTLY);
-            if (!last_seen.isPresent()) {
+            if (last_seen.isEmpty()) {
                 time = 0;
             } else {
                 time = this.brain.getTimeUntilExpiry(MemoryModuleType.GOLEM_DETECTED_RECENTLY);

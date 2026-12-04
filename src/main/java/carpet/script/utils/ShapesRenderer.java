@@ -64,8 +64,8 @@ public class ShapesRenderer {
 
     private final Map<String, BiFunction<Minecraft, ShapeDispatcher.ExpiringShape, RenderedShape<? extends ShapeDispatcher.ExpiringShape>>> renderedShapes
             = new HashMap<>() {{
-        put("line", RenderedLine::new);
-        put("box", RenderedBox::new);
+        this.put("line", RenderedLine::new);
+        this.put("box", RenderedBox::new);
         this.put("sphere", RenderedSphere::new);
         this.put("cylinder", RenderedCylinder::new);
         this.put("label", RenderedText::new);
@@ -109,7 +109,7 @@ public class ShapesRenderer {
     }
 
     public void render(RenderBuffers renderBuffers, LevelRenderState cameraa, Matrix4fc matrix4f, float partialTick) {
-        Runnable token = Carpet.startProfilerSection("Scarpet client");
+        Runnable token = Carpet.startProfilerSection("Script client");
         // posestack is not needed anymore - left as TODO to cleanup later
         PoseStack matrices = new PoseStack();
 
@@ -209,7 +209,7 @@ public class ShapesRenderer {
     }
 
     public void addShapes(ListTag tag) {
-        Runnable token = Carpet.startProfilerSection("Scarpet client");
+        Runnable token = Carpet.startProfilerSection("Script client");
         for (int i = 0, count = tag.size(); i < count; i++) {
             this.addShape(tag.getCompound(i).orElseThrow());
         }
@@ -224,7 +224,7 @@ public class ShapesRenderer {
         BiFunction<Minecraft, ShapeDispatcher.ExpiringShape, RenderedShape<? extends ShapeDispatcher.ExpiringShape>> shapeFactory;
         shapeFactory = this.renderedShapes.get(tag.getString("shape").orElseThrow());
         if (shapeFactory == null) {
-            CarpetScriptServer.LOG.info("Unrecognized shape: " + tag.getString("shape"));
+            CarpetScriptServer.LOG.info("Unrecognized shape: {}", tag.getString("shape"));
         } else {
             RenderedShape<?> rshape = shapeFactory.apply(this.client, shape);
             ResourceKey<Level> dim = shape.shapeDimension;
@@ -247,7 +247,7 @@ public class ShapesRenderer {
     }
 
     public void renewShapes() {
-        Runnable token = Carpet.startProfilerSection("Scarpet client");
+        Runnable token = Carpet.startProfilerSection("Script client");
         this.shapes.values().forEach(el -> el.values().forEach(shape -> shape.expiryTick++));
         this.labels.values().forEach(el -> el.values().forEach(shape -> shape.expiryTick++));
 
@@ -522,7 +522,7 @@ public class ShapesRenderer {
             try {
                 this.shape.value = ((ShapeDispatcher.DisplayedText) rshape.shape).value;
             } catch (ClassCastException ignored) {
-                CarpetScriptServer.LOG.error("shape " + rshape.shape.getClass() + " cannot cast to a Label");
+                CarpetScriptServer.LOG.error("shape {} cannot cast to a Label", rshape.shape.getClass());
             }
         }
     }

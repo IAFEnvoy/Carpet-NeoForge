@@ -3,7 +3,6 @@ package carpet.script.exception;
 import carpet.script.Context;
 import carpet.script.Expression;
 import carpet.script.Token;
-import carpet.script.external.Carpet;
 import carpet.script.value.FunctionValue;
 import org.jspecify.annotations.Nullable;
 
@@ -19,10 +18,6 @@ public class ExpressionException extends StacklessRuntimeException implements Re
     public final List<FunctionValue> stack = new ArrayList<>();
     private final Supplier<String> lazyMessage;
     private String cachedMessage = null;
-
-    public static void prepareForDoom() {
-        Carpet.Messenger_compose("foo bar");
-    }
 
     public ExpressionException(Context c, Expression e, String message) {
         this(c, e, Token.NONE, message);

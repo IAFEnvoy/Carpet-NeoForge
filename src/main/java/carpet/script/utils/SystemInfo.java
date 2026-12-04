@@ -22,20 +22,20 @@ import java.util.function.Function;
 
 public class SystemInfo {
     private static final Map<String, Function<CarpetContext, Value>> options = new HashMap<>() {{
-        put("app_name", c ->
+        this.put("app_name", c ->
         {
             String name = c.host.getName();
             return name == null ? Value.NULL : new StringValue(name);
         });
-        put("app_list", c -> ListValue.wrap(((CarpetScriptHost) c.host).scriptServer().modules.keySet().stream().filter(Objects::nonNull).map(StringValue::new)));
-        put("app_scope", c -> StringValue.of((c.host).isPerUser() ? "player" : "global"));
-        put("app_players", c -> ListValue.wrap(c.host.getUserList().stream().map(StringValue::new)));
+        this.put("app_list", c -> ListValue.wrap(((CarpetScriptHost) c.host).scriptServer().modules.keySet().stream().filter(Objects::nonNull).map(StringValue::new)));
+        this.put("app_scope", c -> StringValue.of((c.host).isPerUser() ? "player" : "global"));
+        this.put("app_players", c -> ListValue.wrap(c.host.getUserList().stream().map(StringValue::new)));
 
-        put("world_name", c -> new StringValue(c.server().getWorldData().getLevelName()));
-        put("world_seed", c -> new NumericValue(c.level().getSeed()));
-        put("server_motd", c -> StringValue.of(c.server().getMotd()));
-        put("world_path", c -> StringValue.of(c.server().getWorldPath(LevelResource.ROOT).toString()));
-        put("world_folder", c -> {
+        this.put("world_name", c -> new StringValue(c.server().getWorldData().getLevelName()));
+        this.put("world_seed", c -> new NumericValue(c.level().getSeed()));
+        this.put("server_motd", c -> StringValue.of(c.server().getMotd()));
+        this.put("world_path", c -> StringValue.of(c.server().getWorldPath(LevelResource.ROOT).toString()));
+        this.put("world_folder", c -> {
             Path serverPath = c.server().getWorldPath(LevelResource.ROOT);
             int nodeCount = serverPath.getNameCount();
             if (nodeCount < 2) {
@@ -44,28 +44,28 @@ public class SystemInfo {
             String tlf = serverPath.getName(nodeCount - 2).toString();
             return StringValue.of(tlf);
         });
-        put("world_dimensions", c -> ListValue.wrap(c.server().levelKeys().stream().map(k -> ValueConversions.of(k.identifier()))));
-        put("world_spawn_point", c -> ValueConversions.of(c.server().overworld().getLevelData().getRespawnData().pos()));
+        this.put("world_dimensions", c -> ListValue.wrap(c.server().levelKeys().stream().map(k -> ValueConversions.of(k.identifier()))));
+        this.put("world_spawn_point", c -> ValueConversions.of(c.server().overworld().getLevelData().getRespawnData().pos()));
 
-        put("world_bottom", c -> new NumericValue(c.level().getMinY()));
+        this.put("world_bottom", c -> new NumericValue(c.level().getMinY()));
 
-        put("world_top", c -> new NumericValue(c.level().getMaxY()));
+        this.put("world_top", c -> new NumericValue(c.level().getMaxY()));
 
-        put("world_center", c -> {
+        this.put("world_center", c -> {
             WorldBorder worldBorder = c.level().getWorldBorder();
             return ListValue.fromTriple(worldBorder.getCenterX(), 0, worldBorder.getCenterZ());
         });
 
-        put("world_size", c -> new NumericValue(c.level().getWorldBorder().getSize() / 2));
+        this.put("world_size", c -> new NumericValue(c.level().getWorldBorder().getSize() / 2));
 
-        put("world_max_size", c -> new NumericValue(c.level().getWorldBorder().getAbsoluteMaxSize()));
+        this.put("world_max_size", c -> new NumericValue(c.level().getWorldBorder().getAbsoluteMaxSize()));
 
-        put("world_time", c -> new NumericValue(c.level().getGameTime()));
+        this.put("world_time", c -> new NumericValue(c.level().getGameTime()));
 
-        put("game_difficulty", c -> StringValue.of(c.server().getWorldData().getDifficulty().getSerializedName()));
-        put("game_hardcore", c -> BooleanValue.of(c.server().getWorldData().isHardcore()));
+        this.put("game_difficulty", c -> StringValue.of(c.server().getWorldData().getDifficulty().getSerializedName()));
+        this.put("game_hardcore", c -> BooleanValue.of(c.server().getWorldData().isHardcore()));
         this.put("game_storage_format", c -> StringValue.of(c.server().getWorldData().getStorageVersionName(c.server().getWorldData().getVersion())));
-        put("game_default_gamemode", c -> StringValue.of(c.server().getDefaultGameType().getName()));
+        this.put("game_default_gamemode", c -> StringValue.of(c.server().getDefaultGameType().getName()));
         this.put("game_max_players", c -> new NumericValue(c.server().getMaxPlayers()));
         this.put("game_view_distance", c -> new NumericValue(c.server().getPlayerList().getViewDistance()));
         this.put("game_mod_name", c -> StringValue.of(c.server().getServerModName()));

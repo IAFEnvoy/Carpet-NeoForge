@@ -25,8 +25,7 @@ import java.util.OptionalLong;
 import java.util.function.BinaryOperator;
 import java.util.function.Supplier;
 
-public class SnoopyCommandSource extends CommandSourceStack
-{
+public class SnoopyCommandSource extends CommandSourceStack {
     private final CommandSource output;
     private final Vec3 position;
     private final ServerLevel world;
@@ -46,8 +45,7 @@ public class SnoopyCommandSource extends CommandSourceStack
 
     private final TaskChainer taskChainer;
 
-    public SnoopyCommandSource(CommandSourceStack original, Component[] error, List<Component> chatOutput, OptionalLong[] returnValue)
-    {
+    public SnoopyCommandSource(CommandSourceStack original, Component[] error, List<Component> chatOutput, OptionalLong[] returnValue) {
         super(CommandSource.NULL, original.getPosition(), original.getRotation(), original.getLevel(), Vanilla.MinecraftServer_getRunPermissionLevel(original.getServer()),
                 original.getTextName(), original.getDisplayName(), original.getServer(), original.getEntity()
                 //,false ,(b, i) -> returnValue[0] = OptionalLong.of(i), EntityAnchorArgument.Anchor.FEET, CommandSigningContext.ANONYMOUS, TaskChainer.immediate(original.getServer())
@@ -70,8 +68,7 @@ public class SnoopyCommandSource extends CommandSourceStack
         ((CommandSourceStackInterface) this).setupPrivates(false, (b, i) -> returnValue[0] = OptionalLong.of(i), EntityAnchorArgument.Anchor.FEET, CommandSigningContext.ANONYMOUS, TaskChainer.immediate(original.getServer()));
     }
 
-    public SnoopyCommandSource(ServerPlayer player, Component[] error, List<Component> output, int [] result)
-    {
+    public SnoopyCommandSource(ServerPlayer player, Component[] error, List<Component> output, int[] result) {
         super(player.commandSource(), player.position(), player.getRotationVector(),
                 player.level() instanceof final ServerLevel serverLevel ? serverLevel : null,
                 player.level().getServer().getProfilePermissions(player.nameAndId()), player.getName().getString(), player.getDisplayName(),
@@ -96,11 +93,10 @@ public class SnoopyCommandSource extends CommandSourceStack
 
     private SnoopyCommandSource(CommandSource output, Vec3 pos, Vec2 rot, ServerLevel world, PermissionSet level, String simpleName, Component name, MinecraftServer server, @Nullable Entity entity, CommandResultCallback consumer, EntityAnchorArgument.Anchor entityAnchor, CommandSigningContext context, TaskChainer chainer,
                                 Component[] error, List<Component> chatOutput
-    )
-    {
+    ) {
         super(output, pos, rot, world, level,
                 simpleName, name, server, entity
-               // , false, consumer, entityAnchor, context, chainer
+                // , false, consumer, entityAnchor, context, chainer
         );
         this.output = output;
         this.position = pos;
@@ -121,32 +117,27 @@ public class SnoopyCommandSource extends CommandSourceStack
     }
 
     @Override
-    public CommandSourceStack withEntity(Entity entity)
-    {
-        return new SnoopyCommandSource(output, position, rotation, world, level, entity.getName().getString(), entity.getDisplayName(), server, entity, resultConsumer, entityAnchor, signingContext, taskChainer, error, chatOutput);
+    public CommandSourceStack withEntity(Entity entity) {
+        return new SnoopyCommandSource(this.output, this.position, this.rotation, this.world, this.level, entity.getName().getString(), entity.getDisplayName(), this.server, entity, this.resultConsumer, this.entityAnchor, this.signingContext, this.taskChainer, this.error, this.chatOutput);
     }
 
     @Override
-    public CommandSourceStack withPosition(Vec3 position)
-    {
-        return new SnoopyCommandSource(output, position, rotation, world, level, simpleName, name, server, entity, resultConsumer, entityAnchor, signingContext, taskChainer, error, chatOutput);
+    public CommandSourceStack withPosition(Vec3 position) {
+        return new SnoopyCommandSource(this.output, position, this.rotation, this.world, this.level, this.simpleName, this.name, this.server, this.entity, this.resultConsumer, this.entityAnchor, this.signingContext, this.taskChainer, this.error, this.chatOutput);
     }
 
     @Override
-    public CommandSourceStack withRotation(Vec2 rotation)
-    {
-        return new SnoopyCommandSource(output, position, rotation, world, level, simpleName, name, server, entity, resultConsumer, entityAnchor, signingContext, taskChainer, error, chatOutput);
+    public CommandSourceStack withRotation(Vec2 rotation) {
+        return new SnoopyCommandSource(this.output, this.position, rotation, this.world, this.level, this.simpleName, this.name, this.server, this.entity, this.resultConsumer, this.entityAnchor, this.signingContext, this.taskChainer, this.error, this.chatOutput);
     }
 
     @Override
-    public CommandSourceStack withCallback(CommandResultCallback consumer)
-    {
-        return new SnoopyCommandSource(output, position, rotation, world, level, simpleName, name, server, entity, consumer, entityAnchor, signingContext, taskChainer, error, chatOutput);
+    public CommandSourceStack withCallback(CommandResultCallback consumer) {
+        return new SnoopyCommandSource(this.output, this.position, this.rotation, this.world, this.level, this.simpleName, this.name, this.server, this.entity, consumer, this.entityAnchor, this.signingContext, this.taskChainer, this.error, this.chatOutput);
     }
 
     @Override
-    public CommandSourceStack withCallback(CommandResultCallback consumer, BinaryOperator<CommandResultCallback> binaryOperator)
-    {
+    public CommandSourceStack withCallback(CommandResultCallback consumer, BinaryOperator<CommandResultCallback> binaryOperator) {
         CommandResultCallback resultConsumer = binaryOperator.apply(this.resultConsumer, consumer);
         return this.withCallback(resultConsumer);
     }
@@ -156,40 +147,34 @@ public class SnoopyCommandSource extends CommandSourceStack
     //public ServerCommandSource withSilent() { return this; }
 
     @Override
-    public CommandSourceStack withPermission(PermissionSet level)
-    {
+    public CommandSourceStack withPermission(PermissionSet level) {
         return this;
     }
 
     @Override
-    public CommandSourceStack withMaximumPermission(PermissionSet level)
-    {
+    public CommandSourceStack withMaximumPermission(PermissionSet level) {
         return this;
     }
 
     @Override
-    public CommandSourceStack withAnchor(EntityAnchorArgument.Anchor anchor)
-    {
-        return new SnoopyCommandSource(output, position, rotation, world, level, simpleName, name, server, entity, resultConsumer, anchor, signingContext, taskChainer, error, chatOutput);
+    public CommandSourceStack withAnchor(EntityAnchorArgument.Anchor anchor) {
+        return new SnoopyCommandSource(this.output, this.position, this.rotation, this.world, this.level, this.simpleName, this.name, this.server, this.entity, this.resultConsumer, anchor, this.signingContext, this.taskChainer, this.error, this.chatOutput);
     }
 
     @Override
-    public CommandSourceStack withSigningContext(CommandSigningContext commandSigningContext, TaskChainer taskChainer)
-    {
-        return new SnoopyCommandSource(output, position, rotation, world, level, simpleName, name, server, entity, resultConsumer, entityAnchor, commandSigningContext, taskChainer, error, chatOutput);
+    public CommandSourceStack withSigningContext(CommandSigningContext commandSigningContext, TaskChainer taskChainer) {
+        return new SnoopyCommandSource(this.output, this.position, this.rotation, this.world, this.level, this.simpleName, this.name, this.server, this.entity, this.resultConsumer, this.entityAnchor, commandSigningContext, taskChainer, this.error, this.chatOutput);
     }
 
     @Override
-    public CommandSourceStack withLevel(ServerLevel world)
-    {
+    public CommandSourceStack withLevel(ServerLevel world) {
         double d = DimensionType.getTeleportationScale(this.world.dimensionType(), world.dimensionType());
         Vec3 position = new Vec3(this.position.x * d, this.position.y, this.position.z * d);
-        return new SnoopyCommandSource(output, position, rotation, world, level, simpleName, name, server, entity, resultConsumer, entityAnchor, signingContext, taskChainer, error, chatOutput);
+        return new SnoopyCommandSource(this.output, position, this.rotation, world, this.level, this.simpleName, this.name, this.server, this.entity, this.resultConsumer, this.entityAnchor, this.signingContext, this.taskChainer, this.error, this.chatOutput);
     }
 
     @Override
-    public CommandSourceStack facing(Vec3 position)
-    {
+    public CommandSourceStack facing(Vec3 position) {
         Vec3 vec3d = this.entityAnchor.apply(this);
         double d = position.x - vec3d.x;
         double e = position.y - vec3d.y;
@@ -201,14 +186,12 @@ public class SnoopyCommandSource extends CommandSourceStack
     }
 
     @Override
-    public void sendFailure(Component message)
-    {
-        error[0] = message;
+    public void sendFailure(Component message) {
+        this.error[0] = message;
     }
 
     @Override
-    public void sendSuccess(Supplier<Component> message, boolean broadcastToOps)
-    {
-        chatOutput.add(message.get());
+    public void sendSuccess(Supplier<Component> message, boolean broadcastToOps) {
+        this.chatOutput.add(message.get());
     }
 }

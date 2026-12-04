@@ -40,12 +40,6 @@ public @interface Rule {
     boolean strict() default true;
 
     /**
-     * If specified, the rule will automatically enable or disable
-     * a builtin Scarpet Rule App with this name.
-     */
-    String appSource() default "";
-
-    /**
      * The class of the validator checked right before the rule is changed, using the returned value as the new value to set, or cancel the change if null is returned.
      */
     @SuppressWarnings("rawtypes")

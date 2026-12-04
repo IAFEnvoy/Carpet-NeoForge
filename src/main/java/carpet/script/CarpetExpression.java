@@ -1,11 +1,6 @@
 package carpet.script;
 
-import carpet.script.annotation.AnnotationParser;
-import carpet.script.api.*;
 import carpet.script.exception.CarpetExpressionException;
-import carpet.script.exception.ExpressionException;
-import carpet.script.external.Carpet;
-import carpet.script.external.Vanilla;
 import carpet.script.value.BlockValue;
 import carpet.script.value.EntityValue;
 import carpet.script.value.NumericValue;
@@ -13,136 +8,56 @@ import carpet.script.value.Value;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
-import org.apache.commons.lang3.tuple.Pair;
 import org.jspecify.annotations.Nullable;
 
-import java.util.List;
+import java.util.Map;
 
-public class CarpetExpression {
+public final class CarpetExpression {
     private final CommandSourceStack source;
     private final BlockPos origin;
     private final Expression expr;
+    private final String code;
 
-    // these are for extensions
-    public Expression getExpr() {
+    Expression getExpr() {
         return this.expr;
-    }
-
-    public CommandSourceStack getSource() {
-        return this.source;
-    }
-
-    public BlockPos getOrigin() {
-        return this.origin;
     }
 
     public CarpetExpression(@Nullable Module module, String expression, CommandSourceStack source, BlockPos origin) {
         this.origin = origin;
         this.source = source;
-        this.expr = new Expression(expression);
-        this.expr.asAModule(module);
-
-        WorldAccess.apply(this.expr);
-        Entities.apply(this.expr);
-        Inventories.apply(this.expr);
-        BlockIterators.apply(this.expr);
-        Auxiliary.apply(this.expr);
-        Threading.apply(this.expr);
-        Scoreboards.apply(this.expr);
-        Monitoring.apply(this.expr);
-        AnnotationParser.apply(this.expr);
-        Carpet.handleExtensionsAPI(this);
+        this.code = expression;
+        this.expr = new Expression(module, expression);
     }
 
-    public boolean fillAndScanCommand(ScriptHost host, int x, int y, int z) {
-        CarpetScriptServer scriptServer = (CarpetScriptServer) host.scriptServer();
-        if (scriptServer.stopAll) {
-            return false;
-        }
-        try {
-            Context context = new CarpetContext(host, this.source, this.origin).
-                    with("x", (c, t) -> new NumericValue(x - this.origin.getX()).bindTo("x")).
-                    with("y", (c, t) -> new NumericValue(y - this.origin.getY()).bindTo("y")).
-                    with("z", (c, t) -> new NumericValue(z - this.origin.getZ()).bindTo("z")).
-                    with("_", (c, t) -> new BlockValue(null, this.source.getLevel(), new BlockPos(x, y, z)).bindTo("_"));
-            Entity e = this.source.getEntity();
-            if (e == null) {
-                Value nullPlayer = Value.NULL.reboundedTo("p");
-                context.with("p", (cc, tt) -> nullPlayer);
-            } else {
-                Value playerValue = new EntityValue(e).bindTo("p");
-                context.with("p", (cc, tt) -> playerValue);
-            }
-            return scriptServer.events.handleEvents.getWhileDisabled(() -> this.expr.executeAndEvaluate(
-                    context,
-                    Vanilla.ScriptServer_scriptOptimizations(scriptServer.server),
-                    host.loadOverrides,
-                    Vanilla.ScriptServer_scriptDebugging(scriptServer.server) ? CarpetScriptServer.LOG::info : null
-            ).getLeft().getBoolean());
-        } catch (ExpressionException e) {
-            throw new CarpetExpressionException(e.getMessage(), e.stack);
-        } catch (ArithmeticException ae) {
-            throw new CarpetExpressionException("Math doesn't compute... " + ae.getMessage(), null);
-        } catch (StackOverflowError soe) {
-            throw new CarpetExpressionException("Your thoughts are too deep", null);
-        }
+    Map<String, String> apiGroups() {
+        return this.expr.functionGroups();
     }
 
-    public Pair<Value, Expression.ExpressionNode> scriptRunCommand(ScriptHost host, BlockPos pos) {
-        CarpetScriptServer scriptServer = (CarpetScriptServer) host.scriptServer();
-        if (scriptServer.stopAll) {
-            throw new CarpetExpressionException("SCRIPTING PAUSED (unpause with /script resume)", null);
+    public Value runJavaScript(CarpetScriptHost host, BlockPos pos, boolean loadModule) {
+        if (host.scriptServer().stopAll) {
+            throw new CarpetExpressionException("Scripting is paused (use /script resume)", null);
         }
-        try {
-            Context context = new CarpetContext(host, this.source, this.origin).
-                    with("x", (c, t) -> new NumericValue(pos.getX() - this.origin.getX()).bindTo("x")).
-                    with("y", (c, t) -> new NumericValue(pos.getY() - this.origin.getY()).bindTo("y")).
-                    with("z", (c, t) -> new NumericValue(pos.getZ() - this.origin.getZ()).bindTo("z"));
-            Entity e = this.source.getEntity();
-            if (e == null) {
-                Value nullPlayer = Value.NULL.reboundedTo("p");
-                context.with("p", (cc, tt) -> nullPlayer);
-            } else {
-                Value playerValue = new EntityValue(e).bindTo("p");
-                context.with("p", (cc, tt) -> playerValue);
-            }
-            return scriptServer.events.handleEvents.getWhileDisabled(() -> this.expr.executeAndEvaluate(
-                    context,
-                    Vanilla.ScriptServer_scriptOptimizations(scriptServer.server),
-                    host.loadOverrides,
-                    Vanilla.ScriptServer_scriptDebugging(scriptServer.server) ? CarpetScriptServer.LOG::info : null
-            ));
-        } catch (ExpressionException e) {
-            throw new CarpetExpressionException(e.getMessage(), e.stack);
-        } catch (ArithmeticException ae) {
-            throw new CarpetExpressionException("Math doesn't compute... " + ae.getMessage(), null);
-        } catch (StackOverflowError soe) {
-            throw new CarpetExpressionException("Your thoughts are too deep", null);
-        }
+        CarpetContext context = new CarpetContext(host, this.source, this.origin);
+        setPosition(context, this.source, this.origin, pos);
+        return host.scriptServer().events.handleEvents.getWhileDisabled(
+                () -> host.javaScript().evaluate(this, context, this.code, loadModule));
     }
 
-    public List<Token> explain(ScriptHost host, @Nullable String code, @Nullable String method, @Nullable String style, BlockPos pos) {
-        CarpetScriptServer scriptServer = (CarpetScriptServer) host.scriptServer();
-        try {
-            Context context = new CarpetContext(host, this.source, this.origin).
-                    with("x", (c, t) -> new NumericValue(pos.getX() - this.origin.getX()).bindTo("x")).
-                    with("y", (c, t) -> new NumericValue(pos.getY() - this.origin.getY()).bindTo("y")).
-                    with("z", (c, t) -> new NumericValue(pos.getZ() - this.origin.getZ()).bindTo("z"));
-            Entity e = this.source.getEntity();
-            if (e == null) {
-                Value nullPlayer = Value.NULL.reboundedTo("p");
-                context.with("p", (cc, tt) -> nullPlayer);
-            } else {
-                Value playerValue = new EntityValue(e).bindTo("p");
-                context.with("p", (cc, tt) -> playerValue);
-            }
-            return scriptServer.events.handleEvents.getWhileDisabled(() -> this.expr.explain(context, code, method, style));
-        } catch (ExpressionException e) {
-            throw new CarpetExpressionException(e.getMessage(), e.stack);
-        } catch (ArithmeticException ae) {
-            throw new CarpetExpressionException("Math doesn't compute... " + ae.getMessage(), null);
-        } catch (StackOverflowError soe) {
-            throw new CarpetExpressionException("Your thoughts are too deep", null);
-        }
+    boolean scanJavaScript(CarpetScriptHost host, BlockPos pos) {
+        if (host.scriptServer().stopAll) return false;
+        CarpetContext context = new CarpetContext(host, this.source, this.origin);
+        setPosition(context, this.source, this.origin, pos);
+        context.with("_", (c, t) -> new BlockValue(null, this.source.getLevel(), pos));
+        return host.scriptServer().events.handleEvents.getWhileDisabled(
+                () -> host.javaScript().evaluate(this, context, this.code, false).getBoolean());
     }
+
+    static void setPosition(CarpetContext context, CommandSourceStack source, BlockPos origin, BlockPos pos) {
+        context.with("x", (c, t) -> new NumericValue(pos.getX() - origin.getX()));
+        context.with("y", (c, t) -> new NumericValue(pos.getY() - origin.getY()));
+        context.with("z", (c, t) -> new NumericValue(pos.getZ() - origin.getZ()));
+        Entity entity = source.getEntity();
+        context.with("p", (c, t) -> entity == null ? Value.NULL : new EntityValue(entity));
+    }
+
 }

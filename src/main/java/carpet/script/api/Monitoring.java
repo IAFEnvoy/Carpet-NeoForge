@@ -5,12 +5,11 @@ import carpet.script.Expression;
 import carpet.script.exception.InternalExpressionException;
 import carpet.script.external.Vanilla;
 import carpet.script.utils.SystemInfo;
-import carpet.script.value.ListValue;
-import carpet.script.value.MapValue;
-import carpet.script.value.NumericValue;
-import carpet.script.value.StringValue;
-import carpet.script.value.Value;
+import carpet.script.value.*;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.NaturalSpawner;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -19,28 +18,19 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.level.NaturalSpawner;
-
-public class Monitoring
-{
+public class Monitoring {
     private static final Map<String, MobCategory> MOB_CATEGORY_MAP = Arrays.stream(MobCategory.values()).collect(Collectors.toMap(MobCategory::getName, Function.identity()));
 
-    public static void apply(Expression expression)
-    {
+    public static void apply(Expression expression) {
         expression.addContextFunction("system_info", -1, (c, t, lv) ->
         {
-            if (lv.isEmpty())
-            {
+            if (lv.isEmpty()) {
                 return SystemInfo.getAll();
             }
-            if (lv.size() == 1)
-            {
-                String what = lv.get(0).getString();
+            if (lv.size() == 1) {
+                String what = lv.getFirst().getString();
                 Value res = SystemInfo.get(what, (CarpetContext) c);
-                if (res == null)
-                {
+                if (res == null) {
                     throw new InternalExpressionException("Unknown option for 'system_info': " + what);
                 }
                 return res;
@@ -53,17 +43,14 @@ public class Monitoring
             CarpetContext cc = (CarpetContext) c;
             ServerLevel world = cc.level();
             NaturalSpawner.SpawnState info = world.getChunkSource().getLastSpawnState();
-            if (info == null)
-            {
+            if (info == null) {
                 return Value.NULL;
             }
             Object2IntMap<MobCategory> mobcounts = info.getMobCategoryCounts();
             int chunks = info.getSpawnableChunkCount();
-            if (lv.isEmpty())
-            {
+            if (lv.isEmpty()) {
                 Map<Value, Value> retDict = new HashMap<>();
-                for (MobCategory category : mobcounts.keySet())
-                {
+                for (MobCategory category : mobcounts.keySet()) {
                     int currentCap = category.getMaxInstancesPerChunk() * chunks / Vanilla.NaturalSpawner_MAGIC_NUMBER();
                     retDict.put(
                             new StringValue(category.getSerializedName().toLowerCase(Locale.ROOT)),
@@ -74,10 +61,9 @@ public class Monitoring
                 }
                 return MapValue.wrap(retDict);
             }
-            String catString = lv.get(0).getString();
+            String catString = lv.getFirst().getString();
             MobCategory cat = MOB_CATEGORY_MAP.get(catString.toLowerCase(Locale.ROOT));
-            if (cat == null)
-            {
+            if (cat == null) {
                 throw new InternalExpressionException("Unreconized mob category: " + catString);
             }
             return ListValue.of(

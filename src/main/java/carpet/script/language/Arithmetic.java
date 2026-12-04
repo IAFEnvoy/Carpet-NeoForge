@@ -13,7 +13,7 @@ public class Arithmetic {
     public static final Value euler = new NumericValue(Math.E);
 
     public static void apply(Expression expression) {
-        expression.addTypedContextFunction("not", 1, Context.Type.BOOLEAN, (c, t, lv) -> BooleanValue.of(lv.get(0).getBoolean()));
+        expression.addTypedContextFunction("not", 1, Context.Type.BOOLEAN, (c, t, lv) -> BooleanValue.of(lv.getFirst().getBoolean()));
         expression.addUnaryFunction("fact", v ->
         {
             long number = NumericValue.asNumber(v).getLong();
@@ -96,8 +96,8 @@ public class Arithmetic {
                 throw new InternalExpressionException("'max' requires at least one parameter");
             }
             Value max = null;
-            if (lv.size() == 1 && lv.get(0) instanceof ListValue) {
-                lv = ((ListValue) lv.get(0)).getItems();
+            if (lv.size() == 1 && lv.getFirst() instanceof ListValue) {
+                lv = ((ListValue) lv.getFirst()).getItems();
             }
             for (Value parameter : lv) {
                 if (max == null || parameter.compareTo(max) > 0) {
@@ -113,8 +113,8 @@ public class Arithmetic {
                 throw new InternalExpressionException("'min' requires at least one parameter");
             }
             Value min = null;
-            if (lv.size() == 1 && lv.get(0) instanceof ListValue) {
-                lv = ((ListValue) lv.get(0)).getItems();
+            if (lv.size() == 1 && lv.getFirst() instanceof ListValue) {
+                lv = ((ListValue) lv.getFirst()).getItems();
             }
             for (Value parameter : lv) {
                 if (min == null || parameter.compareTo(min) < 0) {

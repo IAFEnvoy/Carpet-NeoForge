@@ -1,8 +1,6 @@
 package carpet.script.command;
 
 import carpet.script.CarpetScriptHost;
-import carpet.script.value.FunctionValue;
-import com.google.common.collect.Lists;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
@@ -55,14 +53,6 @@ public class CommandToken implements Comparable<CommandToken> {
             elements.add(tok);
         }
         return elements;
-    }
-
-    public static String specFromSignature(FunctionValue function) {
-        List<String> tokens = Lists.newArrayList(function.getString());
-        for (String arg : function.getArguments()) {
-            tokens.add("<" + arg + ">");
-        }
-        return String.join(" ", tokens);
     }
 
     public ArgumentBuilder<CommandSourceStack, ?> getCommandNode(CarpetScriptHost host) throws CommandSyntaxException {

@@ -24,8 +24,6 @@ public abstract class ScriptHost {
     private final ScriptServer scriptServer;
     protected boolean inTermination = false;
     public boolean strict;
-    public Expression.LoadOverride loadOverrides;
-    public Expression.@Nullable ExpressionNode root;
 
 
     public Random getRandom(long aLong) {
@@ -71,15 +69,9 @@ public abstract class ScriptHost {
 
         public void setImportsBasedOn(ScriptHost host, ModuleData other) {
             // fixing imports
-            other.functionImports.forEach((name, targetData) -> {
-                this.functionImports.put(name, host.moduleData.get(targetData.parent));
-            });
-            other.globalsImports.forEach((name, targetData) -> {
-                this.globalsImports.put(name, host.moduleData.get(targetData.parent));
-            });
-            other.futureImports.forEach((name, targetData) -> {
-                this.futureImports.put(name, host.moduleData.get(targetData.parent));
-            });
+            other.functionImports.forEach((name, targetData) -> this.functionImports.put(name, host.moduleData.get(targetData.parent)));
+            other.globalsImports.forEach((name, targetData) -> this.globalsImports.put(name, host.moduleData.get(targetData.parent)));
+            other.futureImports.forEach((name, targetData) -> this.futureImports.put(name, host.moduleData.get(targetData.parent)));
 
         }
 
@@ -118,13 +110,12 @@ public abstract class ScriptHost {
 
     public ErrorSnooper errorSnooper = null;
 
-    protected ScriptHost(@Nullable Module code, ScriptServer scriptServer, boolean perUser, ScriptHost parent, Expression.LoadOverride loadOverrides) {
+    protected ScriptHost(@Nullable Module code, ScriptServer scriptServer, boolean perUser, ScriptHost parent) {
         this.parent = parent;
         this.main = code;
         this.perUser = perUser;
         this.user = null;
         this.strict = false;
-        this.loadOverrides = loadOverrides;
         this.scriptServer = scriptServer;
         ModuleData moduleData = new ModuleData(code);
         this.initializeModuleGlobals(moduleData);
@@ -137,21 +128,25 @@ public abstract class ScriptHost {
     }
 
     public void importModule(Context c, String moduleName) {
-        if (this.modules.containsKey(moduleName.toLowerCase(Locale.ROOT))) {
-            return;  // aready imported
-        }
-        Module module = this.getModuleOrLibraryByName(moduleName);
-        if (this.modules.containsKey(module.name())) {
-            return;  // aready imported, once again, in case some discrepancies in names?
-        }
+        this.importJavaScriptModule(c, moduleName);
+    }
+
+    Module importJavaScriptModule(Context c, String moduleName) {
+        String name = moduleName.toLowerCase(Locale.ROOT);
+        if (this.modules.containsKey(name)) return this.modules.get(name);
+        Module module = this.getModuleOrLibraryByName(name);
         this.modules.put(module.name(), module);
         ModuleData data = new ModuleData(module);
         this.initializeModuleGlobals(data);
         this.moduleData.put(module, data);
-        this.runModuleCode(c, module);
-        //moduleData.remove(module); // we are pooped already, but doesn't hurt to clean that up.
-        //modules.remove(module.getName());
-        //throw new InternalExpressionException("Failed to import a module "+moduleName);
+        try {
+            this.runModuleCode(c, module);
+        } catch (RuntimeException | Error error) {
+            this.modules.remove(module.name());
+            this.moduleData.remove(module);
+            throw error;
+        }
+        return module;
     }
 
     public void importNames(Context c, Module targetModule, String sourceModuleName, List<String> identifiers) {
@@ -379,7 +374,6 @@ public abstract class ScriptHost {
         this.moduleData.forEach((key, value) -> host.moduleData.put(key, new ModuleData(key, value)));
         // fixing imports
         host.moduleData.forEach((module, data) -> data.setImportsBasedOn(host, this.moduleData.get(data.parent)));
-        host.root = this.root;
     }
 
     public synchronized void handleExpressionException(String msg, ExpressionException exc) {

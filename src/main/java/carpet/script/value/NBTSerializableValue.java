@@ -130,11 +130,6 @@ public class NBTSerializableValue extends Value implements ContainerValueInterfa
         return copy;
     }
 
-    @Override
-    public Value fromConstant() {
-        return this.deepcopy();
-    }
-
     // stolen from HopperBlockEntity, adjusted for threaded operation
     public static Container getInventoryAt(ServerLevel world, BlockPos blockPos) {
         Container inventory = null;
@@ -211,42 +206,46 @@ public class NBTSerializableValue extends Value implements ContainerValueInterfa
                         isEnder
                 );
             }
-            if (v1 instanceof final EntityValue ev) {
-                Container inv = null;
-                Entity e = ev.getEntity();
-                if (e instanceof final Player pe) {
-                    inv = pe.getInventory();
-                } else if (e instanceof final Container container) {
-                    inv = container;
-                } else if (e instanceof final InventoryCarrier io) {
-                    inv = io.getInventory();
-                } else if (e instanceof final AbstractHorse ibi) {
-                    inv = ibi.getInventory();
-                } else if (e instanceof final LivingEntity le) {
-                    return new InventoryLocator(e, e.blockPosition(), new EquipmentInventory(le), offset + 1);
-                }
-                return inv == null ? null : new InventoryLocator(e, e.blockPosition(), inv, offset + 1);
+            switch (v1) {
+                case final EntityValue ev -> {
+                    Container inv = null;
+                    Entity e = ev.getEntity();
+                    switch (e) {
+                        case final Player pe -> inv = pe.getInventory();
+                        case final Container container -> inv = container;
+                        case final InventoryCarrier io -> inv = io.getInventory();
+                        case final AbstractHorse ibi -> inv = ibi.getInventory();
+                        case final LivingEntity le -> {
+                            return new InventoryLocator(e, e.blockPosition(), new EquipmentInventory(le), offset + 1);
+                        }
+                        default -> {
+                        }
+                    }
+                    return inv == null ? null : new InventoryLocator(e, e.blockPosition(), inv, offset + 1);
 
-            }
-            if (v1 instanceof final BlockValue bv) {
-                BlockPos pos = bv.getPos();
-                if (pos == null) {
-                    throw new InternalExpressionException("Block to access inventory needs to be positioned in the world");
                 }
-                Container inv = getInventoryAt(c.level(), pos);
-                return inv == null ? null : new InventoryLocator(pos, pos, inv, offset + 1);
-            }
-            if (v1 instanceof final ListValue lv) {
-                List<Value> args = lv.getItems();
-                BlockPos pos = BlockPos.containing(
-                        NumericValue.asNumber(args.get(0)).getDouble(),
-                        NumericValue.asNumber(args.get(1)).getDouble(),
-                        NumericValue.asNumber(args.get(2)).getDouble());
-                Container inv = getInventoryAt(c.level(), pos);
-                return inv == null ? null : new InventoryLocator(pos, pos, inv, offset + 1);
-            }
-            if (v1 instanceof final ScreenValue screenValue) {
-                return !screenValue.isOpen() ? null : new InventoryLocator(screenValue.getPlayer(), screenValue.getPlayer().blockPosition(), screenValue.getInventory(), offset + 1);
+                case final BlockValue bv -> {
+                    BlockPos pos = bv.getPos();
+                    if (pos == null) {
+                        throw new InternalExpressionException("Block to access inventory needs to be positioned in the world");
+                    }
+                    Container inv = getInventoryAt(c.level(), pos);
+                    return inv == null ? null : new InventoryLocator(pos, pos, inv, offset + 1);
+                }
+                case final ListValue lv -> {
+                    List<Value> args = lv.getItems();
+                    BlockPos pos = BlockPos.containing(
+                            NumericValue.asNumber(args.get(0)).getDouble(),
+                            NumericValue.asNumber(args.get(1)).getDouble(),
+                            NumericValue.asNumber(args.get(2)).getDouble());
+                    Container inv = getInventoryAt(c.level(), pos);
+                    return inv == null ? null : new InventoryLocator(pos, pos, inv, offset + 1);
+                }
+                case final ScreenValue screenValue -> {
+                    return !screenValue.isOpen() ? null : new InventoryLocator(screenValue.getPlayer(), screenValue.getPlayer().blockPosition(), screenValue.getInventory(), offset + 1);
+                }
+                default -> {
+                }
             }
             BlockPos pos = BlockPos.containing(
                     NumericValue.asNumber(v1).getDouble(),
@@ -296,17 +295,15 @@ public class NBTSerializableValue extends Value implements ContainerValueInterfa
     }
 
     private static Value decodeSimpleTag(Tag t) {
-        if (t instanceof final NumericTag number) {
-            // short and byte will never exceed float's precision, even int won't
-            return t instanceof LongTag || t instanceof IntTag ? NumericValue.of(number.longValue()) : NumericValue.of(number.asNumber().orElseThrow());
-        }
-        if (t instanceof StringTag(String value)) {
-            return StringValue.of(value);
-        }
-        if (t instanceof EndTag) {
-            return NULL;
-        }
-        throw new InternalExpressionException("How did we get here: Unknown nbt element class: " + t.getType().getName());
+        return switch (t) {
+            case final NumericTag number ->
+                // short and byte will never exceed float's precision, even int won't
+                    t instanceof LongTag || t instanceof IntTag ? NumericValue.of(number.longValue()) : NumericValue.of(number.asNumber().orElseThrow());
+            case StringTag(String value) -> StringValue.of(value);
+            case EndTag endTag -> NULL;
+            default ->
+                    throw new InternalExpressionException("How did we get here: Unknown nbt element class: " + t.getType().getName());
+        };
     }
 
     private static Value decodeTag(Tag t) {
@@ -368,19 +365,13 @@ public class NBTSerializableValue extends Value implements ContainerValueInterfa
     @Override
     public boolean getBoolean() {
         Tag tag = this.getTag();
-        if (tag instanceof final CompoundTag ctag) {
-            return !(ctag).isEmpty();
-        }
-        if (tag instanceof final CollectionTag ltag) {
-            return !(ltag).isEmpty();
-        }
-        if (tag instanceof final NumericTag number) {
-            return number.doubleValue() != 0.0;
-        }
-        if (tag instanceof StringTag(String value)) {
-            return !value.isEmpty();
-        }
-        return true;
+        return switch (tag) {
+            case final CompoundTag ctag -> !(ctag).isEmpty();
+            case final CollectionTag ltag -> !(ltag).isEmpty();
+            case final NumericTag number -> number.doubleValue() != 0.0;
+            case StringTag(String value) -> !value.isEmpty();
+            default -> true;
+        };
     }
 
     public CompoundTag getCompoundTag() {
@@ -521,7 +512,7 @@ public class NBTSerializableValue extends Value implements ContainerValueInterfa
                 return NULL;
             }
             if (tags.size() == 1 && !valString.endsWith("[]")) {
-                return decodeTag(tags.get(0));
+                return decodeTag(tags.getFirst());
             }
             return ListValue.wrap(tags.stream().map(NBTSerializableValue::decodeTag));
         } catch (CommandSyntaxException ignored) {

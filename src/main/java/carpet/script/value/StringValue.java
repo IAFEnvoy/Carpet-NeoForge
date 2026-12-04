@@ -17,7 +17,7 @@ public class StringValue extends Value {
 
     @Override
     public boolean getBoolean() {
-        return this.str != null && !this.str.isEmpty();
+        return !this.str.isEmpty();
     }
 
     @Override

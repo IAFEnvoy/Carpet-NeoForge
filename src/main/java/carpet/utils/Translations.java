@@ -100,7 +100,7 @@ public class Translations {
         }
         Gson gson = new GsonBuilder().setLenient().create();
         return gson.fromJson(new InputStreamReader(langFile, StandardCharsets.UTF_8),
-                new TypeToken<Map<String, String>>() {
+                new TypeToken<>() {
                 });
     }
 

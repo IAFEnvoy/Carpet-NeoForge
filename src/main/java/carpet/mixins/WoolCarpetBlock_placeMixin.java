@@ -7,6 +7,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.WoolCarpetBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jspecify.annotations.NonNull;
 import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(WoolCarpetBlock.class) // WoolCarpetBlock
@@ -17,7 +18,7 @@ public abstract class WoolCarpetBlock_placeMixin extends Block {
     }
 
     @Override
-    public BlockState getStateForPlacement(BlockPlaceContext context) {
+    public BlockState getStateForPlacement(@NonNull BlockPlaceContext context) {
         BlockState state = super.getStateForPlacement(context);
         if (context.getPlayer() != null && !context.getLevel().isClientSide()) { // getColor()
             WoolTool.carpetPlacedAction(((WoolCarpetBlock) (Object) this).getColor(), (ServerPlayer) context.getPlayer(), context.getClickedPos(), (ServerLevel) context.getLevel());

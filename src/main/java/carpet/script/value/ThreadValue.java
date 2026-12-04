@@ -1,8 +1,8 @@
 package carpet.script.value;
 
+import carpet.script.CarpetScriptServer;
 import carpet.script.Context;
-import carpet.script.Expression;
-import carpet.script.Token;
+import carpet.script.exception.CarpetExpressionException;
 import carpet.script.exception.ExitStatement;
 import carpet.script.exception.ExpressionException;
 import carpet.script.exception.InternalExpressionException;
@@ -26,15 +26,15 @@ public class ThreadValue extends LazyListValue {
     private final AtomicReference<Value> coLock = new AtomicReference<>(EOL);
     public final boolean isCoroutine;
 
-    public ThreadValue(Value pool, FunctionValue function, Expression expr, Token token, Context ctx, List<Value> args) {
+    public ThreadValue(Value pool, FunctionValue function, Context ctx, List<Value> args) {
         this.id = sequence++;
         this.isCoroutine = ctx.host.canSynchronouslyExecute();
-        this.taskFuture = this.getCompletableFutureFromFunction(pool, function, expr, token, ctx, args);
+        this.taskFuture = this.getCompletableFutureFromFunction(pool, function, ctx, args);
 
         Thread.yield();
     }
 
-    public CompletableFuture<Value> getCompletableFutureFromFunction(Value pool, FunctionValue function, Expression expr, Token token, Context ctx, List<Value> args) {
+    public CompletableFuture<Value> getCompletableFutureFromFunction(Value pool, FunctionValue function, Context ctx, List<Value> args) {
         ExecutorService executor = ctx.host.getExecutor(pool);
         ThreadValue callingThread = this.isCoroutine ? this : null;
         if (executor == null) {
@@ -43,15 +43,18 @@ public class ThreadValue extends LazyListValue {
         } else {
             return CompletableFuture.supplyAsync(() -> {
                 try {
-                    return function.execute(ctx, Context.NONE, expr, token, args, callingThread).evalValue(ctx);
+                    return function.execute(ctx, args, callingThread);
                 } catch (ExitStatement exit) {
                     // app stopped
                     return exit.retval;
                 } catch (ExpressionException exc) {
                     ctx.host.handleExpressionException("Thread failed\n", exc);
                     return NULL;
+                } catch (CarpetExpressionException exc) {
+                    CarpetScriptServer.LOG.error("JavaScript task failed", exc);
+                    return NULL;
                 }
-            }, ctx.host.getExecutor(pool));
+            }, executor);
         }
     }
 

@@ -43,7 +43,7 @@ public class Scoreboards {
             if (lv.isEmpty()) {
                 return ListValue.wrap(scoreboard.getObjectiveNames().stream().map(StringValue::new));
             }
-            String objectiveName = lv.get(0).getString();
+            String objectiveName = lv.getFirst().getString();
             Objective objective = scoreboard.getObjective(objectiveName);
             if (objective == null) {
                 return Value.NULL;
@@ -80,7 +80,7 @@ public class Scoreboards {
             }
             CarpetContext cc = (CarpetContext) c;
             Scoreboard scoreboard = cc.server().getScoreboard();
-            String objectiveName = lv.get(0).getString();
+            String objectiveName = lv.getFirst().getString();
             Objective objective = scoreboard.getObjective(objectiveName);
             if (objective == null) {
                 return Value.FALSE;
@@ -135,7 +135,7 @@ public class Scoreboards {
             }
             CarpetContext cc = (CarpetContext) c;
             Scoreboard scoreboard = cc.server().getScoreboard();
-            Objective objective = scoreboard.getObjective(lv.get(0).getString());
+            Objective objective = scoreboard.getObjective(lv.getFirst().getString());
             if (objective == null) {
                 return Value.NULL;
             }
@@ -212,7 +212,7 @@ public class Scoreboards {
         {
             CarpetContext cc = (CarpetContext) c;
             Scoreboard scoreboard = cc.server().getScoreboard();
-            String location = lv.get(0).getString();
+            String location = lv.getFirst().getString();
             DisplaySlot slot = DisplaySlot.CODEC.byName(location);
             if (slot == null) {
                 throw new InternalExpressionException("Invalid objective slot: " + location);
@@ -244,7 +244,7 @@ public class Scoreboards {
             if (lv.size() != 1) {
                 return Value.NULL;
             }
-            PlayerTeam team = scoreboard.getPlayerTeam(lv.get(0).getString());
+            PlayerTeam team = scoreboard.getPlayerTeam(lv.getFirst().getString());
             return team == null ? Value.NULL : ListValue.wrap(team.getPlayers().stream().map(StringValue::of));
         });
 
@@ -257,7 +257,7 @@ public class Scoreboards {
 
             CarpetContext cc = (CarpetContext) c;
             ServerScoreboard scoreboard = cc.server().getScoreboard();
-            String teamName = lv.get(0).getString();
+            String teamName = lv.getFirst().getString();
 
             if (lv.size() == 1) {
                 if (scoreboard.getPlayerTeam(teamName) != null) {
@@ -289,7 +289,7 @@ public class Scoreboards {
         {
             CarpetContext cc = (CarpetContext) c;
             ServerScoreboard scoreboard = cc.server().getScoreboard();
-            Value teamVal = lv.get(0);
+            Value teamVal = lv.getFirst();
             PlayerTeam team = scoreboard.getPlayerTeam(teamVal.getString());
             if (team == null) {
                 return Value.NULL;
@@ -303,7 +303,7 @@ public class Scoreboards {
         {
             CarpetContext cc = (CarpetContext) c;
             ServerScoreboard scoreboard = cc.server().getScoreboard();
-            Value playerVal = lv.get(0);
+            Value playerVal = lv.getFirst();
             String player = EntityValue.getPlayerNameByValue(playerVal);
             return player == null ? Value.NULL : BooleanValue.of(scoreboard.removePlayerFromTeam(player));
         });
@@ -450,7 +450,7 @@ public class Scoreboards {
                 return ListValue.wrap(bossBarManager.getEvents().stream().map(CustomBossEvent::customId).map(Identifier::toString).map(StringValue::of));
             }
 
-            String id = lv.get(0).getString();
+            String id = lv.getFirst().getString();
             Identifier identifier = InputValidator.identifierOf(id);
 
             if (lv.size() == 1) {

@@ -19,8 +19,6 @@ public abstract class SystemReport_addScarpetAppsMixin {
     @Inject(method = "<init>", at = @At("RETURN"))
     private void fillSystemDetails(CallbackInfo info) {
         if (CarpetServer.scriptServer == null || CarpetServer.scriptServer.modules.isEmpty()) return;
-        this.setDetail("Loaded Scarpet Apps", () -> {
-            return CarpetServer.scriptServer.modules.keySet().stream().collect(Collectors.joining("\n\t\t", "\n\t\t", ""));
-        });
+        this.setDetail("Loaded JavaScript Apps", () -> CarpetServer.scriptServer.modules.keySet().stream().collect(Collectors.joining("\n\t\t", "\n\t\t", "")));
     }
 }

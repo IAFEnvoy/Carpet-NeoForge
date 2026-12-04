@@ -2,7 +2,6 @@ package carpet.script;
 
 import carpet.script.exception.IntegrityException;
 import carpet.script.exception.InternalExpressionException;
-import carpet.script.exception.InvalidCallbackException;
 import carpet.script.external.Carpet;
 import carpet.script.external.Vanilla;
 import carpet.script.utils.GlocalFlag;
@@ -87,12 +86,12 @@ public class CarpetEventServer {
                 runtimeArgs = new ArrayList<>(runtimeArgs);
                 runtimeArgs.addAll(this.parametrizedArgs);
             }
-            if (scriptServer.stopAll) {
+            if (this.scriptServer.stopAll) {
                 return CallbackResult.FAIL; // already stopped
             }
-            return scriptServer.events.runEventCall(
+            return this.scriptServer.events.runEventCall(
                     sender.withPermission(Vanilla.MinecraftServer_getRunPermissionLevel(sender.getServer())),
-                    host, optionalTarget, function, runtimeArgs);
+                    this.host, this.optionalTarget, this.function, runtimeArgs);
         }
 
         /**
@@ -104,13 +103,13 @@ public class CarpetEventServer {
          */
         public CallbackResult signal(CommandSourceStack sender, @Nullable ServerPlayer recipient, List<Value> runtimeArgs) {
             // recipent of the call doesn't match the handlingHost
-            return recipient != null && !recipient.getScoreboardName().equals(optionalTarget) ? CallbackResult.FAIL : execute(sender, runtimeArgs);
+            return recipient != null && !recipient.getScoreboardName().equals(this.optionalTarget) ? CallbackResult.FAIL : this.execute(sender, runtimeArgs);
         }
 
 
         @Override
         public String toString() {
-            return function.getString() + ((host == null) ? "" : "(from " + host + (optionalTarget == null ? "" : "/" + optionalTarget) + ")");
+            return this.function.getString() + ((this.host == null) ? "" : "(from " + this.host + (this.optionalTarget == null ? "" : "/" + this.optionalTarget) + ")");
         }
 
         public record Signature(String function, String host, String target) {
@@ -142,7 +141,7 @@ public class CarpetEventServer {
          * used in scheduled calls
          */
         public void execute() {
-            scriptServer.events.runScheduledCall(ctx.origin(), ctx.source(), host, (CarpetScriptHost) ctx.host, function, parametrizedArgs);
+            this.scriptServer.events.runScheduledCall(this.ctx.origin(), this.ctx.source(), this.host, (CarpetScriptHost) this.ctx.host, this.function, this.parametrizedArgs);
         }
     }
 
@@ -163,23 +162,22 @@ public class CarpetEventServer {
             this.inSignal = false;
             this.reqArgs = reqArgs;
             this.isSystem = isSystem;
-            perPlayerDistribution = isSystem && !isGlobalOnly;
+            this.perPlayerDistribution = isSystem && !isGlobalOnly;
         }
 
         public List<Callback> inspectCurrentCalls() {
-            return new ArrayList<>(callList);
+            return new ArrayList<>(this.callList);
         }
 
         private void removeCallsIf(Predicate<Callback> when) {
-            if (!inCall && !inSignal) {
-                callList.removeIf(when);
+            if (!this.inCall && !this.inSignal) {
+                this.callList.removeIf(when);
                 return;
             }
             // we are ok with list growing in the meantime and parallel access, we are only scanning.
-            for (int i = 0; i < callList.size(); i++) {
-                Callback call = callList.get(i);
+            for (Callback call : this.callList) {
                 if (when.test(call)) {
-                    removedCalls.add(call);
+                    this.removedCalls.add(call);
                 }
             }
         }
@@ -192,7 +190,7 @@ public class CarpetEventServer {
          * @return Whether this event call has been cancelled
          */
         public boolean call(Supplier<List<Value>> argumentSupplier, Supplier<CommandSourceStack> cmdSourceSupplier) {
-            if (callList.isEmpty()) {
+            if (this.callList.isEmpty()) {
                 return false;
             }
             CommandSourceStack source;
@@ -207,17 +205,16 @@ public class CarpetEventServer {
                 return false;
             }
             Boolean isCancelled = scriptServer.events.handleEvents.runIfEnabled(() -> {
-                Runnable profilerToken = Carpet.startProfilerSection("Scarpet events");
+                Runnable profilerToken = Carpet.startProfilerSection("Script events");
                 List<Value> argv = argumentSupplier.get(); // empty for onTickDone
-                String nameCheck = perPlayerDistribution ? source.getTextName() : null;
-                assert argv.size() == reqArgs;
+                String nameCheck = this.perPlayerDistribution ? source.getTextName() : null;
+                assert argv.size() == this.reqArgs;
                 boolean cancelled = false;
                 try {
                     // we are ok with list growing in the meantime
                     // which might happen during inCall or inSignal
-                    inCall = true;
-                    for (int i = 0; i < callList.size(); i++) {
-                        Callback call = callList.get(i);
+                    this.inCall = true;
+                    for (Callback call : this.callList) {
                         // supressing calls where target player hosts simply don't match
                         // handling global hosts with player targets is left to when the host is resolved (few calls deeper).
                         if (nameCheck != null && call.optionalTarget != null && !nameCheck.equals(call.optionalTarget)) {
@@ -229,16 +226,16 @@ public class CarpetEventServer {
                             break;
                         }
                         if (result == CallbackResult.FAIL) {
-                            removedCalls.add(call);
+                            this.removedCalls.add(call);
                         }
                     }
                 } finally {
-                    inCall = false;
+                    this.inCall = false;
                 }
-                for (Callback call : removedCalls) {
-                    callList.remove(call);
+                for (Callback call : this.removedCalls) {
+                    this.callList.remove(call);
                 }
-                removedCalls.clear();
+                this.removedCalls.clear();
                 profilerToken.run();
                 return cancelled;
             });
@@ -246,20 +243,20 @@ public class CarpetEventServer {
         }
 
         public int signal(CommandSourceStack sender, @Nullable ServerPlayer recipient, List<Value> callArg) {
-            if (callList.isEmpty()) {
+            if (this.callList.isEmpty()) {
                 return 0;
             }
             int successes = 0;
             try {
-                inSignal = true;
-                for (int i = 0; i < callList.size(); i++) {
+                this.inSignal = true;
+                for (Callback callback : this.callList) {
                     // skipping tracking of fails, its explicit call
-                    if (callList.get(i).signal(sender, recipient, callArg) == CallbackResult.SUCCESS) {
+                    if (callback.signal(sender, recipient, callArg) == CallbackResult.SUCCESS) {
                         successes++;
                     }
                 }
             } finally {
-                inSignal = false;
+                this.inSignal = false;
             }
             return successes;
         }
@@ -271,11 +268,10 @@ public class CarpetEventServer {
                 Carpet.Messenger_message(source, "r Unknown app " + hostName);
                 return false;
             }
-            sortByPriority(scriptServer);
+            this.sortByPriority(scriptServer);
             FunctionValue udf = host.getFunction(funName);
-            if (udf == null || udf.getArguments().size() != reqArgs) {
-                // call won't match arguments
-                Carpet.Messenger_message(source, "r Callback doesn't expect required number of arguments: " + reqArgs);
+            if (udf == null) {
+                Carpet.Messenger_message(source, "r Unknown JavaScript callback " + funName);
                 return false;
             }
             String target = null;
@@ -290,55 +286,58 @@ public class CarpetEventServer {
             //all clear
             //remove duplicates
 
-            removeEventCall(hostName, target, udf.getString());
-            callList.add(new Callback(hostName, target, udf, null, scriptServer));
+            this.removeEventCall(hostName, target, udf.getString());
+            this.callList.add(new Callback(hostName, target, udf, null, scriptServer));
             return true;
         }
 
         public boolean addEventCallInternal(ScriptHost host, FunctionValue function, List<Value> args) {
-            if (function == null || (function.getArguments().size() - args.size()) != reqArgs) {
+            if (function == null) {
                 return false;
             }
             //removing duplicates
-            removeEventCall(host.getName(), host.user, function.getString());
-            callList.add(new Callback(host.getName(), host.user, function, args, (CarpetScriptServer) host.scriptServer()));
+            this.removeEventCall(host.getName(), host.user, function.getString());
+            this.callList.add(new Callback(host.getName(), host.user, function, args, (CarpetScriptServer) host.scriptServer()));
             return true;
         }
 
         public void removeEventCall(String hostName, String target, String funName) {
-            removeCallsIf((c) -> c.function.getString().equals(funName)
+            this.removeCallsIf((c) -> c.function.getString().equals(funName)
                     && (Objects.equals(c.host, hostName))
                     && (Objects.equals(c.optionalTarget, target))
             );
         }
 
         public void removeAllCalls(CarpetScriptHost host) {
-            removeCallsIf((c) -> (Objects.equals(c.host, host.getName()))
+            this.removeCallsIf((c) -> (Objects.equals(c.host, host.getName()))
                     && (Objects.equals(c.optionalTarget, host.user)));
         }
 
         public void createChildEvents(CarpetScriptHost host) {
             List<Callback> copyCalls = new ArrayList<>();
-            callList.forEach((c) ->
+            this.callList.forEach((c) ->
             {
                 if ((Objects.equals(c.host, host.getName())) // TODO fix me
                         && c.optionalTarget == null) {
                     copyCalls.add(new Callback(c.host, host.user, c.function, c.parametrizedArgs, host.scriptServer()));
                 }
             });
-            callList.addAll(copyCalls);
+            this.callList.addAll(copyCalls);
         }
 
         public void clearEverything() {
             // when some moron puts /reload in an event call.
-            if (inSignal || inCall) {
-                callList = new ArrayList<>();
+            if (this.inSignal || this.inCall) {
+                this.callList = new ArrayList<>();
             }
-            callList.clear();
+            this.callList.clear();
         }
 
         public void sortByPriority(CarpetScriptServer scriptServer) {
-            callList.sort(Comparator.comparingDouble(c -> -scriptServer.getAppHostByName(c.host).eventPriority));
+            this.callList.sort(Comparator.comparingDouble(callback -> {
+                CarpetScriptHost host = scriptServer.getAppHostByName(callback.host);
+                return host == null ? 0 : -host.eventPriority;
+            }));
         }
     }
 
@@ -360,29 +359,29 @@ public class CarpetEventServer {
         public static final Event START = new Event("server_starts", 0, true) {
             @Override
             public void onTick(MinecraftServer server) {
-                handler.call(Collections::emptyList, server::createCommandSourceStack);
+                this.handler.call(Collections::emptyList, server::createCommandSourceStack);
             }
         };
 
         public static final Event SHUTDOWN = new Event("server_shuts_down", 0, true) {
             @Override
             public void onTick(MinecraftServer server) {
-                handler.call(Collections::emptyList, server::createCommandSourceStack);
+                this.handler.call(Collections::emptyList, server::createCommandSourceStack);
             }
         };
 
         public static final Event TICK = new Event("tick", 0, true) {
             @Override
             public void onTick(MinecraftServer server) {
-                handler.call(Collections::emptyList, server::createCommandSourceStack);
+                this.handler.call(Collections::emptyList, server::createCommandSourceStack);
             }
         };
         // fixme
         public static final Event CHUNK_GENERATED = new Event("chunk_generated", 2, true) {
             @Override
             public void onChunkEvent(ServerLevel world, ChunkPos chPos, boolean generated) {
-                handler.call(
-                        () -> Arrays.asList(new NumericValue(chPos.x() << 4), new NumericValue(chPos.z() << 4)),
+                this.handler.call(
+                        () -> Arrays.asList(new NumericValue((long) chPos.x() << 4), new NumericValue((long) chPos.z() << 4)),
                         () -> world.getServer().createCommandSourceStack().withLevel(world)
                 );
             }
@@ -391,8 +390,8 @@ public class CarpetEventServer {
         public static final Event CHUNK_LOADED = new Event("chunk_loaded", 2, true) {
             @Override
             public void onChunkEvent(ServerLevel world, ChunkPos chPos, boolean generated) {
-                handler.call(
-                        () -> Arrays.asList(new NumericValue(chPos.x() << 4), new NumericValue(chPos.z() << 4)),
+                this.handler.call(
+                        () -> Arrays.asList(new NumericValue((long) chPos.x() << 4), new NumericValue((long) chPos.z() << 4)),
                         () -> world.getServer().createCommandSourceStack().withLevel(world)
                 );
             }
@@ -401,8 +400,8 @@ public class CarpetEventServer {
         public static final Event CHUNK_UNLOADED = new Event("chunk_unloaded", 2, true) {
             @Override
             public void onChunkEvent(ServerLevel world, ChunkPos chPos, boolean generated) {
-                handler.call(
-                        () -> Arrays.asList(new NumericValue(chPos.x() << 4), new NumericValue(chPos.z() << 4)),
+                this.handler.call(
+                        () -> Arrays.asList(new NumericValue((long) chPos.x() << 4), new NumericValue((long) chPos.z() << 4)),
                         () -> world.getServer().createCommandSourceStack().withLevel(world)
                 );
             }
@@ -411,35 +410,35 @@ public class CarpetEventServer {
         public static final Event PLAYER_JUMPS = new Event("player_jumps", 1, false) {
             @Override
             public boolean onPlayerEvent(ServerPlayer player) {
-                handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
+                this.handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
                 return false;
             }
         };
         public static final Event PLAYER_DEPLOYS_ELYTRA = new Event("player_deploys_elytra", 1, false) {
             @Override
             public boolean onPlayerEvent(ServerPlayer player) {
-                handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
+                this.handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
                 return false;
             }
         };
         public static final Event PLAYER_WAKES_UP = new Event("player_wakes_up", 1, false) {
             @Override
             public boolean onPlayerEvent(ServerPlayer player) {
-                handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
+                this.handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
                 return false;
             }
         };
         public static final Event PLAYER_ESCAPES_SLEEP = new Event("player_escapes_sleep", 1, false) {
             @Override
             public boolean onPlayerEvent(ServerPlayer player) {
-                handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
+                this.handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
                 return false;
             }
         };
         public static final Event PLAYER_RIDES = new Event("player_rides", 5, false) {
             @Override
             public void onMountControls(ServerPlayer player, float strafeSpeed, float forwardSpeed, boolean jumping, boolean sneaking) {
-                handler.call(() -> Arrays.asList(new EntityValue(player),
+                this.handler.call(() -> Arrays.asList(new EntityValue(player),
                         new NumericValue(forwardSpeed), new NumericValue(strafeSpeed), BooleanValue.of(jumping), BooleanValue.of(sneaking)
                 ), player::createCommandSourceStack);
             }
@@ -447,7 +446,7 @@ public class CarpetEventServer {
         public static final Event PLAYER_USES_ITEM = new Event("player_uses_item", 3, false) {
             @Override
             public boolean onItemAction(ServerPlayer player, InteractionHand enumhand, ItemStack itemstack) {
-                return handler.call(() ->
+                return this.handler.call(() ->
                         Arrays.asList(
                                 new EntityValue(player),
                                 ValueConversions.of(itemstack, player.level().registryAccess()),
@@ -458,7 +457,7 @@ public class CarpetEventServer {
         public static final Event PLAYER_CLICKS_BLOCK = new Event("player_clicks_block", 3, false) {
             @Override
             public boolean onBlockAction(ServerPlayer player, BlockPos blockpos, Direction facing) {
-                return handler.call(() ->
+                return this.handler.call(() ->
                         Arrays.asList(
                                 new EntityValue(player),
                                 new BlockValue(null, player.level(), blockpos),
@@ -469,7 +468,7 @@ public class CarpetEventServer {
         public static final Event PLAYER_RIGHT_CLICKS_BLOCK = new Event("player_right_clicks_block", 6, false) {
             @Override
             public boolean onBlockHit(ServerPlayer player, InteractionHand enumhand, BlockHitResult hitRes) {
-                return handler.call(() ->
+                return this.handler.call(() ->
                 {
                     ItemStack itemstack = player.getItemInHand(enumhand);
                     BlockPos blockpos = hitRes.getBlockPos();
@@ -493,7 +492,7 @@ public class CarpetEventServer {
         public static final Event PLAYER_INTERACTS_WITH_BLOCK = new Event("player_interacts_with_block", 5, false) {
             @Override
             public boolean onBlockHit(ServerPlayer player, InteractionHand enumhand, BlockHitResult hitRes) {
-                handler.call(() ->
+                this.handler.call(() ->
                 {
                     BlockPos blockpos = hitRes.getBlockPos();
                     Direction enumfacing = hitRes.getDirection();
@@ -516,7 +515,7 @@ public class CarpetEventServer {
         public static final Event PLAYER_PLACING_BLOCK = new Event("player_placing_block", 4, false) {
             @Override
             public boolean onBlockPlaced(ServerPlayer player, BlockPos pos, InteractionHand enumhand, ItemStack itemstack) {
-                return handler.call(() -> Arrays.asList(
+                return this.handler.call(() -> Arrays.asList(
                         new EntityValue(player),
                         ValueConversions.of(itemstack, player.level().registryAccess()),
                         StringValue.of(enumhand == InteractionHand.MAIN_HAND ? "mainhand" : "offhand"),
@@ -527,7 +526,7 @@ public class CarpetEventServer {
         public static final Event PLAYER_PLACES_BLOCK = new Event("player_places_block", 4, false) {
             @Override
             public boolean onBlockPlaced(ServerPlayer player, BlockPos pos, InteractionHand enumhand, ItemStack itemstack) {
-                handler.call(() -> Arrays.asList(
+                this.handler.call(() -> Arrays.asList(
                         new EntityValue(player),
                         ValueConversions.of(itemstack, player.level().registryAccess()),
                         StringValue.of(enumhand == InteractionHand.MAIN_HAND ? "mainhand" : "offhand"),
@@ -539,7 +538,7 @@ public class CarpetEventServer {
         public static final Event PLAYER_BREAK_BLOCK = new Event("player_breaks_block", 2, false) {
             @Override
             public boolean onBlockBroken(ServerPlayer player, BlockPos pos, BlockState previousBS) {
-                return handler.call(
+                return this.handler.call(
                         () -> Arrays.asList(new EntityValue(player), new BlockValue(previousBS, player.level(), pos)),
                         player::createCommandSourceStack
                 );
@@ -548,7 +547,7 @@ public class CarpetEventServer {
         public static final Event PLAYER_INTERACTS_WITH_ENTITY = new Event("player_interacts_with_entity", 3, false) {
             @Override
             public boolean onEntityHandAction(ServerPlayer player, Entity entity, InteractionHand enumhand) {
-                return handler.call(() -> Arrays.asList(
+                return this.handler.call(() -> Arrays.asList(
                         new EntityValue(player), new EntityValue(entity), StringValue.of(enumhand == InteractionHand.MAIN_HAND ? "mainhand" : "offhand")
                 ), player::createCommandSourceStack);
             }
@@ -557,7 +556,7 @@ public class CarpetEventServer {
             @Override
             public void onTrade(ServerPlayer player, Merchant merchant, MerchantOffer tradeOffer) {
                 RegistryAccess regs = player.level().registryAccess();
-                handler.call(() -> Arrays.asList(
+                this.handler.call(() -> Arrays.asList(
                         new EntityValue(player),
                         merchant instanceof final AbstractVillager villager ? new EntityValue(villager) : Value.NULL,
                         ValueConversions.of(tradeOffer.getBaseCostA(), regs),
@@ -569,7 +568,7 @@ public class CarpetEventServer {
         public static final Event PLAYER_PICKS_UP_ITEM = new Event("player_picks_up_item", 2, false) {
             @Override
             public boolean onItemAction(ServerPlayer player, InteractionHand enumhand, ItemStack itemstack) {
-                handler.call(() -> Arrays.asList(new EntityValue(player), ValueConversions.of(itemstack, player.level().registryAccess())), player::createCommandSourceStack);
+                this.handler.call(() -> Arrays.asList(new EntityValue(player), ValueConversions.of(itemstack, player.level().registryAccess())), player::createCommandSourceStack);
                 return false;
             }
         };
@@ -577,34 +576,34 @@ public class CarpetEventServer {
         public static final Event PLAYER_ATTACKS_ENTITY = new Event("player_attacks_entity", 2, false) {
             @Override
             public boolean onEntityHandAction(ServerPlayer player, Entity entity, InteractionHand enumhand) {
-                return handler.call(() -> Arrays.asList(new EntityValue(player), new EntityValue(entity)), player::createCommandSourceStack);
+                return this.handler.call(() -> Arrays.asList(new EntityValue(player), new EntityValue(entity)), player::createCommandSourceStack);
             }
         };
         public static final Event PLAYER_STARTS_SNEAKING = new Event("player_starts_sneaking", 1, false) {
             @Override
             public boolean onPlayerEvent(ServerPlayer player) {
-                handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
+                this.handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
                 return false;
             }
         };
         public static final Event PLAYER_STOPS_SNEAKING = new Event("player_stops_sneaking", 1, false) {
             @Override
             public boolean onPlayerEvent(ServerPlayer player) {
-                handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
+                this.handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
                 return false;
             }
         };
         public static final Event PLAYER_STARTS_SPRINTING = new Event("player_starts_sprinting", 1, false) {
             @Override
             public boolean onPlayerEvent(ServerPlayer player) {
-                handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
+                this.handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
                 return false;
             }
         };
         public static final Event PLAYER_STOPS_SPRINTING = new Event("player_stops_sprinting", 1, false) {
             @Override
             public boolean onPlayerEvent(ServerPlayer player) {
-                handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
+                this.handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
                 return false;
             }
         };
@@ -613,7 +612,7 @@ public class CarpetEventServer {
             @Override
             public boolean onItemAction(ServerPlayer player, InteractionHand enumhand, ItemStack itemstack) {
                 // this.getStackInHand(this.getActiveHand()), this.activeItemStack)
-                handler.call(() ->
+                this.handler.call(() ->
                         Arrays.asList(
                                 new EntityValue(player),
                                 ValueConversions.of(itemstack, player.level().registryAccess()),
@@ -626,7 +625,7 @@ public class CarpetEventServer {
             @Override
             public boolean onItemAction(ServerPlayer player, InteractionHand enumhand, ItemStack itemstack) {
                 // this.getStackInHand(this.getActiveHand()), this.activeItemStack)
-                return handler.call(() ->
+                return this.handler.call(() ->
                         Arrays.asList(
                                 new EntityValue(player),
                                 ValueConversions.of(itemstack, player.level().registryAccess()),
@@ -637,19 +636,19 @@ public class CarpetEventServer {
         public static final Event PLAYER_DROPS_ITEM = new Event("player_drops_item", 1, false) {
             @Override
             public boolean onPlayerEvent(ServerPlayer player) {
-                return handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
+                return this.handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
             }
         };
         public static final Event PLAYER_DROPS_STACK = new Event("player_drops_stack", 1, false) {
             @Override
             public boolean onPlayerEvent(ServerPlayer player) {
-                return handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
+                return this.handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
             }
         };
         public static final Event PLAYER_CHOOSES_RECIPE = new Event("player_chooses_recipe", 3, false) {
             @Override
             public boolean onRecipeSelected(ServerPlayer player, Identifier recipe, boolean fullStack) {
-                return handler.call(() ->
+                return this.handler.call(() ->
                         Arrays.asList(
                                 new EntityValue(player),
                                 NBTSerializableValue.nameFromRegistryId(recipe),
@@ -663,7 +662,7 @@ public class CarpetEventServer {
                 if (from == to) {
                     return; // initial slot update
                 }
-                handler.call(() ->
+                this.handler.call(() ->
                         Arrays.asList(
                                 new EntityValue(player),
                                 new NumericValue(from),
@@ -674,13 +673,13 @@ public class CarpetEventServer {
         public static final Event PLAYER_SWAPS_HANDS = new Event("player_swaps_hands", 1, false) {
             @Override
             public boolean onPlayerEvent(ServerPlayer player) {
-                return handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
+                return this.handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
             }
         };
         public static final Event PLAYER_SWINGS_HAND = new Event("player_swings_hand", 2, false) {
             @Override
             public void onHandAction(ServerPlayer player, InteractionHand hand) {
-                handler.call(() -> Arrays.asList(
+                this.handler.call(() -> Arrays.asList(
                                 new EntityValue(player),
                                 StringValue.of(hand == InteractionHand.MAIN_HAND ? "mainhand" : "offhand")
                         )
@@ -690,7 +689,7 @@ public class CarpetEventServer {
         public static final Event PLAYER_TAKES_DAMAGE = new Event("player_takes_damage", 4, false) {
             @Override
             public boolean onDamage(Entity target, float amount, DamageSource source) {
-                return handler.call(() ->
+                return this.handler.call(() ->
                         Arrays.asList(
                                 new EntityValue(target),
                                 new NumericValue(amount),
@@ -702,7 +701,7 @@ public class CarpetEventServer {
         public static final Event PLAYER_DEALS_DAMAGE = new Event("player_deals_damage", 3, false) {
             @Override
             public boolean onDamage(Entity target, float amount, DamageSource source) {
-                return handler.call(() ->
+                return this.handler.call(() ->
                                 Arrays.asList(new EntityValue(source.getEntity()), new NumericValue(amount), new EntityValue(target)),
                         () -> ((ServerPlayer) source.getEntity()).createCommandSourceStack()
                 );
@@ -711,7 +710,7 @@ public class CarpetEventServer {
         public static final Event PLAYER_COLLIDES_WITH_ENTITY = new Event("player_collides_with_entity", 2, false) {
             @Override
             public boolean onEntityHandAction(ServerPlayer player, Entity entity, InteractionHand enumhand) {
-                handler.call(() -> Arrays.asList(new EntityValue(player), new EntityValue(entity)), player::createCommandSourceStack);
+                this.handler.call(() -> Arrays.asList(new EntityValue(player), new EntityValue(entity)), player::createCommandSourceStack);
                 return false;
             }
         };
@@ -719,14 +718,14 @@ public class CarpetEventServer {
         public static final Event PLAYER_DIES = new Event("player_dies", 1, false) {
             @Override
             public boolean onPlayerEvent(ServerPlayer player) {
-                handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
+                this.handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
                 return false;
             }
         };
         public static final Event PLAYER_RESPAWNS = new Event("player_respawns", 1, false) {
             @Override
             public boolean onPlayerEvent(ServerPlayer player) {
-                handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
+                this.handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
                 return false;
             }
         };
@@ -739,20 +738,20 @@ public class CarpetEventServer {
                 Value fromDimStr = NBTSerializableValue.nameFromRegistryId(fromDim.identifier());
                 Value toDimStr = NBTSerializableValue.nameFromRegistryId(dimTo.identifier());
 
-                handler.call(() -> Arrays.asList(new EntityValue(player), fromValue, fromDimStr, toValue, toDimStr), player::createCommandSourceStack);
+                this.handler.call(() -> Arrays.asList(new EntityValue(player), fromValue, fromDimStr, toValue, toDimStr), player::createCommandSourceStack);
             }
         };
         public static final Event PLAYER_CONNECTS = new Event("player_connects", 1, false) {
             @Override
             public boolean onPlayerEvent(ServerPlayer player) {
-                handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
+                this.handler.call(() -> Collections.singletonList(new EntityValue(player)), player::createCommandSourceStack);
                 return false;
             }
         };
         public static final Event PLAYER_DISCONNECTS = new Event("player_disconnects", 2, false) {
             @Override
             public boolean onPlayerMessage(ServerPlayer player, String message) {
-                handler.call(() -> Arrays.asList(new EntityValue(player), new StringValue(message)), player::createCommandSourceStack);
+                this.handler.call(() -> Arrays.asList(new EntityValue(player), new StringValue(message)), player::createCommandSourceStack);
                 return false;
             }
         };
@@ -760,14 +759,14 @@ public class CarpetEventServer {
         public static final Event PLAYER_MESSAGE = new Event("player_message", 2, false) {
             @Override
             public boolean onPlayerMessage(ServerPlayer player, String message) {
-                return handler.call(() -> Arrays.asList(new EntityValue(player), new StringValue(message)), player::createCommandSourceStack);
+                return this.handler.call(() -> Arrays.asList(new EntityValue(player), new StringValue(message)), player::createCommandSourceStack);
             }
         };
 
         public static final Event PLAYER_COMMAND = new Event("player_command", 2, false) {
             @Override
             public boolean onPlayerMessage(ServerPlayer player, String message) {
-                return handler.call(() -> Arrays.asList(new EntityValue(player), new StringValue(message)), player::createCommandSourceStack);
+                return this.handler.call(() -> Arrays.asList(new EntityValue(player), new StringValue(message)), player::createCommandSourceStack);
             }
         };
 
@@ -785,12 +784,12 @@ public class CarpetEventServer {
 
             @Override
             public void onPlayerStatistic(ServerPlayer player, Stat<?> stat, int amount) {
-                Identifier id = getStatId(stat);
-                if (skippedStats.contains(id)) {
+                Identifier id = this.getStatId(stat);
+                if (this.skippedStats.contains(id)) {
                     return;
                 }
                 Registry<StatType<?>> registry = player.level().registryAccess().lookupOrThrow(Registries.STAT_TYPE);
-                handler.call(() -> Arrays.asList(
+                this.handler.call(() -> Arrays.asList(
                         new EntityValue(player),
                         NBTSerializableValue.nameFromRegistryId(registry.getKey(stat.getType())),
                         NBTSerializableValue.nameFromRegistryId(id),
@@ -801,7 +800,7 @@ public class CarpetEventServer {
         public static final Event LIGHTNING = new Event("lightning", 2, true) {
             @Override
             public void onWorldEventFlag(ServerLevel world, BlockPos pos, int flag) {
-                handler.call(
+                this.handler.call(
                         () -> Arrays.asList(
                                 new BlockValue(null, world, pos),
                                 flag > 0 ? Value.TRUE : Value.FALSE
@@ -812,16 +811,23 @@ public class CarpetEventServer {
 
         //copy of Explosion.getCausingEntity() #TRACK#
         private static LivingEntity getExplosionCausingEntity(Entity entity) {
-            if (entity == null) {
-                return null;
-            } else if (entity instanceof final PrimedTnt tnt) {
-                return tnt.getOwner();
-            } else if (entity instanceof final LivingEntity le) {
-                return le;
-            } else if (entity instanceof final Projectile p) {
-                Entity owner = p.getOwner();
-                if (owner instanceof final LivingEntity le) {
+            switch (entity) {
+                case null -> {
+                    return null;
+                }
+                case final PrimedTnt tnt -> {
+                    return tnt.getOwner();
+                }
+                case final LivingEntity le -> {
                     return le;
+                }
+                case final Projectile p -> {
+                    Entity owner = p.getOwner();
+                    if (owner instanceof final LivingEntity le) {
+                        return le;
+                    }
+                }
+                default -> {
                 }
             }
             return null;
@@ -830,12 +836,12 @@ public class CarpetEventServer {
         public static final Event EXPLOSION_OUTCOME = new Event("explosion_outcome", 8, true) {
             @Override
             public boolean onExplosion(ServerLevel world, Entity e, Supplier<LivingEntity> attacker, Vec3 center, float power, boolean createFire, List<BlockPos> affectedBlocks, List<Entity> affectedEntities, Explosion.BlockInteraction type) {
-                handler.call(
+                this.handler.call(
                         () -> Arrays.asList(
                                 ValueConversions.of(center),
                                 NumericValue.of(power),
                                 EntityValue.of(e),
-                                EntityValue.of(attacker != null ? attacker.get() : Event.getExplosionCausingEntity(e)),
+                                EntityValue.of(attacker != null ? attacker.get() : getExplosionCausingEntity(e)),
                                 StringValue.of(type.name().toLowerCase(Locale.ROOT)),
                                 BooleanValue.of(createFire),
                                 ListValue.wrap(affectedBlocks.stream().filter(b -> !world.isEmptyBlock(b)).map( // da heck they send air blocks
@@ -852,12 +858,12 @@ public class CarpetEventServer {
         public static final Event EXPLOSION = new Event("explosion", 6, true) {
             @Override
             public boolean onExplosion(ServerLevel world, Entity e, Supplier<LivingEntity> attacker, Vec3 center, float power, boolean createFire, List<BlockPos> affectedBlocks, List<Entity> affectedEntities, Explosion.BlockInteraction type) {
-                return handler.call(
+                return this.handler.call(
                         () -> Arrays.asList(
                                 ValueConversions.of(center),
                                 NumericValue.of(power),
                                 EntityValue.of(e),
-                                EntityValue.of(attacker != null ? attacker.get() : Event.getExplosionCausingEntity(e)),
+                                EntityValue.of(attacker != null ? attacker.get() : getExplosionCausingEntity(e)),
                                 StringValue.of(type.name().toLowerCase(Locale.ROOT)),
                                 BooleanValue.of(createFire)
                         ), () -> world.getServer().createCommandSourceStack().withLevel(world)
@@ -874,7 +880,7 @@ public class CarpetEventServer {
                 .map(et -> Map.entry(et, new Event(getEntityHandlerEventName(et), 2, true, false) {
                     @Override
                     public void onEntityAction(Entity entity, boolean created) {
-                        handler.call(
+                        this.handler.call(
                                 () -> Arrays.asList(new EntityValue(entity), BooleanValue.of(created)),
                                 () -> entity.level().getServer().createCommandSourceStack().withLevel((ServerLevel) entity.level()).withPermission(Vanilla.MinecraftServer_getRunPermissionLevel(entity.level().getServer()))
                         );
@@ -901,7 +907,7 @@ public class CarpetEventServer {
         }
 
         public static List<Event> getAllEvents(CarpetScriptServer server, Predicate<Event> predicate) {
-            List<CarpetEventServer.Event> eventList = new ArrayList<>(CarpetEventServer.Event.byName.values());
+            List<CarpetEventServer.Event> eventList = new ArrayList<>(byName.values());
             eventList.addAll(server.events.customEvents.values());
             if (predicate == null) {
                 return eventList;
@@ -950,7 +956,7 @@ public class CarpetEventServer {
         //signal_event('event', player or null, args.... ) -> number of apps notified
 
         public boolean isNeeded() {
-            return handler.callList.size() > 0;
+            return !this.handler.callList.isEmpty();
         }
 
         //stubs for calls just to ease calls in vanilla code so they don't need to deal with scarpet value types
@@ -1035,10 +1041,10 @@ public class CarpetEventServer {
         }
 
         public void onCustomPlayerEvent(ServerPlayer player, Object... args) {
-            if (handler.reqArgs != (args.length + 1)) {
-                throw new InternalExpressionException("Expected " + handler.reqArgs + " arguments for " + name + ", got " + (args.length + 1));
+            if (this.handler.reqArgs != (args.length + 1)) {
+                throw new InternalExpressionException("Expected " + this.handler.reqArgs + " arguments for " + this.name + ", got " + (args.length + 1));
             }
-            handler.call(
+            this.handler.call(
                     () -> {
                         List<Value> valArgs = new ArrayList<>();
                         valArgs.add(EntityValue.of(player));
@@ -1051,10 +1057,10 @@ public class CarpetEventServer {
         }
 
         public void onCustomWorldEvent(ServerLevel world, Object... args) {
-            if (handler.reqArgs != args.length) {
-                throw new InternalExpressionException("Expected " + handler.reqArgs + " arguments for " + name + ", got " + args.length);
+            if (this.handler.reqArgs != args.length) {
+                throw new InternalExpressionException("Expected " + this.handler.reqArgs + " arguments for " + this.name + ", got " + args.length);
             }
-            handler.call(
+            this.handler.call(
                     () -> {
                         List<Value> valArgs = new ArrayList<>();
                         for (Object o : args) {
@@ -1073,10 +1079,10 @@ public class CarpetEventServer {
     }
 
     public void tick() {
-        if (!scriptServer.server.tickRateManager().runsNormally()) {
+        if (!this.scriptServer.server.tickRateManager().runsNormally()) {
             return;
         }
-        Iterator<ScheduledCall> eventIterator = scheduledCalls.iterator();
+        Iterator<ScheduledCall> eventIterator = this.scheduledCalls.iterator();
         List<ScheduledCall> currentCalls = new ArrayList<>();
         while (eventIterator.hasNext()) {
             ScheduledCall call = eventIterator.next();
@@ -1093,22 +1099,21 @@ public class CarpetEventServer {
     }
 
     public void scheduleCall(CarpetContext context, FunctionValue function, List<Value> args, long due) {
-        scheduledCalls.add(new ScheduledCall(context, function, args, due));
+        this.scheduledCalls.add(new ScheduledCall(context, function, args, due));
     }
 
     public void runScheduledCall(BlockPos origin, CommandSourceStack source, String hostname, CarpetScriptHost host, FunctionValue udf, List<Value> argv) {
-        if (hostname != null && !scriptServer.modules.containsKey(hostname)) // well - scheduled call app got unloaded
-        {
+        if (host.inTermination || hostname != null && !this.scriptServer.modules.containsKey(hostname)) {
             return;
         }
         try {
             host.callUDF(origin, source, udf, argv);
-        } catch (NullPointerException | InvalidCallbackException | IntegrityException ignored) {
+        } catch (NullPointerException | IntegrityException ignored) {
         }
     }
 
     public CallbackResult runEventCall(CommandSourceStack sender, String hostname, String optionalTarget, FunctionValue udf, List<Value> argv) {
-        CarpetScriptHost appHost = scriptServer.getAppHostByName(hostname);
+        CarpetScriptHost appHost = this.scriptServer.getAppHostByName(hostname);
         // no such app
         if (appHost == null) {
             return CallbackResult.FAIL;
@@ -1132,18 +1137,18 @@ public class CarpetEventServer {
         try {
             Value returnValue = executingHost.callUDF(source, udf, argv);
             return returnValue instanceof StringValue && returnValue.getString().equals("cancel") ? CallbackResult.CANCEL : CallbackResult.SUCCESS;
-        } catch (NullPointerException | InvalidCallbackException | IntegrityException error) {
+        } catch (NullPointerException | IntegrityException error) {
             CarpetScriptServer.LOG.error("Got exception when running event call ", error);
             return CallbackResult.FAIL;
         }
     }
 
     public boolean addEventFromCommand(CommandSourceStack source, String event, String host, String funName) {
-        Event ev = Event.getEvent(event, scriptServer);
+        Event ev = Event.getEvent(event, this.scriptServer);
         if (ev == null) {
             return false;
         }
-        boolean added = ev.handler.addFromExternal(source, host, funName, scriptServer);
+        boolean added = ev.handler.addFromExternal(source, host, funName, this.scriptServer);
         if (added) {
             Carpet.Messenger_message(source, "gi Added " + funName + " to " + event);
         }
@@ -1153,16 +1158,13 @@ public class CarpetEventServer {
     public void addBuiltInEvent(String event, ScriptHost host, FunctionValue function, List<Value> args) {
         // this is globals only
         Event ev = Event.byName.get(event);
-        ev.handler.sortByPriority(scriptServer);
-        boolean success = ev.handler.addEventCallInternal(host, function, args == null ? NOARGS : args);
-        if (!success) {
-            throw new InternalExpressionException("Global event " + event + " requires " + ev.handler.reqArgs + ", not " + (function.getNumParams() - ((args == null) ? 0 : args.size())));
-        }
+        ev.handler.sortByPriority(this.scriptServer);
+        ev.handler.addEventCallInternal(host, function, args == null ? NOARGS : args);
     }
 
     public boolean handleCustomEvent(String event, CarpetScriptHost host, FunctionValue function, List<Value> args) {
-        Event ev = Event.getOrCreateCustom(event, scriptServer);
-        ev.handler.sortByPriority(scriptServer);
+        Event ev = Event.getOrCreateCustom(event, this.scriptServer);
+        ev.handler.sortByPriority(this.scriptServer);
         return ev.handler.addEventCallInternal(host, function, args == null ? NOARGS : args);
     }
 
@@ -1172,7 +1174,7 @@ public class CarpetEventServer {
     }
 
     public boolean removeEventFromCommand(CommandSourceStack source, String event, String funName) {
-        Event ev = Event.getEvent(event, scriptServer);
+        Event ev = Event.getEvent(event, this.scriptServer);
         if (ev == null) {
             Carpet.Messenger_message(source, "r Unknown event: " + event);
             return false;
@@ -1209,6 +1211,6 @@ public class CarpetEventServer {
             }
         }
         // remove scheduled calls
-        scheduledCalls.removeIf(sc -> sc.host != null && sc.host.equals(host.getName()));
+        this.scheduledCalls.removeIf(sc -> sc.host != null && sc.host.equals(host.getName()));
     }
 }

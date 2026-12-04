@@ -12,32 +12,32 @@ import carpet.script.value.Value;
 
 public class Threading {
     public static void apply(Expression expression) {
-        expression.addFunctionWithDelegation("task", -1, false, false, (c, t, expr, tok, lv) ->
+        expression.addContextFunction("task", -1, (c, t, lv) ->
         {
             if (lv.isEmpty()) {
                 throw new InternalExpressionException("'task' requires at least function to call as a parameter");
             }
-            FunctionArgument functionArgument = FunctionArgument.findIn(c, expression.module, lv, 0, false, true);
-            ThreadValue thread = new ThreadValue(Value.NULL, functionArgument.function, expr, tok, c, functionArgument.checkedArgs());
+            FunctionArgument functionArgument = FunctionArgument.findIn(c, expression.module, lv, 0, false);
+            ThreadValue thread = new ThreadValue(Value.NULL, functionArgument.function, c, functionArgument.args);
             Thread.yield();
             return thread;
         });
 
-        expression.addFunctionWithDelegation("task_thread", -1, false, false, (c, t, expr, tok, lv) ->
+        expression.addContextFunction("task_thread", -1, (c, t, lv) ->
         {
             if (lv.size() < 2) {
                 throw new InternalExpressionException("'task' requires at least function to call as a parameter");
             }
-            Value queue = lv.get(0);
-            FunctionArgument functionArgument = FunctionArgument.findIn(c, expression.module, lv, 1, false, true);
-            ThreadValue thread = new ThreadValue(queue, functionArgument.function, expr, tok, c, functionArgument.checkedArgs());
+            Value queue = lv.getFirst();
+            FunctionArgument functionArgument = FunctionArgument.findIn(c, expression.module, lv, 1, false);
+            ThreadValue thread = new ThreadValue(queue, functionArgument.function, c, functionArgument.args);
             Thread.yield();
             return thread;
         });
 
 
         expression.addContextFunction("task_count", -1, (c, t, lv) ->
-                (!lv.isEmpty()) ? new NumericValue(c.host.taskCount(lv.get(0))) : new NumericValue(c.host.taskCount()));
+                (!lv.isEmpty()) ? new NumericValue(c.host.taskCount(lv.getFirst())) : new NumericValue(c.host.taskCount()));
 
         expression.addUnaryFunction("task_value", v ->
         {
@@ -58,7 +58,7 @@ public class Threading {
         expression.addLazyFunction("task_dock", 1, (c, t, lv) ->
                 // pass through placeholder
                 // implmenetation should dock the task on the main thread.
-                lv.get(0)
+                lv.getFirst()
         );
 
         expression.addUnaryFunction("task_completed", v ->
@@ -78,7 +78,7 @@ public class Threading {
             Value lockValue = Value.NULL;
             int ind = 0;
             if (lv.size() == 2) {
-                lockValue = lv.get(0).evalValue(c);
+                lockValue = lv.getFirst().evalValue(c);
                 ind = 1;
             }
             synchronized (c.host.getLock(lockValue)) {
@@ -90,7 +90,7 @@ public class Threading {
         // lazy since exception expression is very conditional
         expression.addLazyFunction("sleep", (c, t, lv) ->
         {
-            long time = lv.isEmpty() ? 0L : NumericValue.asNumber(lv.get(0).evalValue(c)).getLong();
+            long time = lv.isEmpty() ? 0L : NumericValue.asNumber(lv.getFirst().evalValue(c)).getLong();
             boolean interrupted = false;
             try {
                 if (Thread.interrupted()) {
@@ -129,7 +129,7 @@ public class Threading {
 
         expression.addLazyFunction("task_send", 2, (c, t, lv) ->
         {
-            Value threadValue = lv.get(0).evalValue(c);
+            Value threadValue = lv.getFirst().evalValue(c);
             if (!(threadValue instanceof ThreadValue thread)) {
                 throw new InternalExpressionException("'task_next' requires a task value");
             }
@@ -143,7 +143,7 @@ public class Threading {
 
         expression.addLazyFunction("task_await", 1, (c, t, lv) ->
         {
-            Value threadValue = lv.get(0).evalValue(c);
+            Value threadValue = lv.getFirst().evalValue(c);
             if (!(threadValue instanceof ThreadValue thread)) {
                 throw new InternalExpressionException("'task_await' requires a task value");
             }
@@ -156,7 +156,7 @@ public class Threading {
 
         expression.addLazyFunction("task_ready", 1, (c, t, lv) ->
         {
-            Value threadValue = lv.get(0).evalValue(c);
+            Value threadValue = lv.getFirst().evalValue(c);
             if (!(threadValue instanceof ThreadValue thread)) {
                 throw new InternalExpressionException("'task_ready' requires a task value");
             }

@@ -9,6 +9,7 @@ public class FunctionUnpackedArgumentsValue extends ListValue {
 
     @Override
     public Value clone() {
+        Value value = super.clone();
         return new FunctionUnpackedArgumentsValue(this.items);
     }
 

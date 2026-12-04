@@ -33,7 +33,7 @@ import java.util.*;
 public class Inventories {
     public static void apply(Expression expression) {
         expression.addContextFunction("stack_limit", 1, (c, t, lv) ->
-                new NumericValue(NBTSerializableValue.parseItem(lv.get(0).getString(), ((CarpetContext) c).registryAccess()).getMaxStackSize()));
+                new NumericValue(NBTSerializableValue.parseItem(lv.getFirst().getString(), ((CarpetContext) c).registryAccess()).getMaxStackSize()));
 
         expression.addContextFunction("item_list", -1, (c, t, lv) ->
         {
@@ -42,7 +42,7 @@ public class Inventories {
             if (lv.isEmpty()) {
                 return ListValue.wrap(items.listElements().map(itemReference -> ValueConversions.of(itemReference.key().identifier())));
             }
-            String tag = lv.get(0).getString();
+            String tag = lv.getFirst().getString();
             Optional<HolderSet.Named<Item>> itemTag = items.get(TagKey.create(Registries.ITEM, InputValidator.identifierOf(tag)));
             return itemTag.isEmpty() ? Value.NULL : ListValue.wrap(itemTag.get().stream().map(b -> items.getKey(b.value())).filter(Objects::nonNull).map(ValueConversions::of));
         });
@@ -67,7 +67,7 @@ public class Inventories {
         expression.addContextFunction("recipe_data", -1, (c, t, lv) ->
         {
             CarpetContext cc = (CarpetContext) c;
-            if (lv.size() < 1) {
+            if (lv.isEmpty()) {
                 throw new InternalExpressionException("'recipe_data' requires at least one argument");
             }
             String recipeName = lv.get(0).getString();
@@ -110,28 +110,22 @@ public class Inventories {
                 }
 
 
-                Value recipeSpec;
-                if (recipe instanceof ShapedRecipe shapedRecipe) {
-                    recipeSpec = ListValue.of(
+                Value recipeSpec = switch (recipe) {
+                    case ShapedRecipe shapedRecipe -> ListValue.of(
                             new StringValue("shaped"),
                             new NumericValue(shapedRecipe.getWidth()),
                             new NumericValue(shapedRecipe.getHeight())
                     );
-                } else if (recipe instanceof ShapelessRecipe) {
-                    recipeSpec = ListValue.of(new StringValue("shapeless"));
-                } else if (recipe instanceof AbstractCookingRecipe abstractCookingRecipe) {
-                    recipeSpec = ListValue.of(
+                    case ShapelessRecipe shapelessRecipe -> ListValue.of(new StringValue("shapeless"));
+                    case AbstractCookingRecipe abstractCookingRecipe -> ListValue.of(
                             new StringValue("smelting"),
                             new NumericValue(abstractCookingRecipe.cookingTime()),
                             new NumericValue(abstractCookingRecipe.experience())
                     );
-                } else if (recipe instanceof SingleItemRecipe) {
-                    recipeSpec = ListValue.of(new StringValue("cutting"));
-                } else if (recipe instanceof CustomRecipe) {
-                    recipeSpec = ListValue.of(new StringValue("special"));
-                } else {
-                    recipeSpec = ListValue.of(new StringValue("custom"));
-                }
+                    case SingleItemRecipe singleItemRecipe -> ListValue.of(new StringValue("cutting"));
+                    case CustomRecipe customRecipe -> ListValue.of(new StringValue("special"));
+                    default -> ListValue.of(new StringValue("custom"));
+                };
 
                 recipesOutput.add(ListValue.of(ListValue.wrap(results), ListValue.wrap(ingredientValue), recipeSpec));
             }
@@ -140,7 +134,7 @@ public class Inventories {
 
         expression.addContextFunction("crafting_remaining_item", 1, (c, t, v) ->
         {
-            String itemStr = v.get(0).getString();
+            String itemStr = v.getFirst().getString();
             Identifier id = InputValidator.identifierOf(itemStr);
             CarpetContext cc = (CarpetContext) c;
             Registry<Item> registry = cc.registry(Registries.ITEM);
@@ -376,7 +370,7 @@ public class Inventories {
             if (lv.size() < 3) {
                 throw new InternalExpressionException("'create_screen' requires at least three arguments");
             }
-            Value playerValue = lv.get(0);
+            Value playerValue = lv.getFirst();
             ServerPlayer player = EntityValue.getPlayerByValue(((CarpetContext) c).server(), playerValue);
             if (player == null) {
                 throw new InternalExpressionException("'create_screen' requires a valid online player as the first argument.");
@@ -385,7 +379,7 @@ public class Inventories {
             Component name = FormattedTextValue.getTextByValue(lv.get(2));
             FunctionValue function = null;
             if (lv.size() > 3) {
-                function = FunctionArgument.findIn(c, expression.module, lv, 3, true, false).function;
+                function = FunctionArgument.findIn(c, expression.module, lv, 3, true).function;
             }
 
             return new ScreenValue(player, type, name, function, c);
@@ -393,7 +387,7 @@ public class Inventories {
 
         expression.addContextFunction("close_screen", 1, (c, t, lv) ->
         {
-            Value value = lv.get(0);
+            Value value = lv.getFirst();
             if (!(value instanceof ScreenValue screenValue)) {
                 throw new InternalExpressionException("'close_screen' requires a screen value as the first argument.");
             }

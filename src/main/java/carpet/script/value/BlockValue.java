@@ -182,9 +182,7 @@ public class BlockValue extends Value {
 
     @Override
     public int hashCode() {
-        return this.pos != null
-                ? GlobalPos.of(this.world.dimension(), this.pos).hashCode()
-                : ("b" + this.getString()).hashCode();
+        return GlobalPos.of(this.world.dimension(), this.pos).hashCode();
     }
 
     public BlockPos getPos() {

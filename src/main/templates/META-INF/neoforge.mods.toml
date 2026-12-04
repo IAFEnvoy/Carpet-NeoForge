@@ -7,7 +7,7 @@ displayName="${mod_name}" #mandatory
 authors="IAFEnvoy"
 credits="Original Carpet mod by gnembon and contributors (https://github.com/gnembon/fabric-carpet)"
 description='''
-Carpet mod ported to NeoForge for Minecraft 26.1.2. Adds scarpet scripting, technical Minecraft rules and debugging tools.
+Carpet mod ported to NeoForge for Minecraft 26.1.2. Adds technical Minecraft rules, debugging tools and optional JavaScript scripting.
 '''
 logoFile="assets/carpet/icon.png"
 
@@ -37,3 +37,9 @@ type="required"
 versionRange="[1.5,)"
 ordering="NONE"
 side="SERVER"
+
+[[dependencies.${mod_id}]]
+modId="rhino"
+type="optional"
+ordering="AFTER"
+side="BOTH"

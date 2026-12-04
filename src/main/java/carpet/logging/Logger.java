@@ -49,7 +49,7 @@ public class Logger {
         this.options = options == null ? new String[0] : options;
         this.strictOptions = strictOptions;
         if (acceleratorField == null)
-            CarpetSettings.LOG.error("[CM] Logger " + this.getLogName() + " is missing a specified accelerator");
+            CarpetSettings.LOG.error("[CM] Logger {} is missing a specified accelerator", this.getLogName());
     }
 
     public String getDefault() {
@@ -89,7 +89,7 @@ public class Logger {
      * Returns true if there are any online subscribers for this log.
      */
     public boolean hasOnlineSubscribers() {
-        return this.subscribedOnlinePlayers.size() > 0;
+        return !this.subscribedOnlinePlayers.isEmpty();
     }
 
     public void serverStopped() {

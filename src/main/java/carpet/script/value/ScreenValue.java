@@ -3,7 +3,10 @@ package carpet.script.value;
 import carpet.script.CarpetScriptHost;
 import carpet.script.CarpetScriptServer;
 import carpet.script.Context;
-import carpet.script.exception.*;
+import carpet.script.exception.IntegrityException;
+import carpet.script.exception.InternalExpressionException;
+import carpet.script.exception.ThrowStatement;
+import carpet.script.exception.Throwables;
 import carpet.script.external.Vanilla;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.RegistryAccess;
@@ -78,9 +81,6 @@ public class ScreenValue extends Value {
     public ScreenValue(ServerPlayer player, String type, Component name, @Nullable FunctionValue callback, Context c) {
         this.name = name;
         this.typestring = type.toLowerCase();
-        if (callback != null) {
-            callback.checkArgs(4);
-        }
         this.callback = callback;
         this.hostname = c.host.getName();
         this.scriptServer = (CarpetScriptServer) c.host.scriptServer();
@@ -155,7 +155,7 @@ public class ScreenValue extends Value {
         try {
             Value cancelValue = executingHost.callUDF(source, this.callback, args);
             return cancelValue.getString().equals("cancel");
-        } catch (NullPointerException | InvalidCallbackException | IntegrityException error) {
+        } catch (NullPointerException | IntegrityException error) {
             CarpetScriptServer.LOG.error("Got exception when running screen event call ", error);
             return false;
         }
@@ -237,16 +237,22 @@ public class ScreenValue extends Value {
             case "secondary_effect" -> this.getPropertyForType(BeaconMenu.class, "beacon", 2, propertyName);
             case "brew_time" -> this.getPropertyForType(BrewingStandMenu.class, "brewing_stand", 0, propertyName);
             case "brewing_fuel" -> this.getPropertyForType(BrewingStandMenu.class, "brewing_stand", 1, propertyName);
-            case "enchantment_power_1" -> this.getPropertyForType(EnchantmentMenu.class, "enchantment", 0, propertyName);
-            case "enchantment_power_2" -> this.getPropertyForType(EnchantmentMenu.class, "enchantment", 1, propertyName);
-            case "enchantment_power_3" -> this.getPropertyForType(EnchantmentMenu.class, "enchantment", 2, propertyName);
+            case "enchantment_power_1" ->
+                    this.getPropertyForType(EnchantmentMenu.class, "enchantment", 0, propertyName);
+            case "enchantment_power_2" ->
+                    this.getPropertyForType(EnchantmentMenu.class, "enchantment", 1, propertyName);
+            case "enchantment_power_3" ->
+                    this.getPropertyForType(EnchantmentMenu.class, "enchantment", 2, propertyName);
             case "enchantment_seed" -> this.getPropertyForType(EnchantmentMenu.class, "enchantment", 3, propertyName);
             case "enchantment_id_1" -> this.getPropertyForType(EnchantmentMenu.class, "enchantment", 4, propertyName);
             case "enchantment_id_2" -> this.getPropertyForType(EnchantmentMenu.class, "enchantment", 5, propertyName);
             case "enchantment_id_3" -> this.getPropertyForType(EnchantmentMenu.class, "enchantment", 6, propertyName);
-            case "enchantment_level_1" -> this.getPropertyForType(EnchantmentMenu.class, "enchantment", 7, propertyName);
-            case "enchantment_level_2" -> this.getPropertyForType(EnchantmentMenu.class, "enchantment", 8, propertyName);
-            case "enchantment_level_3" -> this.getPropertyForType(EnchantmentMenu.class, "enchantment", 9, propertyName);
+            case "enchantment_level_1" ->
+                    this.getPropertyForType(EnchantmentMenu.class, "enchantment", 7, propertyName);
+            case "enchantment_level_2" ->
+                    this.getPropertyForType(EnchantmentMenu.class, "enchantment", 8, propertyName);
+            case "enchantment_level_3" ->
+                    this.getPropertyForType(EnchantmentMenu.class, "enchantment", 9, propertyName);
             case "banner_pattern" -> this.getPropertyForType(LoomMenu.class, "loom", 0, propertyName);
             case "stonecutter_recipe" -> this.getPropertyForType(StonecutterMenu.class, "stonecutter", 0, propertyName);
             default -> throw new InternalExpressionException("Invalid screen property: " + propertyName);
@@ -267,7 +273,7 @@ public class ScreenValue extends Value {
 
     public Value modifyProperty(String propertyName, List<Value> lv) {
         DataSlot property = this.getProperty(propertyName);
-        int intValue = NumericValue.asNumber(lv.get(0)).getInt();
+        int intValue = NumericValue.asNumber(lv.getFirst()).getInt();
         property.set(intValue);
         this.screenHandler.broadcastChanges();
         return TRUE;

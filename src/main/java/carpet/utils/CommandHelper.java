@@ -44,7 +44,6 @@ public final class CommandHelper {
         String commandLevelString = commandLevel.toString();
         return switch (commandLevelString) {
             case "true" -> true;
-            case "false" -> false;
             case "ops" -> Commands.LEVEL_GAMEMASTERS.check(source.permissions()); // typical for other cheaty commands
             case "0" -> Commands.LEVEL_ALL.check(source.permissions());
             case "1" -> Commands.LEVEL_MODERATORS.check(source.permissions());

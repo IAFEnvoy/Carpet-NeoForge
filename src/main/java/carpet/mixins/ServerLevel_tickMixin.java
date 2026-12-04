@@ -29,7 +29,7 @@ public abstract class ServerLevel_tickMixin extends Level implements LevelInterf
             args = "stringValue=weather"
     ))
     private void startWeatherSection(BooleanSupplier booleanSupplier_1, CallbackInfo ci) {
-        this.currentSection = CarpetProfiler.start_section((Level) this, "Environment", CarpetProfiler.TYPE.GENERAL);
+        this.currentSection = CarpetProfiler.start_section(this, "Environment", CarpetProfiler.TYPE.GENERAL);
     }
 
     @Inject(method = "tick", at = @At(
@@ -39,7 +39,7 @@ public abstract class ServerLevel_tickMixin extends Level implements LevelInterf
     private void stopWeatherStartTileTicks(BooleanSupplier booleanSupplier_1, CallbackInfo ci) {
         if (this.currentSection != null) {
             CarpetProfiler.end_current_section(this.currentSection);
-            this.currentSection = CarpetProfiler.start_section((Level) this, "Schedule Ticks", CarpetProfiler.TYPE.GENERAL);
+            this.currentSection = CarpetProfiler.start_section(this, "Schedule Ticks", CarpetProfiler.TYPE.GENERAL);
         }
     }
 
@@ -50,7 +50,7 @@ public abstract class ServerLevel_tickMixin extends Level implements LevelInterf
     private void stopTileTicksStartRaid(BooleanSupplier booleanSupplier_1, CallbackInfo ci) {
         if (this.currentSection != null) {
             CarpetProfiler.end_current_section(this.currentSection);
-            this.currentSection = CarpetProfiler.start_section((Level) this, "Raid", CarpetProfiler.TYPE.GENERAL);
+            this.currentSection = CarpetProfiler.start_section(this, "Raid", CarpetProfiler.TYPE.GENERAL);
         }
     }
 
@@ -69,7 +69,7 @@ public abstract class ServerLevel_tickMixin extends Level implements LevelInterf
             args = "stringValue=blockEvents"
     ))
     private void startBlockEvents(BooleanSupplier booleanSupplier_1, CallbackInfo ci) {
-        this.currentSection = CarpetProfiler.start_section((Level) this, "Block Events", CarpetProfiler.TYPE.GENERAL);
+        this.currentSection = CarpetProfiler.start_section(this, "Block Events", CarpetProfiler.TYPE.GENERAL);
     }
 
     @Inject(method = "tick", at = @At(
@@ -79,7 +79,7 @@ public abstract class ServerLevel_tickMixin extends Level implements LevelInterf
     private void stopBlockEventsStartEntitySection(BooleanSupplier booleanSupplier_1, CallbackInfo ci) {
         if (this.currentSection != null) {
             CarpetProfiler.end_current_section(this.currentSection);
-            this.currentSection = CarpetProfiler.start_section((Level) this, "Entities", CarpetProfiler.TYPE.GENERAL);
+            this.currentSection = CarpetProfiler.start_section(this, "Entities", CarpetProfiler.TYPE.GENERAL);
         }
     }
 
@@ -98,7 +98,7 @@ public abstract class ServerLevel_tickMixin extends Level implements LevelInterf
     @Inject(method = "tickChunk", at = @At("HEAD"))
     private void startThunderSpawningSection(CallbackInfo ci) {
         // Counting it in spawning because it's spawning skeleton horses
-        this.currentSection = CarpetProfiler.start_section((Level) this, "Spawning", CarpetProfiler.TYPE.GENERAL);
+        this.currentSection = CarpetProfiler.start_section(this, "Spawning", CarpetProfiler.TYPE.GENERAL);
     }
 
     @Inject(method = "tickChunk", at = @At(
@@ -108,7 +108,7 @@ public abstract class ServerLevel_tickMixin extends Level implements LevelInterf
     private void endThunderSpawningAndStartIceSnowRandomTicks(CallbackInfo ci) {
         if (this.currentSection != null) {
             CarpetProfiler.end_current_section(this.currentSection);
-            this.currentSection = CarpetProfiler.start_section((Level) this, "Environment", CarpetProfiler.TYPE.GENERAL);
+            this.currentSection = CarpetProfiler.start_section(this, "Environment", CarpetProfiler.TYPE.GENERAL);
         }
     }
 
@@ -119,7 +119,7 @@ public abstract class ServerLevel_tickMixin extends Level implements LevelInterf
     private void endIceAndSnowAndStartRandomTicks(CallbackInfo ci) {
         if (this.currentSection != null) {
             CarpetProfiler.end_current_section(this.currentSection);
-            this.currentSection = CarpetProfiler.start_section((Level) this, "Random Ticks", CarpetProfiler.TYPE.GENERAL);
+            this.currentSection = CarpetProfiler.start_section(this, "Random Ticks", CarpetProfiler.TYPE.GENERAL);
         }
     }
 

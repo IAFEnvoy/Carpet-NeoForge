@@ -143,7 +143,7 @@ public class NumericValue extends Value {
             return -o.compareTo(this);
         }
         if (o instanceof NumericValue no) {
-            return this.longValue != null && no.longValue != null ? this.longValue.compareTo(no.longValue) : Double.compare(this.value, no.value);
+            return this.longValue.compareTo(no.longValue);
         }
         return this.getString().compareTo(o.getString());
     }

@@ -43,11 +43,11 @@ public class FileArgument {
     public static final Object writeIOSync = new Object();
 
     public void close() {
-        if (zfs != null && zfs.isOpen()) {
+        if (this.zfs != null && this.zfs.isOpen()) {
             try {
-                zfs.close();
+                this.zfs.close();
             } catch (IOException e) {
-                throw new InternalExpressionException("Unable to close zip container: " + zipContainer);
+                throw new InternalExpressionException("Unable to close zip container: " + this.zipContainer);
             }
             this.zfs = null;
         }
@@ -104,7 +104,7 @@ public class FileArgument {
         if (type == null) {
             throw new InternalExpressionException("Unsupported file type: " + origtype);
         }
-        Pair<String, String> resource = recognizeResource(lv.get(0).getString(), isFolder, type);
+        Pair<String, String> resource = recognizeResource(lv.getFirst().getString(), isFolder, type);
         if (type == Type.FOLDER && !isFolder) {
             throw new InternalExpressionException("Folder types are no supported for this IO function");
         }

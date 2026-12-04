@@ -14,6 +14,7 @@ import carpet.script.value.Value;
 import carpet.utils.CommandHelper;
 import carpet.utils.SpawnReporter;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.tree.CommandNode;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.blocks.BlockInput;
@@ -54,6 +55,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforgespi.language.IModInfo;
 
+import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -218,7 +220,28 @@ public class Vanilla {
     }
 
     public static void CommandDispatcher_unregisterCommand(CommandDispatcher<CommandSourceStack> dispatcher, String name) {
-        ((CommandDispatcherInterface) dispatcher).carpet$unregister(name);
+        try {
+            for (Field index : CommandNodeIndexes.FIELDS) {
+                ((Map<?, ?>) index.get(dispatcher.getRoot())).remove(name);
+            }
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("Cannot unregister script command " + name, e);
+        }
+    }
+
+    private static final class CommandNodeIndexes {
+        // NeoForge loads Brigadier outside the Mixin class loader.
+        private static final List<Field> FIELDS = List.of(field("children"), field("literals"), field("arguments"));
+
+        private static Field field(String name) {
+            try {
+                Field field = CommandNode.class.getDeclaredField(name);
+                field.setAccessible(true);
+                return field;
+            } catch (NoSuchFieldException e) {
+                throw new IllegalStateException("Cannot find Brigadier command index " + name, e);
+            }
+        }
     }
 
     public static boolean MinecraftServer_doScriptsAutoload(MinecraftServer server) {

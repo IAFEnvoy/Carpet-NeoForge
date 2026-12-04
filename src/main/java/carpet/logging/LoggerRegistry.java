@@ -76,7 +76,7 @@ public class LoggerRegistry {
             Map<String, String> subscriptions = playerSubscriptions.get(playerName);
             subscriptions.remove(logName);
             loggerRegistry.get(logName).removePlayer(playerName);
-            if (subscriptions.size() == 0) playerSubscriptions.remove(playerName);
+            if (subscriptions.isEmpty()) playerSubscriptions.remove(playerName);
         }
     }
 

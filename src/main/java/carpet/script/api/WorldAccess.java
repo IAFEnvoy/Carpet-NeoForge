@@ -111,7 +111,7 @@ public class WorldAccess {
         if (params.isEmpty()) {
             throw new InternalExpressionException("'" + name + "' requires at least one parameter");
         }
-        if (params.get(0) instanceof final BlockValue bv) {
+        if (params.getFirst() instanceof final BlockValue bv) {
             return BooleanValue.of(test.test(bv.getBlockState(), bv.getPos()));
         }
         BlockValue block = BlockArgument.findIn(cc, params, 0).block;
@@ -128,7 +128,7 @@ public class WorldAccess {
         if (params.isEmpty()) {
             throw new InternalExpressionException("'" + name + "' requires at least one parameter");
         }
-        if (params.get(0) instanceof final BlockValue bv) {
+        if (params.getFirst() instanceof final BlockValue bv) {
             return StringValue.of(test.apply(bv.getBlockState(), bv.getPos()));
         }
         BlockValue block = BlockArgument.findIn(cc, params, 0).block;
@@ -145,7 +145,7 @@ public class WorldAccess {
         if (params.isEmpty()) {
             throw new InternalExpressionException("'" + name + "' requires at least one parameter");
         }
-        if (params.get(0) instanceof final BlockValue bv) {
+        if (params.getFirst() instanceof final BlockValue bv) {
             try {
                 return test.apply(bv.getBlockState(), bv.getPos(), cc.level());
             } catch (NullPointerException ignored) {
@@ -344,7 +344,7 @@ public class WorldAccess {
                 return new StringValue(world.isThundering() ? "thunder" : (world.isRaining() ? "rain" : "clear"));
             }
 
-            Value weather = lv.get(0);
+            Value weather = lv.getFirst();
             WeatherData worldProperties = server.getWeatherData();
             if (lv.size() == 1) {
                 return new NumericValue(switch (weather.getString().toLowerCase(Locale.ROOT)) {
@@ -474,7 +474,7 @@ public class WorldAccess {
 
         expression.addContextFunction("top", -1, (c, t, lv) ->
         {
-            String type = lv.get(0).getString().toLowerCase(Locale.ROOT);
+            String type = lv.getFirst().getString().toLowerCase(Locale.ROOT);
             Heightmap.Types htype = switch (type) {
                 //case "light": htype = Heightmap.Type.LIGHT_BLOCKING; break;  //investigate
                 case "motion" -> Heightmap.Types.MOTION_BLOCKING;
@@ -535,7 +535,7 @@ public class WorldAccess {
                     ChunkPos chpos = ChunkPos.unpack(key);
                     for (Ticket ticket : levelTickets.get(key)) {
                         res.add(ListValue.of(
-                                new StringValue(ticket.getType().toString()),
+                                ValueConversions.of(BuiltInRegistries.TICKET_TYPE.getKey(ticket.getType())),
                                 new NumericValue(33 - ticket.getTicketLevel()),
                                 new NumericValue(chpos.x()),
                                 new NumericValue(chpos.z())
@@ -549,7 +549,7 @@ public class WorldAccess {
                 if (tickets != null) {
                     for (Ticket ticket : tickets) {
                         res.add(ListValue.of(
-                                new StringValue(ticket.getType().toString()),
+                                ValueConversions.of(BuiltInRegistries.TICKET_TYPE.getKey(ticket.getType())),
                                 new NumericValue(33 - ticket.getTicketLevel())
                         ));
                     }
@@ -597,7 +597,7 @@ public class WorldAccess {
         expression.addLazyFunction("without_updates", 1, (c, t, lv) ->
         {
             if (Carpet.getImpendingFillSkipUpdates().get()) {
-                return lv.get(0);
+                return lv.getFirst();
             }
             Value[] result = new Value[]{Value.NULL};
             ((CarpetContext) c).server().executeBlocking(() ->
@@ -606,7 +606,7 @@ public class WorldAccess {
                 boolean previous = skipUpdates.get();
                 try {
                     skipUpdates.set(true);
-                    result[0] = lv.get(0).evalValue(c, t);
+                    result[0] = lv.getFirst().evalValue(c, t);
                 } finally {
                     skipUpdates.set(previous);
                 }
@@ -645,7 +645,7 @@ public class WorldAccess {
                     });
                     args = mapargs;
                 } else {
-                    if ((args.size() & 1) == 1 && NBTSerializableValue.fromValue(args.get(args.size() - 1)) instanceof final NBTSerializableValue nbtsv) {
+                    if ((args.size() & 1) == 1 && NBTSerializableValue.fromValue(args.getLast()) instanceof final NBTSerializableValue nbtsv) {
                         data = nbtsv.getCompoundTag();
                     }
                 }
@@ -799,7 +799,7 @@ public class WorldAccess {
             }
             CarpetContext cc = (CarpetContext) c;
             Level world = cc.level();
-            Value entityValue = lv.get(0);
+            Value entityValue = lv.getFirst();
             if (!(entityValue instanceof final EntityValue ev)) {
                 return Value.FALSE;
             }
@@ -912,7 +912,7 @@ public class WorldAccess {
                 throw new InternalExpressionException("'place_item' takes at least 2 parameters: item and block, or position, to place onto");
             }
             CarpetContext cc = (CarpetContext) c;
-            String itemString = lv.get(0).getString();
+            String itemString = lv.getFirst().getString();
             Vector3Argument locator = Vector3Argument.findIn(lv, 1);
             ItemStack stackArg = NBTSerializableValue.parseItem(itemString, cc.registryAccess());
             BlockPos where = BlockPos.containing(locator.vec);
@@ -988,7 +988,7 @@ public class WorldAccess {
             if (lv.isEmpty()) {
                 return ListValue.wrap(blocks.listElements().map(blockReference -> ValueConversions.of(blockReference.key().identifier())));
             }
-            Identifier tag = InputValidator.identifierOf(lv.get(0).getString());
+            Identifier tag = InputValidator.identifierOf(lv.getFirst().getString());
             Optional<HolderSet.Named<Block>> tagset = blocks.get(TagKey.create(Registries.BLOCK, tag));
             return tagset.isEmpty() ? Value.NULL : ListValue.wrap(tagset.get().stream().map(b -> ValueConversions.of(blocks.getKey(b.value()))));
         });
@@ -1020,7 +1020,7 @@ public class WorldAccess {
             Biome biome;
             BiomeSource biomeSource = world.getChunkSource().getGenerator().getBiomeSource();
             if (lv.size() == 1
-                    && lv.get(0) instanceof final MapValue map
+                    && lv.getFirst() instanceof final MapValue map
                     && biomeSource instanceof final MultiNoiseBiomeSource mnbs
             ) {
                 Value temperature = map.get(new StringValue("temperature"));
@@ -1193,7 +1193,7 @@ public class WorldAccess {
                 structure.addAll(reg.entrySet().stream().map(Map.Entry::getValue).toList());
             }
             if (singleOutput) {
-                StructureStart start = FeatureGenerator.shouldStructureStartAt(world, pos, structure.get(0), needSize);
+                StructureStart start = FeatureGenerator.shouldStructureStartAt(world, pos, structure.getFirst(), needSize);
                 return start == null ? Value.NULL : !needSize ? Value.TRUE : ValueConversions.of(start, cc.registryAccess());
             }
             Map<Value, Value> ret = new HashMap<>();
@@ -1202,7 +1202,7 @@ public class WorldAccess {
                 try {
                     start = FeatureGenerator.shouldStructureStartAt(world, pos, str, needSize);
                 } catch (NullPointerException npe) {
-                    CarpetScriptServer.LOG.error("Failed to detect structure: " + reg.getKey(str));
+                    CarpetScriptServer.LOG.error("Failed to detect structure: {}", reg.getKey(str));
                     start = null;
                 }
 

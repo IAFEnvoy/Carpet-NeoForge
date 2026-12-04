@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.NonNull;
 
 public class BlockRotator {
     public static boolean flipBlockWithCactus(BlockState state, Level world, Player player, InteractionHand hand, BlockHitResult hit) {
@@ -141,7 +142,7 @@ public class BlockRotator {
 
     public static class CactusDispenserBehaviour extends OptionalDispenseItemBehavior implements DispenseItemBehavior {
         @Override
-        protected ItemStack execute(BlockSource source, ItemStack stack) {
+        protected @NonNull ItemStack execute(@NonNull BlockSource source, @NonNull ItemStack stack) {
             if (CarpetSettings.rotatorBlock) {
                 return dispenserRotate(source, stack);
             } else {

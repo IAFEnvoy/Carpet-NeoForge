@@ -18,14 +18,29 @@ public record Module(String name, String code, boolean library) {
     }
 
     public static Module fromPath(Path path) {
-        boolean library = path.getFileName().toString().endsWith(".scl");
         try {
-            String name = path.getFileName().toString().replaceFirst("\\.scl?", "").toLowerCase(Locale.ROOT);
-            String code = new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
-            return new Module(name, code, library);
+            String name = pathName(path);
+            String code = Files.readString(path);
+            return new Module(name, code, isLibraryPath(path));
         } catch (IOException e) {
-            throw new IllegalArgumentException("Failed to load scarpet module", e);
+            throw new IllegalArgumentException("Failed to load JavaScript module", e);
         }
+    }
+
+    private static boolean isLibraryPath(Path path) {
+        return path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".lib.js");
+    }
+
+    public static boolean isAppPath(Path path) {
+        return path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".js") && !isLibraryPath(path);
+    }
+
+    public static String pathName(Path path) {
+        return path.getFileName().toString().toLowerCase(Locale.ROOT).replaceFirst("(?:\\.lib)?\\.js$", "");
+    }
+
+    public static boolean matchesPath(Path path, String name, boolean allowLibraries) {
+        return pathName(path).equalsIgnoreCase(name) && (isAppPath(path) || allowLibraries && isLibraryPath(path));
     }
 
     /**
@@ -33,42 +48,16 @@ public record Module(String name, String code, boolean library) {
      *
      * @param scriptName A {@link String} being the name of the script. The extension will be autocompleted
      * @param isLibrary  A {@link boolean} indicating whether or not the script is a library
-     * @return The created {@link BundledModule}
+     * @return The created {@link Module}
      */
     public static Module carpetNative(String scriptName, boolean isLibrary) {
-        return fromJarPath("assets/carpet/scripts/", scriptName, isLibrary);
-    }
-
-    /**
-     * Creates a new {@link Module} with an app located at a specified path inside some mod's JAR.
-     *
-     * @param path       A {@link String} being the path to the directory where the app is located.
-     * @param scriptName A {@link String} being the name of the script. The extension will be autocompleted
-     * @param isLibrary  A {@link boolean} indicating whether or not the script is a library
-     * @return The created {@link BundledModule}
-     * @see #fromJarPathWithCustomName(String, String, boolean)
-     */
-    public static Module fromJarPath(String path, String scriptName, boolean isLibrary) {
-        return fromJarPathWithCustomName(path + scriptName + (isLibrary ? ".scl" : ".sc"), scriptName, isLibrary);
-    }
-
-    /**
-     * Creates a new {@link Module} with an app located at the specified fullPath (inside a mod jar)with a custom name.
-     *
-     * @param fullPath   A {@link String} being the full path to the app's code, including file and extension.
-     * @param customName A {@link String} being the custom name for the script.
-     * @param isLibrary  A {@link boolean} indicating whether or not the script is a library
-     * @return The created {@link Module}
-     * @see #fromJarPath(String, String, boolean)
-     */
-    public static Module fromJarPathWithCustomName(String fullPath, String customName, boolean isLibrary) {
+        String path = "assets/carpet/scripts/" + scriptName + (isLibrary ? ".lib.js" : ".js");
         try {
-            String name = customName.toLowerCase(Locale.ROOT);
             String code = IOUtils.toString(
-                    Module.class.getClassLoader().getResourceAsStream(fullPath),
+                    Module.class.getClassLoader().getResourceAsStream(path),
                     StandardCharsets.UTF_8
             );
-            return new Module(name, code, isLibrary);
+            return new Module(scriptName, code, isLibrary);
         } catch (IOException e) {
             throw new IllegalArgumentException("Failed to load bundled module", e);
         }

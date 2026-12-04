@@ -44,9 +44,9 @@ public class ServerNetworkHandler {
         validCarpetPlayers.add(playerEntity);
         remoteCarpetPlayers.put(playerEntity, version);
         if (version.equals(CarpetSettings.carpetVersion)) {
-            CarpetSettings.LOG.info("Player " + playerEntity.getName().getString() + " joined with a matching carpet client");
+            CarpetSettings.LOG.info("Player {} joined with a matching carpet client", playerEntity.getName().getString());
         } else {
-            CarpetSettings.LOG.warn("Player " + playerEntity.getName().getString() + " joined with another carpet version: " + version);
+            CarpetSettings.LOG.warn("Player {} joined with another carpet version: {}", playerEntity.getName().getString(), version);
         }
         DataBuilder data = DataBuilder.create(playerEntity.level().getServer()); // tickrate related settings are sent on world change
         CarpetServer.forEachManager(sm -> sm.getCarpetRules().forEach(data::withRule));
@@ -97,7 +97,7 @@ public class ServerNetworkHandler {
             if (dataHandlers.containsKey(key)) {
                 dataHandlers.get(key).accept(player, compound.get(key));
             } else {
-                CarpetSettings.LOG.warn("Unknown carpet client data: " + key);
+                CarpetSettings.LOG.warn("Unknown carpet client data: {}", key);
             }
         }
     }

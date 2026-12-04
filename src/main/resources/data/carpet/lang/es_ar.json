@@ -33,7 +33,7 @@
   "carpet.category.command": "Comandos",
   "carpet.category.tnt": "TNT",
   "carpet.category.dispenser": "Dispensandor",
-  "carpet.category.scarpet": "Scarpet",
+  "carpet.category.scarpet": "JavaScript",
   "carpet.category.client": "Cliente",
   
   // Rules
@@ -102,13 +102,13 @@
   // commandScript
   "carpet.rule.commandScript.desc": "Habilita el comando /script",
 
-  "carpet.rule.commandScript.extra.0": "Es un IN-Game Scripting API para el lenguaje de programación Scarpet",
+  "carpet.rule.commandScript.extra.0": "Es un IN-Game Scripting API para el lenguaje de programación JavaScript",
 
   // commandScriptACE
-  "carpet.rule.commandScriptACE.desc": "Habilita restricciones para el codigo arbitrario ejecutado por Scarpet",
+  "carpet.rule.commandScriptACE.desc": "Habilita restricciones para el codigo arbitrario ejecutado por JavaScript",
 
   "carpet.rule.commandScriptACE.extra.0": "Usuarios que no tienen los permisos necesarios.",
-  "carpet.rule.commandScriptACE.extra.1": "no van a poder cargar comandos o scripts con scarpet.",
+  "carpet.rule.commandScriptACE.extra.1": "no van a poder cargar comandos o scripts con JavaScript.",
   "carpet.rule.commandScriptACE.extra.2": "tambien van a ser los permisos que van a tener",
   "carpet.rule.commandScriptACE.extra.3": "cuando corran comandos con run()",
 
@@ -323,14 +323,14 @@
   "carpet.rule.rotatorBlock.extra.0": "Rota bloques contrario a las agujas del reloj si es posible",
 
   // scriptsAppStore
-  "carpet.rule.scriptsAppStore.desc": "Localizacion del repositorio online de las de scarpet",
+  "carpet.rule.scriptsAppStore.desc": "Localizacion del repositorio online de las de JavaScript",
 
   "carpet.rule.scriptsAppStore.extra.0": "ponlo en 'none' para deshabilitar.",
-  "carpet.rule.scriptsAppStore.extra.1": "Apunta a cualquier repositorio de github con apps de scarpet",
+  "carpet.rule.scriptsAppStore.extra.1": "Apunta a cualquier repositorio de github con apps de JavaScript",
   "carpet.rule.scriptsAppStore.extra.2": "usando <user>/<repo>/contents/<path...>",
 
   // scriptsAutoload
-  "carpet.rule.scriptsAutoload.desc": "Los scripts de Scarpet se autocargan al entrar al mundo",
+  "carpet.rule.scriptsAutoload.desc": "Los scripts de JavaScript se autocargan al entrar al mundo",
 
   "carpet.rule.scriptsAutoload.extra.0": "Si /script esta habilitado",
 

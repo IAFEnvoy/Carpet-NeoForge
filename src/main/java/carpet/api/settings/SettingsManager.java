@@ -1,11 +1,9 @@
 package carpet.api.settings;
 
 import carpet.CarpetExtension;
-import carpet.CarpetServer;
 import carpet.CarpetSettings;
 import carpet.api.settings.Rule.Condition;
 import carpet.network.ServerNetworkHandler;
-import carpet.script.Expression;
 import carpet.utils.CommandHelper;
 import carpet.utils.Messenger;
 import carpet.utils.TranslationKeys;
@@ -225,7 +223,6 @@ public class SettingsManager {
         this.observers.forEach(observer -> observer.ruleChanged(source, rule, userInput));
         staticObservers.forEach(observer -> observer.ruleChanged(source, rule, userInput));
         ServerNetworkHandler.updateRuleWithConnectedClients(rule);
-        this.switchScarpetRuleIfNeeded(source, rule); //TODO move into rule
     }
 
     /**
@@ -250,18 +247,6 @@ public class SettingsManager {
     }
 
     /**
-     * <p>Initializes Scarpet rules in this {@link SettingsManager}, if any.</p>
-     * <p>This is handled automatically by Carpet and calling it is not supported.</p>
-     */
-    public void initializeScarpetRules() { //TODO try remove
-        for (CarpetRule<?> rule : this.rules.values()) {
-            if (rule instanceof ParsedRule<?> pr && !pr.scarpetApp().isEmpty()) {
-                this.switchScarpetRuleIfNeeded(this.server.createCommandSourceStack(), pr);
-            }
-        }
-    }
-
-    /**
      * Calling this method is not supported.
      */
     public void inspectClientsideCommand(String string) {
@@ -277,18 +262,6 @@ public class SettingsManager {
                         //e.notifySource(rule, source);
                     }
                 }
-            }
-        }
-    }
-
-    private void switchScarpetRuleIfNeeded(CommandSourceStack source, CarpetRule<?> carpetRule) //TODO remove. This should be handled by the rule
-    {
-        if (carpetRule instanceof ParsedRule<?> rule && !rule.scarpetApp().isEmpty() && CarpetServer.scriptServer != null) // null check because we may be in server init
-        {
-            if (RuleHelper.getBooleanValue(rule) || (rule.type() == String.class && !rule.value().equals("false"))) {
-                CarpetServer.scriptServer.addScriptHost(source, rule.scarpetApp(), s -> CommandHelper.canUseCommand(s, rule.value()), false, false, true, null, Expression.LoadOverride.DEFAULT);
-            } else {
-                CarpetServer.scriptServer.removeScriptHost(source, rule.scarpetApp(), false, true);
             }
         }
     }
@@ -313,7 +286,7 @@ public class SettingsManager {
                 if (rule.suggestions().contains("false"))
                     rule.set(this.server.createCommandSourceStack(), "false");
                 else
-                    CarpetSettings.LOG.warn("Couldn't disable command rule " + rule.name() + ": it doesn't suggest false as a valid option");
+                    CarpetSettings.LOG.warn("Couldn't disable command rule {}: it doesn't suggest false as a valid option", rule.name());
             } catch (InvalidRuleValueException e) {
                 throw new IllegalStateException(e); // contract of CarpetRule.suggestions()
             }
@@ -329,7 +302,7 @@ public class SettingsManager {
                 fw.newLine();
             }
         } catch (IOException e) {
-            CarpetSettings.LOG.error("[CM]: failed write " + this.identifier + ".conf config file", e);
+            CarpetSettings.LOG.error("[CM]: failed write {}.conf config file", this.identifier, e);
         }
     }
 
@@ -349,7 +322,7 @@ public class SettingsManager {
         ConfigReadResult conf = this.readSettingsFromConf(this.getFile());
         this.locked = false;
         if (conf.locked()) {
-            CarpetSettings.LOG.info("[CM]: " + this.fancyName + " features are locked by the administrator");
+            CarpetSettings.LOG.info("[CM]: {} features are locked by the administrator", this.fancyName);
             this.disableBooleanCommands();
         }
         int loadedCount = 0;
@@ -358,11 +331,11 @@ public class SettingsManager {
                 this.rules.get(key).set(this.server.createCommandSourceStack(), conf.ruleMap().get(key));
                 loadedCount++;
             } catch (InvalidRuleValueException exc) {
-                CarpetSettings.LOG.error("[CM Error]: Failed to load setting: " + key, exc);
+                CarpetSettings.LOG.error("[CM Error]: Failed to load setting: {}", key, exc);
             }
         }
         if (loadedCount > 0)
-            CarpetSettings.LOG.info("[CM] Loaded " + loadedCount + " settings from " + this.identifier + ".conf");
+            CarpetSettings.LOG.info("[CM] Loaded {} settings from {}.conf", loadedCount, this.identifier);
         this.locked = conf.locked();
     }
 
@@ -371,7 +344,7 @@ public class SettingsManager {
         try (BufferedReader reader = Files.newBufferedReader(path)) {
             String line = "";
             boolean confLocked = false;
-            Map<String, String> result = new HashMap<String, String>();
+            Map<String, String> result = new HashMap<>();
             while ((line = reader.readLine()) != null) {
                 line = line.replaceAll("[\\r\\n]", "");
                 if ("locked".equalsIgnoreCase(line)) {
@@ -383,7 +356,7 @@ public class SettingsManager {
                         continue;
                     }
                     if (!this.rules.containsKey(fields[0])) {
-                        CarpetSettings.LOG.error("[CM]: " + this.fancyName + " Setting " + fields[0] + " is not a valid rule - ignoring...");
+                        CarpetSettings.LOG.error("[CM]: {} Setting {} is not a valid rule - ignoring...", this.fancyName, fields[0]);
                         continue;
                     }
                     result.put(fields[0], fields[1]);
@@ -493,7 +466,7 @@ public class SettingsManager {
      */
     public void registerCommand(final CommandDispatcher<CommandSourceStack> dispatcher, final CommandBuildContext commandBuildContext) {
         if (dispatcher.getRoot().getChildren().stream().anyMatch(node -> node.getName().equalsIgnoreCase(this.identifier))) {
-            CarpetSettings.LOG.error("Failed to add settings command for " + this.identifier + ". It is masking previous command.");
+            CarpetSettings.LOG.error("Failed to add settings command for {}. It is masking previous command.", this.identifier);
             return;
         }
 
@@ -557,7 +530,7 @@ public class SettingsManager {
             tags.add(Messenger.c("c [" + translated + "]", "^g " + tr(source, TranslationKeys.LIST_ALL_CATEGORY, translated), "!/" + this.identifier + " list " + t));
             tags.add(Messenger.c("w , "));
         }
-        tags.remove(tags.size() - 1);
+        tags.removeLast();
         Messenger.m(source, tags.toArray(new Object[0]));
 
         String valueState = RuleHelper.isInDefaultValue(rule)
@@ -570,7 +543,7 @@ public class SettingsManager {
             options.add(this.makeSetRuleButton(rule, o, false, source));
             options.add(Messenger.c("w  "));
         }
-        options.remove(options.size() - 1);
+        options.removeLast();
         options.add(Messenger.c("y  ]"));
         Messenger.m(source, options.toArray(new Object[0]));
 
@@ -632,7 +605,7 @@ public class SettingsManager {
             args.add(this.makeSetRuleButton(rule, RuleHelper.toRuleString(rule.value()), true, source));
             args.add("w  ");
         }
-        args.remove(args.size() - 1);
+        args.removeLast();
         return Messenger.c(args.toArray(new Object[0]));
     }
 
@@ -675,7 +648,7 @@ public class SettingsManager {
             tags.add("!/" + this.identifier + " list " + t);
             tags.add("w  ");
         }
-        tags.remove(tags.size() - 1);
+        tags.removeLast();
         Messenger.m(source, tags.toArray(new Object[0]));
 
         return count;

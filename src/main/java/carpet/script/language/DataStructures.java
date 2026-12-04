@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 public class DataStructures {
     public static void apply(Expression expression) {
         expression.addFunction("l", lv ->
-                lv.size() == 1 && lv.get(0) instanceof final LazyListValue llv
+                lv.size() == 1 && lv.getFirst() instanceof final LazyListValue llv
                         ? ListValue.wrap(llv.unroll())
                         : new ListValue.ListConstructorValue(lv));
 
@@ -46,7 +46,7 @@ public class DataStructures {
             Value delimiter;
             Value hwat;
             if (lv.size() == 1) {
-                hwat = lv.get(0);
+                hwat = lv.getFirst();
                 delimiter = null;
             } else if (lv.size() == 2) {
                 delimiter = lv.get(0);
@@ -74,7 +74,7 @@ public class DataStructures {
         expression.addFunction("sort", lv ->
         {
             List<Value> toSort = lv;
-            if (lv.size() == 1 && lv.get(0) instanceof final ListValue llv) {
+            if (lv.size() == 1 && lv.getFirst() instanceof final ListValue llv) {
                 toSort = new ArrayList<>(llv.getItems());
             }
             Collections.sort(toSort);
@@ -87,7 +87,7 @@ public class DataStructures {
             if (lv.isEmpty()) {
                 throw new InternalExpressionException("First argument for 'sort_key' should be a List");
             }
-            Value v = lv.get(0).evalValue(c);
+            Value v = lv.getFirst().evalValue(c);
             if (!(v instanceof final ListValue list)) {
                 throw new InternalExpressionException("First argument for 'sort_key' should be a List");
             }
@@ -136,7 +136,7 @@ public class DataStructures {
         });
 
         expression.addTypedContextFunction("m", -1, Context.MAPDEF, (c, t, lv) ->
-                lv.size() == 1 && lv.get(0) instanceof final LazyListValue llv
+                lv.size() == 1 && lv.getFirst() instanceof final LazyListValue llv
                         ? new MapValue(llv.unroll())
                         : new MapValue(lv)
         );
@@ -158,7 +158,7 @@ public class DataStructures {
                         ? ListValue.wrap(map.getMap().entrySet().stream().map(p -> ListValue.of(p.getKey(), p.getValue())))
                         : Value.NULL);
 
-        expression.addBinaryContextOperator(":", "element", Operators.precedence.get("attribute~:"), true, true, false, (ctx, t, container, address) ->
+        expression.addBinaryContextFunction("element", (ctx, t, container, address) ->
         {
             if (container instanceof final LContainerValue lcv) {
                 ContainerValueInterface outerContainer = lcv.container();
@@ -182,7 +182,7 @@ public class DataStructures {
                 throw new InternalExpressionException("'get' requires parameters");
             }
             if (lv.size() == 1) {
-                Value v = lv.get(0).evalValue(c, Context.LVALUE);
+                Value v = lv.getFirst().evalValue(c, Context.LVALUE);
                 if (!(v instanceof final LContainerValue lcv)) {
                     return LazyValue.NULL;
                 }
@@ -193,7 +193,7 @@ public class DataStructures {
                 Value ret = container.get(lcv.address());
                 return (cc, tt) -> ret;
             }
-            Value container = lv.get(0).evalValue(c);
+            Value container = lv.getFirst().evalValue(c);
             for (int i = 1; i < lv.size(); i++) {
                 if (!(container instanceof final ContainerValueInterface cvi)) {
                     return (cc, tt) -> Value.NULL;
@@ -214,7 +214,7 @@ public class DataStructures {
                 throw new InternalExpressionException("'has' requires parameters");
             }
             if (lv.size() == 1) {
-                Value v = lv.get(0).evalValue(c, Context.LVALUE);
+                Value v = lv.getFirst().evalValue(c, Context.LVALUE);
                 if (!(v instanceof final LContainerValue lcv)) {
                     return LazyValue.NULL;
                 }
@@ -225,7 +225,7 @@ public class DataStructures {
                 Value ret = BooleanValue.of(container.has(lcv.address()));
                 return (cc, tt) -> ret;
             }
-            Value container = lv.get(0).evalValue(c);
+            Value container = lv.getFirst().evalValue(c);
             for (int i = 1; i < lv.size() - 1; i++) {
                 if (!(container instanceof final ContainerValueInterface cvi)) {
                     return LazyValue.NULL;
@@ -235,7 +235,7 @@ public class DataStructures {
             if (!(container instanceof final ContainerValueInterface cvi)) {
                 return LazyValue.NULL;
             }
-            Value ret = BooleanValue.of(cvi.has(lv.get(lv.size() - 1).evalValue(c)));
+            Value ret = BooleanValue.of(cvi.has(lv.getLast().evalValue(c)));
             return (cc, tt) -> ret;
         });
 
@@ -280,7 +280,7 @@ public class DataStructures {
                 throw new InternalExpressionException("'delete' requires parameters");
             }
             if (lv.size() == 1) {
-                Value v = lv.get(0).evalValue(c, Context.LVALUE);
+                Value v = lv.getFirst().evalValue(c, Context.LVALUE);
                 if (!(v instanceof final LContainerValue lcv)) {
                     return LazyValue.NULL;
                 }
@@ -291,7 +291,7 @@ public class DataStructures {
                 Value ret = BooleanValue.of(container.delete(lcv.address()));
                 return (cc, tt) -> ret;
             }
-            Value container = lv.get(0).evalValue(c);
+            Value container = lv.getFirst().evalValue(c);
             for (int i = 1; i < lv.size() - 1; i++) {
                 if (!(container instanceof final ContainerValueInterface cvi)) {
                     return LazyValue.NULL;
@@ -301,7 +301,7 @@ public class DataStructures {
             if (!(container instanceof final ContainerValueInterface cvi)) {
                 return LazyValue.NULL;
             }
-            Value ret = BooleanValue.of(cvi.delete(lv.get(lv.size() - 1).evalValue(c)));
+            Value ret = BooleanValue.of(cvi.delete(lv.getLast().evalValue(c)));
             return (cc, tt) -> ret;
         });
 

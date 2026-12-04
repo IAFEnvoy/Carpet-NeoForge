@@ -45,14 +45,14 @@ public class CarpetRulePrinter {
         PrintStream outputStream;
         try {
             Path path = options.valueOf(pathSpec).toAbsolutePath();
-            logger.info("Printing rules to: " + path);
+            logger.info("Printing rules to: {}", path);
             Files.createDirectories(path.getParent());
             outputStream = new PrintStream(Files.newOutputStream(path));
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
         String filter = options.valueOf(filterSpec);
-        if (filter != null) logger.info("Applying category filter: " + filter);
+        if (filter != null) logger.info("Applying category filter: {}", filter);
         CarpetServer.settingsManager.dumpAllRulesToStream(outputStream, filter);
         outputStream.close();
         logger.info("Rules have been printed");

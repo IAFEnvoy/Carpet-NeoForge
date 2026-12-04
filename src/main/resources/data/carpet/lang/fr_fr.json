@@ -33,7 +33,7 @@
   "carpet.category.command": "commande",
   "carpet.category.tnt": "TNT",
   "carpet.category.dispenser": "distributeur",
-  "carpet.category.scarpet": "scarpet",
+  "carpet.category.scarpet": "JavaScript",
   "carpet.category.client": "client",
 
   // Rules
@@ -102,10 +102,10 @@
   // commandScript
   "carpet.rule.commandScript.desc": "Active la commande /script",
   
-  "carpet.rule.commandScript.extra.0": "Une API de scripting en jeu pour le langage de programmation Scarpet",
+  "carpet.rule.commandScript.extra.0": "Une API de scripting en jeu pour le langage de programmation JavaScript",
   
   // commandScriptACE
-  "carpet.rule.commandScriptACE.desc": "Active les restrictions pour l'exécution de code arbitraire avec Scarpet",
+  "carpet.rule.commandScriptACE.desc": "Active les restrictions pour l'exécution de code arbitraire avec JavaScript",
   
   "carpet.rule.commandScriptACE.extra.0": "Les utilisateurs qui n'ont pas ce niveau de permission",
   "carpet.rule.commandScriptACE.extra.1": "ne pourront pas charger d'applications ou exécuter /script run.",
@@ -317,14 +317,14 @@
   "carpet.rule.rotatorBlock.extra.0": "Tourne les blocs dans le sens antihoraire si possible",
 
   // scriptsAppStore
-  "carpet.rule.scriptsAppStore.desc": "Emplacement du dépôt en ligne des applications scarpet",
+  "carpet.rule.scriptsAppStore.desc": "Emplacement du dépôt en ligne des applications JavaScript",
   
   "carpet.rule.scriptsAppStore.extra.0": "Définissez sur 'none' pour désactiver.",
-  "carpet.rule.scriptsAppStore.extra.1": "Indiquez n'importe quel référentiel github avec des applications scarpet",
+  "carpet.rule.scriptsAppStore.extra.1": "Indiquez n'importe quel référentiel github avec des applications JavaScript",
   "carpet.rule.scriptsAppStore.extra.2": "en utilisant <utilisateur>/<repo>/contents/<chemin...>",
   
   // scriptsAutoload
-  "carpet.rule.scriptsAutoload.desc": "Les scripts scarpet des fichiers du monde se chargeront automatiquement au démarrage du serveur/monde",
+  "carpet.rule.scriptsAutoload.desc": "Les scripts JavaScript des fichiers du monde se chargeront automatiquement au démarrage du serveur/monde",
   
   "carpet.rule.scriptsAutoload.extra.0": "si /script est activé",
   
