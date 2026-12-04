@@ -146,6 +146,8 @@
   
   "carpet.rule.renewableSponges.name": "海绵可再生",
   "carpet.rule.renewableSponges.desc": "守卫者将在被雷击后会变为远古守卫者",
+  "carpet.rule.structureBlockIgnored.name": "结构方块忽略方块",
+  "carpet.rule.structureBlockIgnored.desc": "保存结构时忽略指定方块 ID 或 #方块标签",
   
   "carpet.rule.rotatorBlock.name": "仙人掌扳手发射器版",
   "carpet.rule.rotatorBlock.desc": "发射器中的仙人掌可以旋转方块（尽可能以逆时针）",

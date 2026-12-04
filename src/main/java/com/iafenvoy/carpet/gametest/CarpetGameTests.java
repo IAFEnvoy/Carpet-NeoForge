@@ -164,6 +164,14 @@ public final class CarpetGameTests
         add(event, environment, "explosion_no_block_damage", 1, WORLD_STRUCTURE, CarpetGameTests::explosionNoBlockDamage);
         add(event, environment, "fill_updates", 1, WORLD_STRUCTURE, CarpetGameTests::fillUpdates);
         add(event, environment, "hopper_counters", 1, WORLD_STRUCTURE, CarpetGameTests::hopperCounters);
+        add(event, environment, "tags/blackstone_catalyst", 1, WORLD_STRUCTURE, CarpetTagGameTests::blackstoneCatalyst);
+        add(event, environment, "tags/fluid_replacement", 1, WORLD_STRUCTURE, CarpetTagGameTests::fluidReplacement);
+        add(event, environment, "tags/suppression_rails", 1, WORLD_STRUCTURE, CarpetTagGameTests::suppressionRails);
+        add(event, environment, "tags/piston_rules", 1, WORLD_STRUCTURE, CarpetTagGameTests::pistonTags);
+        add(event, environment, "tags/movable_amethyst", 1, WORLD_STRUCTURE, CarpetTagGameTests::movableAmethystTag);
+        add(event, environment, "tags/hopper_counter_color", 1, WORLD_STRUCTURE, CarpetTagGameTests::counterColorTags);
+        add(event, environment, "tags/structure_ignore", 1, WORLD_STRUCTURE, CarpetTagGameTests::structureIgnoreTags);
+        add(event, environment, "tags/dispenser_rotator", 1, WORLD_STRUCTURE, CarpetTagGameTests::dispenserItemTags);
         add(event, environment, "xp_no_cooldown", 1, WORLD_STRUCTURE, CarpetGameTests::xpNoCooldown);
         add(event, environment, "behavior/anti_cheat_disabled", 1, EMPTY_STRUCTURE, CarpetRuleBehaviorGameTests::antiCheatDisabled);
         add(event, environment, "behavior/chain_stone", 1, WORLD_STRUCTURE, CarpetRuleBehaviorGameTests::chainStone);

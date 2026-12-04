@@ -1,6 +1,7 @@
 package carpet.mixins;
 
 import carpet.CarpetSettings;
+import carpet.utils.CarpetTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
@@ -28,18 +29,13 @@ public abstract class LiquidBlock_renewableBlackstoneMixin {
 
     @Inject(method = "shouldSpreadLiquid", at = @At("TAIL"), cancellable = true)
     private void receiveFluidToBlackstone(Level world, BlockPos pos, BlockState state, CallbackInfoReturnable<Boolean> cir) {
-        if (CarpetSettings.renewableBlackstone) {
-            if (this.fluid.is(FluidTags.LAVA)) {
-                for (Direction direction : Direction.values()) {
-                    if (direction != Direction.DOWN) {
-                        BlockPos blockPos = pos.relative(direction); // offset
-                        if (world.getBlockState(blockPos).is(Blocks.BLUE_ICE)) {
-                            world.setBlockAndUpdate(pos, Blocks.BLACKSTONE.defaultBlockState());
-                            this.fizz(world, pos);
-                            cir.setReturnValue(false);
-                        }
-                    }
-                }
+        if (!CarpetSettings.renewableBlackstone || !this.fluid.is(FluidTags.LAVA)) return;
+        for (Direction direction : Direction.values()) {
+            if (direction != Direction.DOWN && world.getBlockState(pos.relative(direction)).is(CarpetTags.RENEWABLE_BLACKSTONE_CATALYSTS)) {
+                world.setBlockAndUpdate(pos, Blocks.BLACKSTONE.defaultBlockState());
+                this.fizz(world, pos);
+                cir.setReturnValue(false);
+                return;
             }
         }
     }

@@ -84,6 +84,22 @@ Save this as `example.js`, run `/script load example`, then use `/example hello`
 
 Run the GameTest suite with `./gradlew runGameTestServer`. Repeat with `./gradlew -PwithoutRhino runGameTestServer` to exercise the optional-dependency setup.
 
+## Data pack tags for rules
+
+Add members to these tags in `data/carpet/tags/block/` or `data/carpet/tags/item/`. Use `"replace": false` to keep the built-in members. Tags are read when the rule runs, so `/reload` picks up changes.
+
+| Rule | Tag | What the tag controls |
+| --- | --- | --- |
+| `renewableBlackstone` | `#carpet:renewable_blackstone_catalysts` | Adjacent blocks that let lava form blackstone. Defaults to blue ice. |
+| `liquidDamageDisabled` | `#carpet:liquid_damage_disabled_replaceable` | Blocks that fluids may replace with the rule enabled. Defaults to water and lava. Air remains allowed. |
+| `updateSuppressionBlock` | `#carpet:update_suppression_rails` | Blocks above the barrier that trigger the rule. They need the standard `powered` property. Defaults to activator rails. |
+| `chainStone` | `#carpet:chain_stone_blocks`, `#carpet:chain_stone_connectors` | Chain blocks with the standard `axis` property and connectors with `facing` or `axis`. Defaults to `#minecraft:chains` and end rods. Custom chain classes derived from the vanilla chain class also work. |
+| `movableBlockEntities` | `#carpet:immovable_block_entities`, `#carpet:movable_block_entity_push_overrides` | Block entity exclusions and blocks whose push reaction becomes normal. The second tag defaults to grindstones. Moving piston placeholders stay immovable. |
+| `movableAmethyst` | `#carpet:movable_amethyst` | Blocks that get a normal push reaction and drop their own item when mined with a Silk Touch pickaxe if the loot table did not already drop it. Defaults to budding amethyst, including subclasses. |
+| `flippinCactus`, `rotatorBlock` | `#carpet:cactus_rotators` (item), `#carpet:rotator_hoppers` | Items that activate rotation, and blocks with the hopper `facing` property that players and dispensers can rotate like hoppers. Defaults to cactus and hoppers. |
+| `hopperCounters`, `carpets` | `#carpet:hopper_counter/<color>` | Blocks that identify a counter color. Each tag defaults to the matching wool block. Add a block to one color tag. |
+| `structureBlockIgnored` | `#carpet:structure_block_ignored` | Blocks ignored when saving a structure. Defaults to structure void. The rule accepts a `#tag` or a single block ID. |
+
 ## Current limitations
 
 - The `/player` fake-player command is present, but has not been fully validated on NeoForge. Use it with caution on

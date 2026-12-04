@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:ender_chest",
+    "minecraft:enchanting_table",
+    "minecraft:end_gateway",
+    "minecraft:end_portal",
+    "minecraft:moving_piston",
+    "minecraft:spawner",
+    "minecraft:sculk_sensor",
+    "minecraft:calibrated_sculk_sensor"
+  ]
+}

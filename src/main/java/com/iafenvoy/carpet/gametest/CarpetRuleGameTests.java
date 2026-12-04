@@ -94,7 +94,7 @@ final class CarpetRuleGameTests {
             case "quasiConnectivity" -> List.of("0", "2");
             case "scriptsAppStore" -> List.of("none", "gnembon/scarpet/contents/programs/");
             case "stackableShulkerBoxes" -> List.of("2", "64");
-            case "structureBlockIgnored" -> List.of("minecraft:stone");
+            case "structureBlockIgnored" -> List.of("minecraft:stone", "#minecraft:wool");
             default -> List.of();
         };
     }
@@ -114,7 +114,7 @@ final class CarpetRuleGameTests {
             case "quasiConnectivity" ->
                     List.of("-1", Integer.toString(source.getServer().getAllLevels().iterator().next().getHeight() * 10));
             case "stackableShulkerBoxes" -> List.of("1", "65", "invalid-value");
-            case "structureBlockIgnored" -> List.of("carpet:nonexistent_gametest_block");
+            case "structureBlockIgnored" -> List.of("carpet:nonexistent_gametest_block", "#carpet:nonexistent_gametest_tag", "#");
             case "structureBlockLimit" -> List.of(Integer.toString(StructureBlockEntity.MAX_SIZE_PER_AXIS - 1));
             case "tntRandomRange", "updateSuppressionBlock" -> List.of("-2");
             case "viewDistance", "simulationDistance" -> List.of("-1", "33");
@@ -202,12 +202,15 @@ final class CarpetRuleGameTests {
             case "scriptsAppStore" -> helper.assertTrue(AppStoreManager.enabled() != "none".equals(rule.value()),
                     "JavaScript app store did not update");
             case "structureBlockIgnored" -> {
-                Block expected = switch (rule.value().toString()) {
+                String selector = rule.value().toString();
+                Block expected = switch (selector) {
                     case "minecraft:air" -> Blocks.AIR;
                     case "minecraft:stone" -> Blocks.STONE;
+                    case "#minecraft:wool" -> Blocks.WHITE_WOOL;
                     default -> Blocks.STRUCTURE_VOID;
                 };
-                helper.assertTrue(CarpetSettings.structureBlockIgnoredBlock == expected, "structure block ignored block did not update");
+                List<Block> ignored = CarpetSettings.resolveStructureIgnoredBlocks(source.registryAccess(), selector).orElseThrow();
+                helper.assertTrue(ignored.contains(expected), "structure block ignore selection did not update");
             }
         }
     }

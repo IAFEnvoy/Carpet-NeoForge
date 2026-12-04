@@ -1,7 +1,7 @@
 package carpet.mixins;
 
 import carpet.CarpetSettings;
-import net.minecraft.world.level.block.Blocks;
+import carpet.utils.CarpetTags;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,7 +21,7 @@ public class FlowingFluid_liquidDamageDisabledMixin {
     )
     private static void stopBreakingBlock(final BlockState state, final CallbackInfoReturnable<Boolean> cir) {
         if (CarpetSettings.liquidDamageDisabled) {
-            cir.setReturnValue(state.isAir() || state.is(Blocks.WATER) || state.is(Blocks.LAVA));
+            cir.setReturnValue(state.isAir() || state.is(CarpetTags.LIQUID_DAMAGE_DISABLED_REPLACEABLE));
         }
     }
 }

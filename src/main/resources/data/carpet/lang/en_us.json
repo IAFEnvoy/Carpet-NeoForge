@@ -147,7 +147,7 @@
   "carpet.rule.structureBlockLimit.extra.3": "Required on client of player editing the Structure Block.",
   "carpet.rule.structureBlockLimit.extra.4": "'structureBlockOutlineDistance' may be required for",
   "carpet.rule.structureBlockLimit.extra.5": "correct rendering of long structures.",
-  "carpet.rule.structureBlockIgnored.desc": "Changes the block ignored by the Structure Block",
+  "carpet.rule.structureBlockIgnored.desc": "Selects a block ID or #block tag to ignore when saving a structure",
   "carpet.rule.structureBlockOutlineDistance.desc": "Customizable Structure Block outline render distance",
   "carpet.rule.structureBlockOutlineDistance.extra.0": "Required on client to work properly",
   "carpet.rule.lightningKillsDropsFix.desc": "Lightning kills the items that drop when lightning kills an entity",

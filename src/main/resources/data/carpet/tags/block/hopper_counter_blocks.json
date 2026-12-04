@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "#carpet:hopper_counter/white",
+    "#carpet:hopper_counter/orange",
+    "#carpet:hopper_counter/magenta",
+    "#carpet:hopper_counter/light_blue",
+    "#carpet:hopper_counter/yellow",
+    "#carpet:hopper_counter/lime",
+    "#carpet:hopper_counter/pink",
+    "#carpet:hopper_counter/gray",
+    "#carpet:hopper_counter/light_gray",
+    "#carpet:hopper_counter/cyan",
+    "#carpet:hopper_counter/purple",
+    "#carpet:hopper_counter/blue",
+    "#carpet:hopper_counter/brown",
+    "#carpet:hopper_counter/green",
+    "#carpet:hopper_counter/red",
+    "#carpet:hopper_counter/black"
+  ]
+}

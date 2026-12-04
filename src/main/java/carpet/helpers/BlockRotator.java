@@ -2,6 +2,7 @@ package carpet.helpers;
 
 import carpet.CarpetSettings;
 import carpet.fakes.PistonBlockInterface;
+import carpet.utils.CarpetTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.dispenser.BlockSource;
@@ -11,7 +12,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
@@ -68,7 +68,7 @@ public class BlockRotator {
                 face = face.getOpposite();
             }
             world.setBlock(blockpos, blockstate.setValue(HorizontalDirectionalBlock.FACING, face), 3);
-        } else if (block == Blocks.HOPPER) {
+        } else if (blockstate.is(CarpetTags.ROTATOR_HOPPERS) && blockstate.hasProperty(HopperBlock.FACING)) {
             Direction face = blockstate.getValue(HopperBlock.FACING);
             if (face != Direction.DOWN) {
                 face = face.getClockWise(Direction.Axis.Y);
@@ -100,7 +100,7 @@ public class BlockRotator {
             if (state.getValue(SlabBlock.TYPE) != SlabType.DOUBLE) {
                 newState = state.setValue(SlabBlock.TYPE, state.getValue(SlabBlock.TYPE) == SlabType.TOP ? SlabType.BOTTOM : SlabType.TOP);
             }
-        } else if (block instanceof HopperBlock) {
+        } else if ((state.is(CarpetTags.ROTATOR_HOPPERS) || block instanceof HopperBlock) && state.hasProperty(HopperBlock.FACING)) {
             if (state.getValue(HopperBlock.FACING) != Direction.DOWN) {
                 newState = state.setValue(HopperBlock.FACING, state.getValue(HopperBlock.FACING).getClockWise());
             }
@@ -133,21 +133,17 @@ public class BlockRotator {
     }
 
     private static boolean playerHoldsCactusMainhand(Player playerIn) {
-        return playerIn.getMainHandItem().getItem() == Items.CACTUS;
+        return playerIn.getMainHandItem().is(CarpetTags.CACTUS_ROTATORS);
     }
 
     public static boolean flippinEligibility(Entity entity) {
-        return CarpetSettings.flippinCactus && entity instanceof Player p && p.getOffhandItem().getItem() == Items.CACTUS;
+        return CarpetSettings.flippinCactus && entity instanceof Player p && p.getOffhandItem().is(CarpetTags.CACTUS_ROTATORS);
     }
 
     public static class CactusDispenserBehaviour extends OptionalDispenseItemBehavior implements DispenseItemBehavior {
         @Override
         protected @NonNull ItemStack execute(@NonNull BlockSource source, @NonNull ItemStack stack) {
-            if (CarpetSettings.rotatorBlock) {
-                return dispenserRotate(source, stack);
-            } else {
-                return super.execute(source, stack);
-            }
+            return dispenserRotate(source, stack);
         }
     }
 }

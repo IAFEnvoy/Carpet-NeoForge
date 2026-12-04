@@ -156,7 +156,7 @@ public class SpawnReporter {
     }
 
     public static List<Component> handleWoolAction(BlockPos pos, ServerLevel worldIn) {
-        DyeColor under = WoolTool.getWoolColorAtPosition(worldIn, pos.below());
+        DyeColor under = WoolTool.getCounterColorAtPosition(worldIn, pos.below());
         if (under == null) {
             if (trackingSpawns()) {
                 return makeTrackingReport(worldIn);

@@ -9,46 +9,19 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
-import static java.util.Map.entry;
 
 /**
  * A series of utility functions and variables for dealing predominantly with hopper counters and determining which counter
  * to add their items to, as well as helping dealing with carpet functionality.
  */
 public class WoolTool {
-    /**
-     * A map from a wool {@link Block} to its {@link DyeColor} which is used in {@link WoolTool#getWoolColorAtPosition}
-     * to get the colour of wool at a position.
-     */
-    private static final Map<Block, DyeColor> WOOL_BLOCK_TO_DYE = Map.ofEntries(
-            entry(Blocks.WHITE_WOOL, DyeColor.WHITE),
-            entry(Blocks.ORANGE_WOOL, DyeColor.ORANGE),
-            entry(Blocks.MAGENTA_WOOL, DyeColor.MAGENTA),
-            entry(Blocks.LIGHT_BLUE_WOOL, DyeColor.LIGHT_BLUE),
-            entry(Blocks.YELLOW_WOOL, DyeColor.YELLOW),
-            entry(Blocks.LIME_WOOL, DyeColor.LIME),
-            entry(Blocks.PINK_WOOL, DyeColor.PINK),
-            entry(Blocks.GRAY_WOOL, DyeColor.GRAY),
-            entry(Blocks.LIGHT_GRAY_WOOL, DyeColor.LIGHT_GRAY),
-            entry(Blocks.CYAN_WOOL, DyeColor.CYAN),
-            entry(Blocks.PURPLE_WOOL, DyeColor.PURPLE),
-            entry(Blocks.BLUE_WOOL, DyeColor.BLUE),
-            entry(Blocks.BROWN_WOOL, DyeColor.BROWN),
-            entry(Blocks.GREEN_WOOL, DyeColor.GREEN),
-            entry(Blocks.RED_WOOL, DyeColor.RED),
-            entry(Blocks.BLACK_WOOL, DyeColor.BLACK)
-    );
-
     /**
      * The method which gets triggered when a player places a carpet, and decides what to do based on the carpet's colour:
      * <ul>
@@ -86,7 +59,7 @@ public class WoolTool {
                 break;
             case GREEN:
                 if (CarpetSettings.hopperCounters) {
-                    DyeColor under = getWoolColorAtPosition(worldIn, pos.below());
+                    DyeColor under = getCounterColorAtPosition(worldIn, pos.below());
                     if (under == null) return;
                     HopperCounter counter = HopperCounter.getCounter(under);
                     Messenger.send(placer, counter.format(worldIn.getServer(), false, false));
@@ -94,7 +67,7 @@ public class WoolTool {
                 break;
             case RED:
                 if (CarpetSettings.hopperCounters) {
-                    DyeColor under = getWoolColorAtPosition(worldIn, pos.below());
+                    DyeColor under = getCounterColorAtPosition(worldIn, pos.below());
                     if (under == null) return;
                     HopperCounter counter = HopperCounter.getCounter(under);
                     counter.reset(placer.level().getServer());
@@ -107,11 +80,15 @@ public class WoolTool {
     }
 
     /**
-     * Gets the colour of wool at the position, for hoppers to be able to decide whether to add their items to the global counter.
+     * Finds the hopper counter color selected by the block at the given position.
      */
     @Nullable
-    public static DyeColor getWoolColorAtPosition(Level worldIn, BlockPos pos) {
+    public static DyeColor getCounterColorAtPosition(Level worldIn, BlockPos pos) {
         BlockState state = worldIn.getBlockState(pos);
-        return WOOL_BLOCK_TO_DYE.get(state.getBlock());
+        if (!state.is(CarpetTags.HOPPER_COUNTER_BLOCKS)) return null;
+        for (var colorTag : CarpetTags.HOPPER_COUNTER_COLORS.entrySet()) {
+            if (state.is(colorTag.getValue())) return colorTag.getKey();
+        }
+        return null;
     }
 }

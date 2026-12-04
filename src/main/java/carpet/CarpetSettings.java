@@ -2,12 +2,15 @@ package carpet;
 
 import carpet.api.settings.*;
 import carpet.script.utils.AppStoreManager;
+import carpet.utils.CarpetTags;
 import carpet.utils.CommandHelper;
 import carpet.utils.Messenger;
 import carpet.utils.Translations;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.Holder;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -16,17 +19,18 @@ import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.StructureBlockEntity;
 import net.minecraft.world.level.block.piston.PistonStructureResolver;
 import net.neoforged.fml.ModList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.List;
 import java.util.Optional;
 
 import static carpet.api.settings.RuleCategory.*;
@@ -45,7 +49,6 @@ public class CarpetSettings {
     public static final ThreadLocal<Boolean> skipGenerationChecks = ThreadLocal.withInitial(() -> false);
     public static final ThreadLocal<Boolean> impendingFillSkipUpdates = ThreadLocal.withInitial(() -> false);
     public static PermissionSet runPermissionLevel = LevelBasedPermissionSet.GAMEMASTER;
-    public static Block structureBlockIgnoredBlock = Blocks.STRUCTURE_VOID;
 
     private static int[] parseReleaseTarget(String version) {
         String[] parts = version.split("\\.");
@@ -736,23 +739,32 @@ public class CarpetSettings {
         @Override
         public String validate(CommandSourceStack source, CarpetRule<String> currentRule, String newValue, String string) {
             if (source == null) return newValue; // closing or sync
-            Optional<Block> ignoredBlock = source.registryAccess().lookupOrThrow(Registries.BLOCK).getOptional(Identifier.tryParse(newValue));
-            if (ignoredBlock.isEmpty()) {
-                Messenger.m(source, "r Unknown block '" + newValue + "'.");
+            if (resolveStructureIgnoredBlocks(source.registryAccess(), newValue).isEmpty()) {
+                Messenger.m(source, "r Unknown block or block tag '" + newValue + "'.");
                 return null;
             }
-            structureBlockIgnoredBlock = ignoredBlock.get();
             return newValue;
         }
     }
 
+    public static Optional<List<Block>> resolveStructureIgnoredBlocks(RegistryAccess registries, String selector) {
+        boolean isTag = selector.startsWith("#");
+        Identifier id = Identifier.tryParse(isTag ? selector.substring(1) : selector);
+        if (id == null) return Optional.empty();
+        var blocks = registries.lookupOrThrow(Registries.BLOCK);
+        if (isTag) {
+            return blocks.get(TagKey.create(Registries.BLOCK, id)).map(tag -> tag.stream().map(Holder::value).toList());
+        }
+        return blocks.getOptional(id).map(List::of);
+    }
+
     @Rule(
-            options = {"minecraft:structure_void", "minecraft:air"},
+            options = {"#carpet:structure_block_ignored", "minecraft:structure_void", "minecraft:air"},
             categories = CREATIVE,
             validators = StructureBlockIgnoredValidator.class,
             strict = false
     )
-    public static String structureBlockIgnored = "minecraft:structure_void";
+    public static String structureBlockIgnored = "#" + CarpetTags.STRUCTURE_BLOCK_IGNORED.location();
 
     @Rule(
             options = {"96", "192", "2048"},

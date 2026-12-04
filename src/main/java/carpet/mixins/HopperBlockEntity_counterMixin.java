@@ -43,7 +43,7 @@ public abstract class HopperBlockEntity_counterMixin extends RandomizableContain
     private static void onInsert(Level world, BlockPos blockPos, HopperBlockEntity hopperBlockEntity, CallbackInfoReturnable<Boolean> cir) {
         if (CarpetSettings.hopperCounters) {
             Direction hopperFacing = world.getBlockState(blockPos).getValue(HopperBlock.FACING);
-            DyeColor woolColor = WoolTool.getWoolColorAtPosition(
+            DyeColor woolColor = WoolTool.getCounterColorAtPosition(
                     world,
                     blockPos.relative(hopperFacing));
             if (woolColor != null) {
