@@ -4,7 +4,6 @@ import carpet.CarpetServer;
 import carpet.CarpetSettings;
 import carpet.api.settings.CarpetRule;
 import carpet.api.settings.RuleHelper;
-import carpet.fakes.ServerGamePacketListenerImplInterface;
 import carpet.script.utils.SnoopyCommandSource;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -12,7 +11,6 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -29,7 +27,7 @@ public class ServerNetworkHandler {
     );
 
     public static void onPlayerJoin(ServerPlayer playerEntity) {
-        if (!((ServerGamePacketListenerImplInterface) playerEntity.connection).getConnection().isMemoryConnection()) {
+        if (!playerEntity.connection.getConnection().isMemoryConnection()) {
             if (playerEntity.connection.hasChannel(CarpetClient.CarpetPayload.TYPE)) {
                 CompoundTag data = new CompoundTag();
                 data.putString(CarpetClient.HI, CarpetSettings.carpetVersion);
@@ -51,15 +49,6 @@ public class ServerNetworkHandler {
         DataBuilder data = DataBuilder.create(playerEntity.level().getServer()); // tickrate related settings are sent on world change
         CarpetServer.forEachManager(sm -> sm.getCarpetRules().forEach(data::withRule));
         PacketDistributor.sendToPlayer(playerEntity, data.build());
-    }
-
-    public static void sendPlayerLevelData(ServerPlayer player, ServerLevel level) {
-        if (CarpetSettings.superSecretSetting || !validCarpetPlayers.contains(player)) {
-            //return;
-        }
-        // noop, used to send ticking information
-        //DataBuilder data = DataBuilder.create(player.server);//.withTickRate().withFrozenState().withTickPlayerActiveTimeout(); // .withSuperHotState()
-        //player.connection.send(data.build());
     }
 
     private static void handleClientCommand(ServerPlayer player, CompoundTag commandData) {
@@ -136,7 +125,7 @@ public class ServerNetworkHandler {
 
     public static void onPlayerLoggedOut(ServerPlayer player) {
         validCarpetPlayers.remove(player);
-        if (!((ServerGamePacketListenerImplInterface) player.connection).getConnection().isMemoryConnection()) {
+        if (!player.connection.getConnection().isMemoryConnection()) {
             remoteCarpetPlayers.remove(player);
         }
     }

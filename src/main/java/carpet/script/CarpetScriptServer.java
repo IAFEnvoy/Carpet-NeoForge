@@ -214,8 +214,9 @@ public class CarpetScriptServer extends ScriptServer {
         // stop all events associated with name
         this.events.removeAllHostEvents(host);
         host.onClose();
-        if (host.hasCommand) {
-            Vanilla.CommandDispatcher_unregisterCommand(this.server.getCommands().getDispatcher(), name);
+        var dispatcher = this.server.getCommands().getDispatcher();
+        if (host.commandDispatcher == dispatcher) {
+            Vanilla.CommandDispatcher_unregisterCommand(dispatcher, name);
         }
         Vanilla.MinecraftServer_notifyPlayersCommandsChanged(this.server);
         if (notifySource) {
@@ -303,8 +304,4 @@ public class CarpetScriptServer extends ScriptServer {
         apps.forEach((name, perUser) -> this.addScriptHost(source, name, perUser, false, null));
     }
 
-    public void reAddCommands() {
-        this.modules.values().forEach(host -> host.addAppCommands(s -> {
-        }));
-    }
 }

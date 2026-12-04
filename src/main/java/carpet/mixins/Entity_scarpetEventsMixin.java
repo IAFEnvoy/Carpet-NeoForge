@@ -70,12 +70,6 @@ public abstract class Entity_scarpetEventsMixin implements EntityInterface {
         ((PortalProcessorInterface) this.portalProcess).setPortalTime(amount);
     }
 
-    @Inject(method = "tick", at = @At("HEAD"))
-    private void onTickCall(CallbackInfo ci) {
-        this.events.onEvent(EntityEventsGroup.Event.ON_TICK);
-    }
-
-
     @Inject(method = "remove", at = @At("HEAD"))
     private void onRemove(CallbackInfo ci) {
         if (!this.isRemoved()) this.events.onEvent(EntityEventsGroup.Event.ON_REMOVED);  // ! isRemoved()

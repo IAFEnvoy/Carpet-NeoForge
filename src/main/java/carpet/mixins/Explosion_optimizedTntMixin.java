@@ -47,7 +47,7 @@ public abstract class Explosion_optimizedTntMixin {
             cancellable = true)
     private void calculateExplodedPositionsCM(final CallbackInfoReturnable<List<BlockPos>> cir) {
         if (CarpetSettings.optimizedTNT && !this.level.isClientSide() && !(this.getIndirectSourceEntity() instanceof Breeze)) {
-            cir.setReturnValue(OptimizedExplosion.doExplosionA((Explosion) this, this.eLogger));
+            cir.setReturnValue(OptimizedExplosion.doExplosionA((ServerExplosion) (Object) this));
         }
     }
 

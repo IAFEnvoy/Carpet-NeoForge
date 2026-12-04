@@ -63,6 +63,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
@@ -128,6 +130,10 @@ public final class CarpetGameTests
         add(event, environment, "settings_numeric_rule", 1, EMPTY_STRUCTURE, CarpetGameTests::settingsNumericRule);
         add(event, environment, "settings_command_permissions", 1, EMPTY_STRUCTURE, CarpetGameTests::settingsCommandPermissions);
         add(event, environment, "commands_registered", 1, EMPTY_STRUCTURE, CarpetGameTests::commandsRegistered);
+        Holder<TestEnvironmentDefinition<?>> reloadEnvironment = event.registerEnvironment(
+                id("reload"), new TestEnvironmentDefinition.AllOf()
+        );
+        add(event, reloadEnvironment, "commands_reload", 20, EMPTY_STRUCTURE, CarpetGameTests::commandsReload);
         CarpetServer.settingsManager.getCarpetRules().stream()
                 .sorted(Comparator.comparing(CarpetRule::name))
                 .forEach(rule -> add(event, environment, "rules/" + rule.name().toLowerCase(Locale.ROOT),
@@ -147,6 +153,8 @@ public final class CarpetGameTests
             add(event, environment, "javascript_boolean", 1, EMPTY_STRUCTURE, CarpetGameTests::scarpetBoolean);
             add(event, environment, "javascript_scheduled_world_edit", 20, WORLD_STRUCTURE, CarpetGameTests::scarpetScheduledWorldEdit);
             add(event, environment, "javascript_entity_load_handler", 1, WORLD_STRUCTURE, CarpetGameTests::scarpetEntityLoadHandler);
+            add(event, environment, "javascript_entity_tick_death", 20, WORLD_STRUCTURE, CarpetGameTests::javaScriptEntityTickDeath);
+            add(event, environment, "javascript_event_cancellation", 1, WORLD_STRUCTURE, CarpetGameTests::javaScriptEventCancellation);
             add(event, environment, "javascript_horse_inventory", 1, WORLD_STRUCTURE, CarpetGameTests::scarpetHorseInventory);
             add(event, environment, "javascript_bundled_apps", 1, WORLD_STRUCTURE, CarpetGameTests::javaScriptBundledApps);
             add(event, environment, "javascript_shape_demo", 20, WORLD_STRUCTURE, CarpetGameTests::javaScriptShapeDemo);
@@ -508,6 +516,56 @@ public final class CarpetGameTests
         helper.succeed();
     }
 
+    private static void javaScriptEntityTickDeath(GameTestHelper helper) {
+        var cow = helper.spawn(EntityType.COW, new BlockPos(3, 2, 3));
+        String entity = "entity_id('" + cow.getStringUUID() + "')";
+        Value tickKey = StringValue.of("carpet_gametest_entity_tick");
+        Value deathKey = StringValue.of("carpet_gametest_entity_death");
+        eval(helper, "entity_event(" + entity + ", 'on_tick', entity => system_variable_set('carpet_gametest_entity_tick', query(entity, 'uuid')))");
+        eval(helper, "entity_event(" + entity + ", 'on_death', (entity, cause) => system_variable_set('carpet_gametest_entity_death', cause))");
+        helper.runAfterDelay(3, () -> {
+            var globals = CarpetServer.scriptServer.systemGlobals;
+            try {
+                helper.assertTrue(StringValue.of(cow.getStringUUID()).equals(globals.get(tickKey)), "the NeoForge tick event did not reach the entity callback");
+                cow.kill(helper.getLevel());
+                helper.assertTrue(globals.get(deathKey) instanceof StringValue, "the NeoForge death event did not pass a damage source to the entity callback");
+                helper.succeed();
+            } finally {
+                globals.remove(tickKey);
+                globals.remove(deathKey);
+                if (!cow.isRemoved()) cow.discard();
+            }
+        });
+    }
+
+    private static void javaScriptEventCancellation(GameTestHelper helper) {
+        var player = connectTestPlayer(helper);
+        player.setGameMode(GameType.CREATIVE);
+        var level = helper.getLevel();
+        var pos = new BlockPos(4, 2, 4);
+        var absolute = helper.absolutePos(pos);
+        helper.setBlock(pos, Blocks.STONE);
+        try {
+            eval(helper, "mc.events.on('player_breaks_block', (player, block) => 'cancel')");
+            helper.assertTrue(!player.gameMode.destroyBlock(absolute), "the script did not cancel the block break");
+            helper.assertBlockPresent(Blocks.STONE, pos);
+            eval(helper, "mc.events.off('player_breaks_block')");
+            helper.assertTrue(player.gameMode.destroyBlock(absolute), "the block break did not resume after removing the callback");
+
+            helper.setBlock(pos, Blocks.STONE);
+            eval(helper, "mc.events.on('explosion', (center, power, source, attacker, type, fire) => 'cancel')");
+            level.explode(null, absolute.getX() + 0.5, absolute.getY() + 0.5, absolute.getZ() + 0.5, 4, Level.ExplosionInteraction.TNT);
+            helper.assertBlockPresent(Blocks.STONE, pos);
+            eval(helper, "mc.events.off('explosion')");
+            level.explode(null, absolute.getX() + 0.5, absolute.getY() + 0.5, absolute.getZ() + 0.5, 4, Level.ExplosionInteraction.TNT);
+            helper.assertBlockPresent(Blocks.AIR, pos);
+        } finally {
+            eval(helper, "mc.events.off('player_breaks_block'); mc.events.off('explosion')");
+            level.getServer().getPlayerList().remove(player);
+        }
+        helper.succeed();
+    }
+
     private static Value eval(final GameTestHelper helper, final String expression)
     {
         CarpetScriptHost host = CarpetServer.scriptServer.getAppHostByName(null);
@@ -642,6 +700,48 @@ public final class CarpetGameTests
             helper.assertBlockPresent(Blocks.AIR, target);
             helper.succeed();
         });
+    }
+
+    private static void commandsReload(GameTestHelper helper) {
+        CommandSourceStack source = source(helper);
+        MinecraftServer server = source.getServer();
+        var original = server.getCommands().getDispatcher();
+        String app = "carpet_gametest_reload_app";
+        String script = """
+                function __config() { return {scope: "global", commands: {ping: () => %d}}; }
+                """;
+        Path file = server.getWorldPath(LevelResource.ROOT).resolve("scripts/" + app + ".js");
+        try {
+            if (JavaScripts.isAvailable()) {
+                Files.createDirectories(file.getParent());
+                Files.writeString(file, script.formatted(31));
+                helper.assertTrue(runCommand(source, "script load " + app + " global") == 1, "could not load the JavaScript app before reload");
+                helper.assertTrue(runCommand(source, app + " ping") == 31, "the initial JavaScript command failed");
+                Files.writeString(file, script.formatted(32));
+            }
+
+            runCommand(source, "reload");
+            var reloaded = server.getCommands().getDispatcher();
+            helper.assertTrue(reloaded != original, "reload did not install a new command dispatcher");
+            helper.assertTrue(reloaded.getRoot().getChild("carpet") != null, "/carpet was not registered after reload");
+            if (JavaScripts.isAvailable()) {
+                helper.assertTrue(runCommand(source, app + " ping") == 32, "the app command did not pick up the edited JavaScript");
+            } else {
+                helper.assertTrue(reloaded.getRoot().getChild("script") == null, "/script was registered without Rhino");
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } finally {
+            if (JavaScripts.isAvailable()) {
+                if (CarpetServer.scriptServer.getAppHostByName(app) != null) runCommand(source, "script unload " + app);
+                try {
+                    Files.deleteIfExists(file);
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            }
+        }
+        helper.succeed();
     }
 
     private static void javaScriptShapeDemo(GameTestHelper helper) {
@@ -1120,7 +1220,7 @@ public final class CarpetGameTests
     // Helpers
     // ---------------------------------------------------------------------
 
-    private static ServerPlayer connectTestPlayer(final GameTestHelper helper)
+    static ServerPlayer connectTestPlayer(final GameTestHelper helper)
     {
         ServerLevel level = helper.getLevel();
         MinecraftServer server = level.getServer();

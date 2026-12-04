@@ -112,7 +112,7 @@ Add members to these tags in `data/carpet/tags/block/` or `data/carpet/tags/item
 
 - Original Carpet: **gnembon and contributors** — MIT license.
 - NeoForge port: **IAFEnvoy** — **AGPL-3.0**.
-- Bundled Server I18n API: **IAFEnvoy, teddyxlandlee** — LGPL-3.0.
+- Bundled Server I18n API: **IAFEnvoy** — LGPL-3.0.
 
 See `LICENSE`, `LICENSE-CARPET-MIT` and `THIRD_PARTY_NOTICES.md` in GitHub repo for details.
 

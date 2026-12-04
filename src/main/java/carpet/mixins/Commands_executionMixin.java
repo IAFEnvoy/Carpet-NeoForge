@@ -1,33 +1,18 @@
 package carpet.mixins;
 
-import carpet.CarpetServer;
 import carpet.CarpetSettings;
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.ParseResults;
-import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import org.slf4j.Logger;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Commands.class)
-public abstract class Commands_customCommandsMixin {
-
-    @Shadow
-    @Final
-    private CommandDispatcher<CommandSourceStack> dispatcher;
-
-    @Inject(method = "<init>", at = @At("RETURN"))
-    private void onRegister(Commands.CommandSelection commandSelection, CommandBuildContext commandBuildContext, CallbackInfo ci) {
-        CarpetServer.registerCarpetCommands(this.dispatcher, commandSelection, commandBuildContext);
-    }
-
+public abstract class Commands_executionMixin {
     @Inject(method = "performCommand", at = @At("HEAD"))
     private void onExecuteBegin(ParseResults<CommandSourceStack> parseResults, String string, CallbackInfo ci) {
         if (!CarpetSettings.fillUpdates)

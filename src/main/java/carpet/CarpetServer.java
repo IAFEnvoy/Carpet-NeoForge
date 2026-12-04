@@ -24,7 +24,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.commands.PerfCommand;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.loading.FMLEnvironment;
-import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -144,29 +143,22 @@ public class CarpetServer // static for now - easier to handle all around the co
         }
     }
 
-    public static void clientPreClosing() {
-        if (scriptServer != null) scriptServer.onClose();
-        scriptServer = null;
-    }
-
-    public static void onServerClosed(@Nullable MinecraftServer server) {
-        // this for whatever reason gets called multiple times even when joining on SP
-        // so we allow to pass multiple times gating it only on existing server ref
-        if (minecraft_server != null) {
-            if (scriptServer != null) scriptServer.onClose();
-            // this is a mess, will cleanip onlly when global reference is gone
-            if (server != null && !Vanilla.MinecraftServer_getScriptServer(server).stopAll) {
-                Vanilla.MinecraftServer_getScriptServer(server).onClose();
-            }
-
+    public static void onServerClosed(MinecraftServer server) {
+        if (minecraft_server != server) return;
+        try {
+            if (scriptServer != null && !scriptServer.stopAll) scriptServer.onClose();
+        } finally {
             scriptServer = null;
             ServerNetworkHandler.close();
 
             LoggerRegistry.stopLoggers();
             HUDController.resetScarpetHUDs();
             ParticleParser.resetCache();
-            extensions.forEach(e -> e.onServerClosed(server));
-            minecraft_server = null;
+            try {
+                extensions.forEach(e -> e.onServerClosed(server));
+            } finally {
+                minecraft_server = null;
+            }
         }
     }
 
@@ -192,7 +184,7 @@ public class CarpetServer // static for now - easier to handle all around the co
 
     public static void onReload(MinecraftServer server) {
         Translations.updateLanguage();
-        if (JavaScripts.isAvailable()) scriptServer.reload(server);
+        if (scriptServer != null && JavaScripts.isAvailable()) scriptServer.reload(server);
         extensions.forEach(e -> e.onReload(server));
     }
 }

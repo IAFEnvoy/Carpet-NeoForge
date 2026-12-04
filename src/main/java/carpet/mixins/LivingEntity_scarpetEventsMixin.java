@@ -32,11 +32,6 @@ public abstract class LivingEntity_scarpetEventsMixin extends Entity implements 
         super(type, world);
     }
 
-    @Inject(method = "die", at = @At("HEAD"))
-    private void onDeathCall(DamageSource damageSource_1, CallbackInfo ci) {
-        ((EntityInterface) this).getEventContainer().onEvent(EntityEventsGroup.Event.ON_DEATH, damageSource_1.getMsgId());
-    }
-
     @Inject(method = "actuallyHurt", cancellable = true, locals = LocalCapture.CAPTURE_FAILHARD, at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/world/entity/LivingEntity;getDamageAfterArmorAbsorb(Lnet/minecraft/world/damagesource/DamageSource;F)F",

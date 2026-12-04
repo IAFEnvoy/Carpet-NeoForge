@@ -11,6 +11,7 @@ import carpet.script.external.Vanilla;
 import carpet.script.utils.AppStoreManager;
 import carpet.script.value.*;
 import com.google.gson.JsonElement;
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -52,7 +53,7 @@ public class CarpetScriptHost extends ScriptHost {
     public Map<String, CommandArgument> appArgTypes;
 
     public AppStoreManager.StoreNode storeSource;
-    boolean hasCommand;
+    CommandDispatcher<CommandSourceStack> commandDispatcher;
     private JavaScripts.Engine jsEngine;
 
     JavaScripts.Engine javaScript() {
@@ -337,8 +338,8 @@ public class CarpetScriptHost extends ScriptHost {
 
     // Used to ensure app gets marked as holding command from a central place
     private void registerCommand(LiteralArgumentBuilder<CommandSourceStack> command) {
-        this.scriptServer().server.getCommands().getDispatcher().register(command);
-        this.hasCommand = true;
+        this.commandDispatcher = this.scriptServer().server.getCommands().getDispatcher();
+        this.commandDispatcher.register(command);
     }
 
     private void readCustomArgumentTypes() throws CommandSyntaxException {

@@ -10,6 +10,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
 @Mod(CarpetNeoForge.MOD_ID)
@@ -23,8 +24,10 @@ public class CarpetNeoForge {
 
         bus.addListener(CarpetNetwork::register);
         bus.addListener(CarpetGameTests::register);
+        CarpetEvents.register(NeoForge.EVENT_BUS);
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             bus.addListener(CarpetClientNetwork::register);
+            CarpetClientEvents.register(NeoForge.EVENT_BUS);
         }
     }
 }

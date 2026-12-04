@@ -2,6 +2,7 @@ package carpet.network;
 
 import carpet.CarpetServer;
 import carpet.CarpetSettings;
+import carpet.api.settings.SettingsManager;
 import carpet.script.utils.ShapesRenderer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.nbt.CompoundTag;
@@ -48,16 +49,12 @@ public class CarpetClient {
     }
 
     public static void disconnect() {
-        if (isServerCarpet) // multiplayer connection
-        {
-            isServerCarpet = false;
-            clientPlayer = null;
-            CarpetServer.onServerClosed(null);
-            CarpetServer.onServerDoneClosing(null);
-        } else // singleplayer disconnect
-        {
-            CarpetServer.clientPreClosing();
+        if (isServerCarpet && CarpetServer.minecraft_server == null) {
+            CarpetServer.forEachManager(SettingsManager::detachServer);
         }
+        isServerCarpet = false;
+        serverCarpetVersion = null;
+        clientPlayer = null;
     }
 
     public static void setCarpet() {

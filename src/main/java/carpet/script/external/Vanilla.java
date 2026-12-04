@@ -68,11 +68,10 @@ public class Vanilla {
     }
 
     public static void ChunkMap_relightChunk(ChunkMap chunkMap, ChunkPos pos) {
-        //((ThreadedAnvilChunkStorageInterface) chunkMap).relightChunk(pos);
     }
 
     public static Map<String, Integer> ChunkMap_regenerateChunkRegion(ChunkMap chunkMap, List<ChunkPos> requestedChunks) {
-        return Map.of(); //return ((ThreadedAnvilChunkStorageInterface) chunkMap).regenerateChunkRegion(requestedChunks);
+        return Map.of();
     }
 
     public static int NaturalSpawner_MAGIC_NUMBER() {

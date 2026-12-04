@@ -6,7 +6,6 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerFunctionManager;
-import net.minecraft.server.ServerTickRateManager;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.players.PlayerList;
@@ -18,14 +17,9 @@ import net.minecraft.world.level.storage.LevelStorageSource;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Map;
 import java.util.function.BooleanSupplier;
-
-import static carpet.script.CarpetEventServer.Event.TICK;
 
 @Mixin(MinecraftServer.class)
 public abstract class MinecraftServer_scarpetMixin extends ReentrantBlockableEventLoop<TickTask> implements MinecraftServerInterface {
@@ -66,9 +60,6 @@ public abstract class MinecraftServer_scarpetMixin extends ReentrantBlockableEve
     private StructureTemplateManager structureTemplateManager;
 
     @Shadow
-    public abstract ServerTickRateManager tickRateManager();
-
-    @Shadow
     private long nextTickTimeNanos;
 
     @Shadow
@@ -92,17 +83,6 @@ public abstract class MinecraftServer_scarpetMixin extends ReentrantBlockableEve
     @Override
     public Map<ResourceKey<Level>, ServerLevel> getCMWorlds() {
         return this.levels;
-    }
-
-    @Inject(method = "tickServer", at = @At(
-            value = "CONSTANT",
-            args = "stringValue=tallying"
-    ))
-    public void tickTasks(BooleanSupplier booleanSupplier_1, CallbackInfo ci) {
-        if (!this.tickRateManager().runsNormally()) {
-            return;
-        }
-        TICK.onTick((MinecraftServer) (Object) this);
     }
 
     @Override

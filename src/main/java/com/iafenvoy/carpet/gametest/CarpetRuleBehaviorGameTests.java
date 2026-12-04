@@ -2,7 +2,6 @@ package com.iafenvoy.carpet.gametest;
 
 import carpet.CarpetSettings;
 import carpet.fakes.PistonBlockInterface;
-import carpet.helpers.BlockRotator;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -10,6 +9,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
@@ -95,22 +95,26 @@ final class CarpetRuleBehaviorGameTests {
     }
 
     static void flippinCactus(GameTestHelper helper) {
-        Player player = helper.makeMockPlayer(GameType.CREATIVE);
+        var player = connectTestPlayer(helper);
+        player.setGameMode(GameType.CREATIVE);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CACTUS));
         BlockPos pos = new BlockPos(3, 2, 3);
         BlockPos absolute = helper.absolutePos(pos);
         BlockState observer = Blocks.OBSERVER.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.NORTH);
         helper.setBlock(pos, observer);
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(absolute), Direction.UP, absolute, false);
-        withRule(helper, "flippinCactus", "false", () -> {
-            helper.assertTrue(!BlockRotator.flipBlockWithCactus(observer, helper.getLevel(), player, InteractionHand.MAIN_HAND, hit),
-                    "the cactus interaction was accepted with the rule disabled");
-            helper.assertBlockProperty(pos, BlockStateProperties.FACING, Direction.NORTH);
-            setRule(helper, "flippinCactus", "true");
-            helper.assertTrue(BlockRotator.flipBlockWithCactus(observer, helper.getLevel(), player, InteractionHand.MAIN_HAND, hit),
-                    "the cactus interaction did not rotate the observer");
-            helper.assertBlockProperty(pos, BlockStateProperties.FACING, Direction.SOUTH);
-        });
+        try {
+            withRule(helper, "flippinCactus", "false", () -> {
+                player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+                helper.assertBlockProperty(pos, BlockStateProperties.FACING, Direction.NORTH);
+                setRule(helper, "flippinCactus", "true");
+                InteractionResult result = player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+                helper.assertTrue(result == InteractionResult.SUCCESS, "the NeoForge block interaction did not accept the cactus");
+                helper.assertBlockProperty(pos, BlockStateProperties.FACING, Direction.SOUTH);
+            });
+        } finally {
+            helper.getLevel().getServer().getPlayerList().remove(player);
+        }
         helper.succeed();
     }
 
@@ -147,14 +151,12 @@ final class CarpetRuleBehaviorGameTests {
     static void lightningKillsDropsFix(GameTestHelper helper) {
         BlockPos pos = new BlockPos(3, 2, 3);
         ItemEntity vanillaDrop = helper.spawnItem(Items.STICK, pos);
-        ItemEntity protectedDrop = helper.spawnItem(Items.BONE, pos.east());
-        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
-        helper.assertTrue(bolt != null, "could not create lightning");
         withRule(helper, "lightningKillsDropsFix", "false", () -> {
-            vanillaDrop.thunderHit(helper.getLevel(), bolt);
+            strikeWithLightning(helper, vanillaDrop.position());
             helper.assertTrue(vanillaDrop.isRemoved(), "lightning should destroy the unprotected drop");
             setRule(helper, "lightningKillsDropsFix", "true");
-            protectedDrop.thunderHit(helper.getLevel(), bolt);
+            ItemEntity protectedDrop = helper.spawnItem(Items.BONE, pos.east());
+            strikeWithLightning(helper, protectedDrop.position());
             helper.assertTrue(!protectedDrop.isRemoved(), "lightning destroyed a fresh drop with the fix enabled");
         });
         helper.succeed();
@@ -311,19 +313,24 @@ final class CarpetRuleBehaviorGameTests {
         Guardian guardian = helper.spawn(EntityType.GUARDIAN, pos);
         guardian.setNoAi(true);
         guardian.setCustomName(Component.literal("GameTest guardian"));
-        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
-        helper.assertTrue(bolt != null, "could not create lightning");
         withRule(helper, "renewableSponges", "false", () -> {
-            guardian.thunderHit(helper.getLevel(), bolt);
+            strikeWithLightning(helper, guardian.position());
             helper.assertEntityNotPresent(EntityType.ELDER_GUARDIAN);
             setRule(helper, "renewableSponges", "true");
-            guardian.thunderHit(helper.getLevel(), bolt);
+            strikeWithLightning(helper, guardian.position());
             helper.assertTrue(guardian.isRemoved(), "the original guardian remained after conversion");
             ElderGuardian elder = helper.findOneEntity(EntityType.ELDER_GUARDIAN);
             helper.assertTrue(elder.isNoAi() && guardian.getCustomName().equals(elder.getCustomName()),
                     "conversion lost the guardian's name or AI state");
         });
         helper.succeed();
+    }
+
+    private static void strikeWithLightning(GameTestHelper helper, Vec3 position) {
+        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
+        helper.assertTrue(bolt != null, "could not create lightning");
+        bolt.setPos(position);
+        bolt.tick();
     }
 
     static void rotatorBlock(GameTestHelper helper) {

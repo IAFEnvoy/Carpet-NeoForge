@@ -66,15 +66,6 @@ public abstract class Player_scarpetEventsMixin extends LivingEntity {
         }
     }
 
-    @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
-    private void onAttack(Entity target, CallbackInfo ci) {
-        if (!this.level().isClientSide() && PLAYER_ATTACKS_ENTITY.isNeeded() && target.isAttackable()) {
-            if (PLAYER_ATTACKS_ENTITY.onEntityHandAction((ServerPlayer) (Object) this, target, null)) {
-                ci.cancel();
-            }
-        }
-    }
-
     @ModifyReturnValue(method = "wantsToStopRiding", at = @At("TAIL"))
     private boolean dontUnmountFromIfPermanentVehicle(boolean original) {
         if (this.getVehicle() == null) {

@@ -2,13 +2,13 @@ package carpet.helpers;
 //Author: masa
 
 import carpet.CarpetSettings;
-import carpet.logging.logHelpers.ExplosionLogHelper;
-import carpet.mixins.ExplosionAccessor;
 import it.unimi.dsi.fastutil.objects.Object2DoubleOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
@@ -29,12 +29,10 @@ public class OptimizedExplosion {
     private static boolean firstRay;
     private static boolean rayCalcDone;
 
-    public static List<BlockPos> doExplosionA(Explosion e, ExplosionLogHelper eLogger) {
-        ExplosionAccessor eAccess = (ExplosionAccessor) e;
-
+    public static List<BlockPos> doExplosionA(ServerExplosion e) {
         List<BlockPos> toBlow;
 
-        if (!CarpetSettings.explosionNoBlockDamage && eAccess.getDamageSource() != null) {
+        if (!CarpetSettings.explosionNoBlockDamage && e.getDamageSource() != null) {
             rayCalcDone = false;
             firstRay = true;
             getAffectedPositionsOnPlaneY(e, 0, 0, 15, 0, 15); // bottom
@@ -111,15 +109,16 @@ public class OptimizedExplosion {
     }
 
     private static boolean checkAffectedPosition(Explosion e, double xRel, double yRel, double zRel) {
-        ExplosionAccessor eAccess = (ExplosionAccessor) e;
+        var level = e.level();
+        Entity source = e.getDirectSourceEntity();
         double len = Math.sqrt(xRel * xRel + yRel * yRel + zRel * zRel);
         double xInc = (xRel / len) * 0.3;
         double yInc = (yRel / len) * 0.3;
         double zInc = (zRel / len) * 0.3;
-        float rand = eAccess.getLevel().getRandom().nextFloat();
+        float rand = level.getRandom().nextFloat();
         float sizeRand = (CarpetSettings.tntRandomRange >= 0 ? (float) CarpetSettings.tntRandomRange : rand);
-        float size = eAccess.getRadius() * (0.7F + sizeRand * 0.6F);
-        Vec3 vec3 = eAccess.getCenter();
+        float size = e.radius() * (0.7F + sizeRand * 0.6F);
+        Vec3 vec3 = e.center();
         double posX = vec3.x;
         double posY = vec3.y;
         double posZ = vec3.z;
@@ -134,24 +133,24 @@ public class OptimizedExplosion {
 
             if (state == null) {
                 posImmutable = posMutable.immutable();
-                state = eAccess.getLevel().getBlockState(posImmutable);
+                state = level.getBlockState(posImmutable);
                 stateCache.put(posImmutable, state);
-                fluid = eAccess.getLevel().getFluidState(posImmutable);
+                fluid = level.getFluidState(posImmutable);
                 fluidCache.put(posImmutable, fluid);
             }
 
             if (!state.isAir()) {
                 float resistance = Math.max(state.getBlock().getExplosionResistance(), fluid.getExplosionResistance());
 
-                if (eAccess.getSource() != null) {
-                    resistance = eAccess.getSource().getBlockExplosionResistance(e, eAccess.getLevel(), posMutable, state, fluid, resistance);
+                if (source != null) {
+                    resistance = source.getBlockExplosionResistance(e, level, posMutable, state, fluid, resistance);
                 }
 
                 size -= (resistance + 0.3F) * 0.3F;
             }
 
             if (size > 0.0F) {
-                if ((eAccess.getSource() == null || eAccess.getSource().shouldBlockExplode(e, eAccess.getLevel(), posMutable, state, size)))
+                if (source == null || source.shouldBlockExplode(e, level, posMutable, state, size))
                     affectedBlockPositionsSet.add(posImmutable != null ? posImmutable : posMutable.immutable());
             } else if (firstRay) {
                 rayCalcDone = true;

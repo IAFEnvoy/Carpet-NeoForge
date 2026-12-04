@@ -4,7 +4,6 @@ import carpet.fakes.Lighting_scarpetChunkCreationInterface;
 import carpet.fakes.ServerLightingProviderInterface;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
-import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ThreadedLevelLightEngine;
 import net.minecraft.server.level.ThreadedLevelLightEngine.TaskType;
 import net.minecraft.util.Util;
@@ -12,7 +11,6 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LightChunkGetter;
 import net.minecraft.world.level.lighting.LevelLightEngine;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.gen.Invoker;
@@ -28,10 +26,6 @@ public abstract class ThreadedLevelLightEngine_scarpetChunkCreationMixin extends
 
     @Shadow
     protected abstract void addTask(final int x, final int z, final IntSupplier completedLevelSupplier, final TaskType stage, final Runnable task);
-
-    @Shadow
-    @Final
-    private ChunkMap chunkMap;
 
     @Override
     @Invoker("updateChunkStatus")
@@ -77,10 +71,7 @@ public abstract class ThreadedLevelLightEngine_scarpetChunkCreationMixin extends
         ));
 
         return CompletableFuture.runAsync(
-                Util.name(() -> {
-                            chunk.setLightCorrect(true);
-                            //((ThreadedAnvilChunkStorageInterface) this.chunkMap).releaseRelightTicket(pos);
-                        },
+                Util.name(() -> chunk.setLightCorrect(true),
                         () -> "Release relight ticket " + pos
                 ),
                 runnable -> this.addTask(pos.x(), pos.z(), () -> 0, ThreadedLevelLightEngine.TaskType.POST_UPDATE, runnable)
