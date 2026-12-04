@@ -1199,30 +1199,10 @@ public class CarpetScriptHost extends ScriptHost
         handleErrorWithStack(message, new CarpetExpressionException(exc.getMessage(), exc.stack));
     }
 
-    /**
-     * @deprecated Use {@link #scriptServer()} instead
-     */
-    @Deprecated(forRemoval = true)
-    public CarpetScriptServer getScriptServer()
-    {
-        return scriptServer();
-    }
-
     @Override
     public CarpetScriptServer scriptServer()
     {
         return (CarpetScriptServer) super.scriptServer();
-    }
-
-    @Override
-    public boolean issueDeprecation(String feature)
-    {
-        if (super.issueDeprecation(feature))
-        {
-            Carpet.Messenger_message(responsibleSource, "rb App '" +getVisualName() + "' uses '" + feature + "', which is deprecated for removal. Check the docs for a replacement");
-            return true;
-        }
-        return false;
     }
 
     @Override

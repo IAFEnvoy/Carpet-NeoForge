@@ -240,10 +240,6 @@ public class Entities
                 throw new InternalExpressionException("First argument to query should be an entity");
             }
             String what = lv.get(1).getString().toLowerCase(Locale.ROOT);
-            if (what.equals("tags"))
-            {
-                c.host.issueDeprecation("'tags' for entity querying");
-            }
             return switch (lv.size())
                     {
                         case 2 -> ev.get(what, null);
@@ -300,22 +296,11 @@ public class Entities
             CarpetEventServer events = ((CarpetScriptHost) c.host).scriptServer().events;
             if (funArg.function == null)
             {
-                types.forEach(et -> events.removeBuiltInEvent(CarpetEventServer.Event.getEntityLoadEventName(et), (CarpetScriptHost) c.host));
                 types.forEach(et -> events.removeBuiltInEvent(CarpetEventServer.Event.getEntityHandlerEventName(et), (CarpetScriptHost) c.host));
             }
             else
             {
-                ///compat
-                int numberOfArguments = funArg.function.getArguments().size() - funArg.args.size();
-                if (numberOfArguments == 1)
-                {
-                    c.host.issueDeprecation("entity_load_handler() with single argument callback");
-                    types.forEach(et -> events.addBuiltInEvent(CarpetEventServer.Event.getEntityLoadEventName(et), c.host, funArg.function, funArg.args));
-                }
-                else
-                {
-                    types.forEach(et -> events.addBuiltInEvent(CarpetEventServer.Event.getEntityHandlerEventName(et), c.host, funArg.function, funArg.args));
-                }
+                types.forEach(et -> events.addBuiltInEvent(CarpetEventServer.Event.getEntityHandlerEventName(et), c.host, funArg.function, funArg.args));
             }
             return new NumericValue(types.size());
         });

@@ -29,7 +29,6 @@ import net.minecraft.server.level.ServerPlayerGameMode;
 import net.minecraft.server.level.Ticket;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -39,7 +38,6 @@ import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemorySlot;
 import net.minecraft.world.entity.ai.village.poi.PoiRecord;
-import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -254,11 +252,6 @@ public class Vanilla
     public static void LivingEntity_setJumping(LivingEntity entity)
     {
         ((LivingEntityInterface) entity).doJumpCM();
-    }
-
-    public static Container AbstractHorse_getInventory(AbstractHorse horse)
-    {
-        return ((InventoryBearerInterface) horse).getCMInventory();
     }
 
     public static DataSlot AbstractContainerMenu_getDataSlot(AbstractContainerMenu handler, int index)

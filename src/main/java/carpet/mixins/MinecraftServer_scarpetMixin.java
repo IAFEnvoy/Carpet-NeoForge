@@ -25,8 +25,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 
-import static carpet.script.CarpetEventServer.Event.ENDER_TICK;
-import static carpet.script.CarpetEventServer.Event.NETHER_TICK;
 import static carpet.script.CarpetEventServer.Event.TICK;
 
 @Mixin(MinecraftServer.class)
@@ -94,8 +92,6 @@ public abstract class MinecraftServer_scarpetMixin extends ReentrantBlockableEve
             return;
         }
         TICK.onTick((MinecraftServer) (Object) this);
-        NETHER_TICK.onTick((MinecraftServer) (Object) this);
-        ENDER_TICK.onTick((MinecraftServer) (Object) this);
     }
 
     @Override

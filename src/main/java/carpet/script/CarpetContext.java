@@ -11,11 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 
 public class CarpetContext extends Context
 {
-    /**
-     * @deprecated Use {@link #source()} or the new methods to access stuff in it instead
-     */
-    @Deprecated(forRemoval = true)
-    public CommandSourceStack s;
+    private CommandSourceStack source;
     private final BlockPos origin;
 
     public CarpetContext(CarpetScriptHost host, CommandSourceStack source)
@@ -26,14 +22,14 @@ public class CarpetContext extends Context
     public CarpetContext(ScriptHost host, CommandSourceStack source, BlockPos origin)
     {
         super(host);
-        s = source;
+        this.source = source;
         this.origin = origin;
     }
 
     @Override
     public CarpetContext duplicate()
     {
-        return new CarpetContext(this.host, this.s, this.origin);
+        return new CarpetContext(this.host, this.source, this.origin);
     }
 
     @Override
@@ -47,17 +43,17 @@ public class CarpetContext extends Context
 
     public MinecraftServer server()
     {
-        return s.getServer();
+        return source.getServer();
     }
 
     public ServerLevel level()
     {
-        return s.getLevel();
+        return source.getLevel();
     }
 
     public RegistryAccess registryAccess()
     {
-        return s.getLevel().registryAccess();
+        return level().registryAccess();
     }
 
     public <T> Registry<T> registry(ResourceKey<? extends Registry<? extends T>> resourceKey)
@@ -67,7 +63,7 @@ public class CarpetContext extends Context
 
     public CommandSourceStack source()
     {
-        return s;
+        return source;
     }
 
     public BlockPos origin()
@@ -77,6 +73,6 @@ public class CarpetContext extends Context
 
     public void swapSource(CommandSourceStack source)
     {
-        s = source;
+        this.source = source;
     }
 }

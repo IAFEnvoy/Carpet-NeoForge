@@ -1,9 +1,8 @@
 # Carpet (NeoForge)
 
-Carpet is a technical Minecraft mod that adds configurable vanilla tweaks, powerful debugging tools, loggers and the
-Scarpet scripting language.
-
-This is a **NeoForge port of [Fabric Carpet](https://www.curseforge.com/minecraft/mc-mods/carpet)** for Minecraft **26.1.2**.
+This is a **NeoForge port of [Fabric Carpet](https://www.curseforge.com/minecraft/mc-mods/carpet)**. Carpet is a
+technical Minecraft mod that adds configurable vanilla tweaks, powerful debugging tools, loggers and the Scarpet
+scripting language.
 
 ## Features
 

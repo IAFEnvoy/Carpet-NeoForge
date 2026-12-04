@@ -1,5 +1,7 @@
 # Carpet → NeoForge 26.1.2 移植报告
 
+本文记录初次移植时的验证基线。当前 GameTest 覆盖见 [已知限制](KNOWN_LIMITATIONS.md#验证基线)。
+
 ## 结果
 
 | 项目 | 状态 |

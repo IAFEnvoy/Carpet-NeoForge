@@ -4,7 +4,6 @@ import java.util.Locale;
 
 import carpet.utils.TranslationKeys;
 import carpet.utils.Translations;
-import carpet.settings.ParsedRule;
 import net.minecraft.commands.CommandSourceStack;
 
 /**
@@ -114,14 +113,7 @@ public final class RuleHelper {
      */
     public static String translatedDescription(CarpetRule<?> rule, CommandSourceStack source) {
         String key = String.format(TranslationKeys.RULE_DESC_PATTERN, rule.settingsManager().identifier(), rule.name());
-        String translated = Translations.tr(source, key);
-        if (!translated.equals(key)) {
-            return translated;
-        }
-        if (rule instanceof ParsedRule<?> parsedRule && parsedRule.description != null) {
-            return parsedRule.description;
-        }
-        return key;
+        return Translations.tr(source, key);
     }
     
     /**

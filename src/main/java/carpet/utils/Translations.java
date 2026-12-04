@@ -83,14 +83,6 @@ public class Translations
                 {
                     translation = defaultTranslation;
                 }
-                else
-                {
-                    String fallback = FALLBACKS.get(key);
-                    if (fallback != null)
-                    {
-                        translation = fallback;
-                    }
-                }
             }
         }
         return args.length == 0 ? translation : String.format(translation, args);
@@ -167,27 +159,9 @@ public class Translations
         for (CarpetExtension ext : CarpetServer.extensions)
         {
             Map<String, String> extMappings = ext.canHasTranslations(language);
-            if (extMappings == null) continue; // would be nice to get rid of this, but too many extensions return null where they don't know they do
-            boolean warned = false;
-            for (var entry : extMappings.entrySet()) {
-                var key = entry.getKey();
-                // Migrate the old format
-                if (!key.startsWith("carpet.")) {
-                    if (key.startsWith("rule.")) {
-                        // default to carpet's settings manager. Custom managers are really uncommon and the known ones don't provide translations anyway
-                        key = TranslationKeys.BASE_RULE_NAMESPACE.formatted("carpet") + key.substring(5);
-                    } else if (key.startsWith("category.")) {
-                        key = TranslationKeys.CATEGORY_PATTERN.formatted("carpet", key.substring(9));
-                    }
-                    if (!warned && key != entry.getKey()) {
-                        CarpetSettings.LOG.warn("""
-                                Found outdated translation keys in extension '%s'!
-                                These won't be supported in a later Carpet version!
-                                Carpet will now try to map them to the correct keys in a best-effort basis""".formatted(ext.getClass().getName()));
-                        warned = true;
-                    }
-                }
-                translations.putIfAbsent(key, entry.getValue());
+            if (extMappings != null)
+            {
+                extMappings.forEach(translations::putIfAbsent);
             }
         }
         return translations;
@@ -218,15 +192,4 @@ public class Translations
         return translations.get(key);
     }
 
-    // fallbacks for old rules that don't define rule descriptions or stuff in language files yet
-    // to be removed when old settings system is removed and translation refactor is finished
-
-    private static final Map<String, String> FALLBACKS = new HashMap<>();
-    /**
-     * @deprecated if you compile against this method I'll steal your kneecaps
-     */
-    @Deprecated(forRemoval = true)
-    public static void registerFallbackTranslation(String key, String description) {
-        FALLBACKS.put(key, description);
-    }
 }

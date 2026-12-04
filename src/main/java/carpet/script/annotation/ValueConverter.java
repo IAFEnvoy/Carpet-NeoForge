@@ -68,30 +68,6 @@ public interface ValueConverter<R>
     @Nullable R convert(Value value, @Nullable Context context);
 
     /**
-     * Old version of {@link #convert(Value)} without taking a {@link Context}.<p>
-     * 
-     * This shouldn't be used given converters now take a context in the convert function to allow for converting
-     * values in lists or other places without using static state.<p>
-     * 
-     * @param value The value to convert
-     * @return A converted value
-     * @deprecated Calling this method instead of {@link #convert(Value, Context)} may not return values for some converters
-     */
-    @Nullable
-    @Deprecated(forRemoval = true)
-    default R convert(Value value)
-    {
-        try
-        {
-            return convert(value, null);
-        }
-        catch (NullPointerException e)
-        {
-            return null;
-        }
-    }
-
-    /**
      * <p>Returns whether this {@link ValueConverter} consumes a variable number of elements from the {@link Iterator} passed to it via
      * {@link #checkAndConvert(Iterator, Context, Context.Type)}.</p>
      * 

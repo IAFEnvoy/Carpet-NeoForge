@@ -48,27 +48,12 @@ public interface CarpetExtension
      * Register your own commands right after vanilla commands are added
      * If that matters for you
      *
-     * Deprecated, Implement {@link CarpetExtension#registerCommands(CommandDispatcher, CommandBuildContext)}
-     * 
-     * @param dispatcher The current {@link CommandSource<ServerCommandSource>} dispatcher 
-     *                   where you should register your commands
-     * 
-     */
-    @Deprecated(forRemoval = true)
-    default void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {}
-
-    /**
-     * Register your own commands right after vanilla commands are added
-     * If that matters for you
-     *
      * @param dispatcher The current {@link CommandDispatcher<CommandSourceStack>} dispatcher
      *                   where you should register your commands
      * @param commandBuildContext The current {@link CommandBuildContext} context
-     *      *                   which you can use for registries lookup
+     *                            which you can use for registry lookup
      */
-    default void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher, final CommandBuildContext commandBuildContext) {
-        registerCommands(dispatcher);
-    }
+    default void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext commandBuildContext) {}
 
     /**
      * Provide your own custom settings manager managed in the same way as base /carpet

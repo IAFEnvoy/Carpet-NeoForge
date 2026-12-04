@@ -41,7 +41,7 @@ public abstract class Validator<T>
 
     /**
      * @return A description of this {@link Validator}. It is used in the default {@link #notifyFailure(CommandSourceStack, CarpetRule, String)}
-     *         implementation and to add extra information in {@link SettingsManager#printAllRulesToLog(String)}
+     *         implementation and to add extra information in {@link SettingsManager#dumpAllRulesToStream(java.io.PrintStream, String)}
      */
     public String description() {return null;}
     /**

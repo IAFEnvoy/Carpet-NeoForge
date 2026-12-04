@@ -10,14 +10,12 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
@@ -41,17 +39,14 @@ import carpet.CarpetServer;
 import carpet.CarpetSettings;
 import carpet.api.settings.Rule.Condition;
 import carpet.network.ServerNetworkHandler;
-import carpet.settings.ParsedRule;
 import carpet.utils.CommandHelper;
 import carpet.utils.Messenger;
 import carpet.utils.TranslationKeys;
-import carpet.utils.Translations;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
@@ -70,7 +65,6 @@ import static net.minecraft.commands.SharedSuggestionProvider.suggest;
  * by using {@link #SettingsManager(String, String, String)} and returning it in your {@link CarpetExtension}'s
  * {@link CarpetExtension#extensionSettingsManager()} method.</p>
  */
-@SuppressWarnings({"deprecation", "removal"}) // remove after removing old system
 public class SettingsManager {
     private final Map<String, CarpetRule<?>> rules = new HashMap<>();
     private final String version;
@@ -175,29 +169,15 @@ public class SettingsManager {
      */
     public void parseSettingsClass(Class<?> settingsClass)
     {
-        // In the current translation system languages are not loaded this early. Ensure they are loaded
-        Translations.updateLanguage();
-        boolean warned = settingsClass == CarpetSettings.class; // don't warn for ourselves
-
         nextRule: for (Field field : settingsClass.getDeclaredFields())
         {
-            Class<? extends Rule.Condition>[] conditions;
-            Rule newAnnotation = field.getAnnotation(Rule.class);
-            carpet.settings.Rule oldAnnotation = field.getAnnotation(carpet.settings.Rule.class);
-            if (newAnnotation != null) {
-                conditions = newAnnotation.conditions();
-            } else if (oldAnnotation != null) {
-                conditions = oldAnnotation.condition();
-                if (!warned) {
-                    CarpetSettings.LOG.warn("""
-                        Registering outdated rules for settings class '%s'!
-                        This won't be supported in the future and rules won't be registered!""".formatted(settingsClass.getName()));
-                    warned = true;
-                }
-            } else {
+            Rule annotation = field.getAnnotation(Rule.class);
+            if (annotation == null)
+            {
                 continue;
             }
-            for (Class<? extends Rule.Condition> condition : conditions) { //Should this be moved to ParsedRule.of?
+            for (Class<? extends Condition> condition : annotation.conditions())
+            {
                 try
                 {
                     Constructor<? extends Condition> constr = condition.getDeclaredConstructor();
@@ -210,7 +190,7 @@ public class SettingsManager {
                     throw new IllegalArgumentException(e);
                 }
             }
-            CarpetRule<?> parsed = ParsedRule.of(field, this);
+            CarpetRule<?> parsed = new ParsedRule<>(field, annotation, this);
             rules.put(parsed.name(), parsed);
         }
     }
@@ -297,7 +277,7 @@ public class SettingsManager {
     public void initializeScarpetRules() { //TODO try remove
         for (CarpetRule<?> rule : rules.values())
         {
-            if (rule instanceof ParsedRule<?> pr && !pr.scarpetApp.isEmpty()) {
+            if (rule instanceof ParsedRule<?> pr && !pr.scarpetApp().isEmpty()) {
                 switchScarpetRuleIfNeeded(server.createCommandSourceStack(), pr);
             }
         }
@@ -329,13 +309,13 @@ public class SettingsManager {
     
     private void switchScarpetRuleIfNeeded(CommandSourceStack source, CarpetRule<?> carpetRule) //TODO remove. This should be handled by the rule
     {
-        if (carpetRule instanceof ParsedRule<?> rule && !rule.scarpetApp.isEmpty() && CarpetServer.scriptServer != null) // null check because we may be in server init
+        if (carpetRule instanceof ParsedRule<?> rule && !rule.scarpetApp().isEmpty() && CarpetServer.scriptServer != null) // null check because we may be in server init
         {
             if (RuleHelper.getBooleanValue(rule) || (rule.type() == String.class && !rule.value().equals("false")))
             {
-                CarpetServer.scriptServer.addScriptHost(source, rule.scarpetApp, s -> CommandHelper.canUseCommand(s, rule.value()), false, false, true, null, Expression.LoadOverride.DEFAULT);
+                CarpetServer.scriptServer.addScriptHost(source, rule.scarpetApp(), s -> CommandHelper.canUseCommand(s, rule.value()), false, false, true, null, Expression.LoadOverride.DEFAULT);
             } else {
-                CarpetServer.scriptServer.removeScriptHost(source, rule.scarpetApp, false, true);
+                CarpetServer.scriptServer.removeScriptHost(source, rule.scarpetApp(), false, true);
             }
         }
     }
@@ -535,20 +515,13 @@ public class SettingsManager {
             String options = rule.suggestions().stream().map(s -> "`" + s + "`").collect(Collectors.joining(", "));
             if (!options.isEmpty()) ps.println((rule.strict() ? "* Allowed" : "* Suggested") + " options: " + options + "  ");
             ps.println("* Categories: " + rule.categories().stream().map(s -> "`" + s.toUpperCase(Locale.ROOT) + "`").collect(Collectors.joining(", ")) + "  ");
-            if (rule instanceof ParsedRule<?>)
+            if (rule instanceof ParsedRule<?> parsedRule)
             {
-                boolean preamble = false;
-                for (Validator<?> validator : ((ParsedRule<?>) rule).realValidators)
+                List<String> notes = parsedRule.additionalNotes();
+                if (!notes.isEmpty())
                 {
-                    if (validator.description() != null)
-                    {
-                        if (!preamble)
-                        {
-                            ps.println("* Additional notes:  ");
-                            preamble = true;
-                        }
-                        ps.println("  * "+validator.description()+"  ");
-                    }
+                    ps.println("* Additional notes:  ");
+                    notes.forEach(note -> ps.println("  * " + note + "  "));
                 }
             }
             ps.println("  ");
@@ -566,26 +539,9 @@ public class SettingsManager {
     }
 
     static CompletableFuture<Suggestions> suggestMatchingContains(Stream<String> stream, SuggestionsBuilder suggestionsBuilder) {
-        List<String> regularSuggestionList = new ArrayList<>();
-        List<String> smartSuggestionList = new ArrayList<>();
-        String query = suggestionsBuilder.getRemaining().toLowerCase(Locale.ROOT);
-        stream.forEach((listItem) -> {
-            // Regex camelCase Search
-            var words = Arrays.stream(listItem.split("(?<!^)(?=[A-Z])")).map(s -> s.toLowerCase(Locale.ROOT)).collect(Collectors.toList());
-            var prefixes = new ArrayList<String>(words.size());
-            for (int i = 0; i < words.size(); i++)
-                prefixes.add(String.join("", words.subList(i, words.size())));
-            if (prefixes.stream().anyMatch(s -> s.startsWith(query))) {
-                smartSuggestionList.add(listItem);
-            }
-            // Regular prefix matching, reference: CommandSource.suggestMatching
-            if (SharedSuggestionProvider.matchesSubStr(query, listItem.toLowerCase(Locale.ROOT))) {
-                regularSuggestionList.add(listItem);
-            }
-        });
-        var filteredSuggestionList = regularSuggestionList.isEmpty() ? smartSuggestionList : regularSuggestionList;
-        Objects.requireNonNull(suggestionsBuilder);
-        filteredSuggestionList.forEach(suggestionsBuilder::suggest);
+        String query = suggestionsBuilder.getRemainingLowerCase();
+        stream.filter(name -> name.toLowerCase(Locale.ROOT).contains(query))
+                .forEach(suggestionsBuilder::suggest);
         return suggestionsBuilder.buildFuture();
     }
 

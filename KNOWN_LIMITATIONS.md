@@ -1,24 +1,22 @@
 # Carpet (NeoForge) 已知限制
 
-> 对应版本：Minecraft 26.1.2 / NeoForge 26.1.2.129 / Carpet `1.0.0`
+> 对应版本：Minecraft 26.1.2 / NeoForge 26.1.2.129 / Carpet `1.0-beta.1`
 > 本文件记录当前移植**已验证**的范围、**未验证**的部分，以及会导致行为不等价或发布风险的点。
 
 ## 验证基线
 
 | 检查 | 结果 |
 |---|---|
-| `gradlew --offline build` | 成功，产物 `build/libs/carpet-1.0.0.jar` |
+| `gradlew --offline build` | 成功，产物 `build/libs/carpet-1.0-beta.1.jar` |
 | `gradlew --offline runServer` | 启动到 `Done`，服务端 Mixin 应用 |
 | `gradlew --offline runClient` | 客户端启动、进入世界，`/carpet` 规则查询/修改可用 |
-| `gradlew --offline runGameTestServer` | **30/30 通过**（29 个 Carpet 用例 + 1 个 vanilla `always_pass`） |
+| `gradlew --offline runGameTestServer` | **147/147 通过**（146 个 Carpet 用例 + 1 个 vanilla `always_pass`） |
 
 GameTest 覆盖的是代表性路径，不是全部规则/全部功能。未列出的功能默认视为“未验证”。
 
 ---
 
-## L1. 假人系统暂缓，且 `/player` 仍然注册
-
-**状态：未验证，存在运行风险。**
+## L1. 假人系统
 
 涉及文件：
 
@@ -28,18 +26,7 @@ GameTest 覆盖的是代表性路径，不是全部规则/全部功能。未列�
 - [`PlayerCommand.java`](src/main/java/carpet/commands/PlayerCommand.java)
 - 相关 Mixin：`PlayerList_fakePlayersMixin`、`Player_fakePlayersMixin`、`TickRateManager_fakePlayersMixin`、`ServerGamePacketListenerImpl_scarpetEventsMixin` 等
 
-现状：
-
-- 源码保留、可以编译；
-- `CarpetServer.registerCarpetCommands` 仍然无条件注册 `/player`；
-- 假人依赖的 `PlayerList`、`ServerGamePacketListenerImpl`、连接创建路径在 NeoForge 26.1.2 中都有补丁，尚未逐项验证；
-- 没有任何 GameTest 覆盖。
-
-建议：
-
-1. 在完成验证前，临时移除 `PlayerCommand.register(...)`，或加规则开关默认关闭；
-2. 单独为 `/player` 写 GameTest（生成、下线、重连、tick 冻结）；
-3. 重点检查 NeoForge 的 `PlayerList.placeNewPlayer`、`ServerGameConnection` 构造、`CommonListenerCookie` 路径。
+GameTest 通过真实的 `/player` 命令验证了生成位置、拒绝重复生成、转向、退出、重新生成和背包恢复。在线账号认证、`shadow`、跨维度传送以及 tick 冻结仍待验证。
 
 ---
 
@@ -100,13 +87,11 @@ GameTest 覆盖的是代表性路径，不是全部规则/全部功能。未列�
 
 ---
 
-## L5. `CarpetRulePrinter` 的 CLI 未运行验证
+## L5. `CarpetRulePrinter` 的 CLI
 
-**状态：未验证。**
+已通过 NeoForge 的 GameTest 启动入口导出 83 条规则，并比较迁移前后的导出文件。规则名称、默认值、说明和选项的导出内容逐字节一致。
 
-[`CarpetRulePrinter.java`](src/main/java/carpet/utils/CarpetRulePrinter.java) 已从 Fabric entrypoint 改为 `CarpetRulePrinter.run()`，通过 `FMLLoader.getCurrent().getProgramArgs()` 读取 `--carpetDumpRules`、`--dumpPath`、`--dumpFilter`。但没有实际执行过 dump 命令，不确定 FML 参数解析与 `System.exit(0)` 的时序在 NeoForge 下是否完全等价。
-
-建议：用 `runServer --args="--carpetDumpRules --dumpPath ..."` 跑一次并检查输出文件。
+[`CarpetRulePrinter.java`](src/main/java/carpet/utils/CarpetRulePrinter.java) 处理 `--carpetDumpRules`、`--dumpPath` 和 `--dumpFilter`。
 
 ---
 
@@ -117,7 +102,6 @@ GameTest 覆盖的是代表性路径，不是全部规则/全部功能。未列�
 - 本机无法访问 `maven.neoforged.net`（CDN 超时），`repo1.maven.org` 也没有 `net.neoforged:neoforge`；
 - `gradle.properties` 只能使用本地缓存中的 `26.1.2.129`；
 - 模板原值 `26.1.2.130` 当前无法解析；
-- `mod_version` 仍为 `1.0.0`，未改动。
 
 影响：无法验证 `.130` 的补丁差异；如果 CI 有网络，建议改回 `.130` 并重新跑构建 + GameTest。
 
@@ -151,26 +135,18 @@ if (!ServerModLoader.isGameTestServer()) {
 
 ---
 
-## L8. GameTest 覆盖是代表性的，不是“所有规则”
+## L8. GameTest 规则覆盖
 
-**状态：覆盖不完整。**
+当前注册的 **83 条 `/carpet` 规则**各有一个 `carpet:rules/<小写规则名>` 用例。用例通过命令查询和设置规则，检查建议值、适用的非法值及边界、默认值恢复。已接入的 Carpet 命令还会检查操作员和普通玩家的权限，客户端类规则会检查本地命令写入。
 
-已覆盖：
+玩法用例覆盖潜影盒、活塞推力及方块实体搬运、链条粘连、红石粉及铁轨、流体和方块生成、珊瑚施肥、守卫者转换、方块交互距离、TNT、爆炸掉经验等路径。
 
-- 设置系统：加载、默认值、全部规则基本字段、布尔/数值/非法值、`/carpet` 命令、规则观察者；
-- 命令注册：`/carpet`、`/script`、`/log`、`/counter`、`/spawn`、`/draw`、`/info`、`/distance`、`/perimeterinfo`、`/profile`、`/track`；
-- Scarpet：算术、`max`、字符串、列表、布尔、错误；
-- 规则行为：可堆叠潜影盒、活塞推动方块/方块实体、活塞推动上限、优化的 TNT；
-- 网络 codec、LoggerRegistry、扩展注册。
+```powershell
+.\gradlew.bat --offline build runGameTestServer
+.\gradlew.bat --offline runGameTestServer '--args=net.neoforged.fml.startup.GameTestServer --tests carpet:rules/*'
+```
 
-未覆盖（举例）：
-
-- `fillUpdates` 的实际邻居更新行为（只测了规则开关，没有测“关掉后不更新邻居”）；
-- `renewableCoral`、`fastRedstoneDust`、`tntPrimerMomentumRemoved`、`antiCheatDisabled` 等规则；
-- Scarpet app / 事件 / 线程 / 全局模块；
-- 假人、客户端渲染、HUD。
-
-建议：后续按规则类别补行为测试，而不是只断言规则值。
+仍需在对应环境验证客户端渲染和飞行手感、实际专服的视距与模拟距离、多人移动包和账号验证，以及真实结构内的生物生成。`commandTick` 有设置用例，当前代码尚未把该规则接入原版 `/tick`。
 
 ---
 
@@ -178,9 +154,7 @@ if (!ServerModLoader.isGameTestServer()) {
 
 **状态：与 L1 关联。**
 
-`CarpetSettings.commandPlayer` 仍然存在，`/player` 仍然注册。由于假人未验证，普通玩家在服务器上使用 `/player` 可能触发未测试的 NeoForge 连接/玩家列表路径。
-
-建议：验证前把 `commandPlayer` 默认值改为 `"false"`，或从 `CarpetServer.registerCarpetCommands` 中移除 `PlayerCommand.register`。
+`commandPlayer` 默认值为 `ops`。生命周期 GameTest 从服务端命令源执行，普通玩家的权限行为仍待验证。
 
 ---
 
@@ -190,7 +164,7 @@ if (!ServerModLoader.isGameTestServer()) {
 
 NeoForge 26.1.2 / MC 26.1.2 源码中没有读取 `neoforge.enabledGameTestNamespaces` 的地方；`build.gradle` 的 `gameTestServer` run 仍设置该 system property，但实际触发条件是 `ServerModLoader.isGameTestServer()`。
 
-影响：该 property 不会筛选命名空间；`runGameTestServer` 会跑所有注册的 `TEST_INSTANCE`（包括 vanilla 的 `always_pass`）。当前 30 个测试全部通过，所以未处理。
+默认的 `runGameTestServer` 会跑所有注册的 `TEST_INSTANCE`（包括 vanilla 的 `always_pass`）。
 
 建议：可删除该 property，避免误解。
 
@@ -218,8 +192,8 @@ NeoForge 26.1.2 / MC 26.1.2 源码中没有读取 `neoforge.enabledGameTestNames
 未验证/限制：
 
 - 没有真实客户端连专服后的玩家语言测试；`translations_player_language` 只覆盖了 `ServerPlayer.updateOptions` 后重新查询；
-- `en_us.json` 只有 31 个命令/分类键，规则描述依赖旧注解英文回退；缺失键会直接显示 key；
-- 第三方扩展不能直接向 Server I18n 注册语言文件，只能继续用 `canHasTranslations`；
+- `en_us.json` 包含全部内置规则的英文说明。有翻译缺口时回退到英文资源。
+- 第三方扩展通过 `canHasTranslations` 提供翻译，规则键使用 `<manager>.rule.<rule>.*`，分类键使用 `<manager>.category.<category>`。
 - 依赖版本固定为 CurseForge file `8328775`（1.5.2），升级需重新验证 `ServerI18nReloader.translate` 的返回约定。
 
 建议：发布前用真实客户端（中文/英文各一个）进服执行 `/carpet`、`/carpet <rule>`，确认消息语言跟随客户端。
@@ -228,7 +202,7 @@ NeoForge 26.1.2 / MC 26.1.2 源码中没有读取 `neoforge.enabledGameTestNames
 
 ## 总结：发布前建议至少完成
 
-1. 决定 `/player` 是移除、默认关闭，还是补测试；
+1. 验证在线账号、`/player shadow` 和跨维度传送；
 2. 做一次真实多人网络验证（NeoForge 客户端 ↔ 专服、vanilla 客户端进服）；
 3. 人工检查客户端 HUD、`/draw`、`/log`；
 4. 若需要 `chainStone` 完整语义，恢复位置相关的 `isStickyToNeighbor` 回调；

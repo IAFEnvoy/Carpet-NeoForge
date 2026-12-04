@@ -120,19 +120,4 @@ public final class OutputConverter<T>
         register(inputType, (v, regs) -> converter.apply(v));
     }
 
-    /**
-     * @see #register(Class, BiFunction)
-     *
-     * @deprecated Just use {@link #register(Class, BiFunction)}, it now does the same as this
-     */
-    @Deprecated
-    public static <T> void registerToValue(Class<T> inputType, BiFunction<T, RegistryAccess, Value> converter)
-    {
-        register(inputType, converter);
-    }
-    @Deprecated
-    public static <T> void registerToValue(Class<T> inputType, Function<T, Value> converter)
-    {
-        register(inputType, (v, regs) -> converter.apply(v));
-    }
 }

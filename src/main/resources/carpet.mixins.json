@@ -147,7 +147,6 @@
     "BlockInput_scarpetMixin",
     "BlockPredicate_scarpetMixin",
     "TagPredicate_scarpetMixin",
-    "HorseBaseEntity_scarpetMixin",
     "RandomState_ScarpetMixin",
     "Biome_scarpetMixin",
     "PortalProcessor_scarpetMixin",

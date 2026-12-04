@@ -24,8 +24,7 @@ public final class Validators {
      *
      */
     public static class CommandLevel extends Validator<String> {
-        @Deprecated(forRemoval = true) // internal use only, will be made pckg private when phasing out old api
-        public static final List<String> OPTIONS = List.of("true", "false", "ops", "0", "1", "2", "3", "4");
+        static final List<String> OPTIONS = List.of("true", "false", "ops", "0", "1", "2", "3", "4");
         @Override
         public String validate(CommandSourceStack source, CarpetRule<String> currentRule, String newValue, String userString) {
             if (!OPTIONS.contains(newValue))

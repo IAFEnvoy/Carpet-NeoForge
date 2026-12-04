@@ -603,14 +603,6 @@ public class WorldAccess
         expression.addContextFunction("loaded", -1, (c, t, lv) ->
                 BooleanValue.of((((CarpetContext) c).level().hasChunkAt(BlockArgument.findIn((CarpetContext) c, lv, 0).block.getPos()))));
 
-        // Deprecated, use loaded_status as more indicative
-        expression.addContextFunction("loaded_ep", -1, (c, t, lv) ->
-        {
-            c.host.issueDeprecation("loaded_ep(...)");
-            BlockPos pos = BlockArgument.findIn((CarpetContext) c, lv, 0).block.getPos();
-            return BooleanValue.of(((CarpetContext) c).level().isPositionEntityTicking(pos));
-        });
-
         expression.addContextFunction("loaded_status", -1, (c, t, lv) ->
         {
             BlockPos pos = BlockArgument.findIn((CarpetContext) c, lv, 0).block.getPos();
@@ -1167,42 +1159,9 @@ public class WorldAccess
                 stateStringQuery(c, "block_sound", lv, (s, p) ->
                         Colors.soundName.get(s.getSoundType())));
 
-        expression.addContextFunction("material", -1, (c, t, lv) -> {
-            c.host.issueDeprecation("material(...)"); // deprecated for block_state()
-            return StringValue.of("unknown");
-        });
-
         expression.addContextFunction("map_colour", -1, (c, t, lv) ->
                 stateStringQuery(c, "map_colour", lv, (s, p) ->
                         Colors.mapColourName.get(s.getMapColor(((CarpetContext) c).level(), p))));
-
-        // Deprecated for block_state()
-        expression.addContextFunction("property", -1, (c, t, lv) ->
-        {
-            c.host.issueDeprecation("property(...)");
-            BlockArgument locator = BlockArgument.findIn((CarpetContext) c, lv, 0);
-            BlockState state = locator.block.getBlockState();
-            if (lv.size() <= locator.offset)
-            {
-                throw new InternalExpressionException("'property' requires to specify a property to query");
-            }
-            String tag = lv.get(locator.offset).getString();
-            StateDefinition<Block, BlockState> states = state.getBlock().getStateDefinition();
-            Property<?> property = states.getProperty(tag);
-            return property == null ? Value.NULL : new StringValue(state.getValue(property).toString().toLowerCase(Locale.ROOT));
-        });
-
-        // Deprecated for block_state()
-        expression.addContextFunction("block_properties", -1, (c, t, lv) ->
-        {
-            c.host.issueDeprecation("block_properties(...)");
-            BlockArgument locator = BlockArgument.findIn((CarpetContext) c, lv, 0);
-            BlockState state = locator.block.getBlockState();
-            StateDefinition<Block, BlockState> states = state.getBlock().getStateDefinition();
-            return ListValue.wrap(states.getProperties().stream().map(
-                    p -> new StringValue(p.getName()))
-            );
-        });
 
         // block_state(block)
         // block_state(block, property)

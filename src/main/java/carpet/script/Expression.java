@@ -989,51 +989,6 @@ public class Expression
         return result;
     }
 
-    public void alias(String copy, String original)
-    {
-        ILazyFunction originalFunction = functions.get(original);
-        functions.put(copy, new ILazyFunction()
-        {
-            @Override
-            public int getNumParams()
-            {
-                return originalFunction.getNumParams();
-            }
-
-            @Override
-            public boolean numParamsVaries()
-            {
-                return originalFunction.numParamsVaries();
-            }
-
-            @Override
-            public boolean pure()
-            {
-                return originalFunction.pure();
-            }
-
-            @Override
-            public boolean transitive()
-            {
-                return originalFunction.transitive();
-            }
-
-            @Override
-            public Context.Type staticType(Context.Type outerType)
-            {
-                return originalFunction.staticType(outerType);
-            }
-
-            @Override
-            public LazyValue lazyEval(Context c, Context.Type type, Expression expr, Token token, List<LazyValue> lazyParams)
-            {
-                c.host.issueDeprecation(copy + "(...)");
-                return originalFunction.lazyEval(c, type, expr, token, lazyParams);
-            }
-        });
-    }
-
-
     public void setAnyVariable(Context c, String name, LazyValue lv)
     {
         if (name.startsWith("global_"))

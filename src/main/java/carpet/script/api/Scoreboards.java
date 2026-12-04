@@ -152,23 +152,9 @@ public class Scoreboards
                 }
             }
 
-            Objective objective = scoreboard.getObjective(objectiveName);
-            if (objective != null)
+            if (scoreboard.getObjective(objectiveName) != null)
             {
-                c.host.issueDeprecation("reading or modifying an objective's criterion with scoreboard_add");
-                if (lv.size() == 1)
-                {
-                    return StringValue.of(objective.getCriteria().getName());
-                }
-                if (objective.getCriteria().equals(criterion) || lv.size() == 1)
-                {
-                    return Value.NULL;
-                }
-                Vanilla.Scoreboard_getObjectivesByCriterion(scoreboard).get(objective.getCriteria()).remove(objective);
-                Vanilla.Objective_setCriterion(objective, criterion);
-                (Vanilla.Scoreboard_getObjectivesByCriterion(scoreboard).computeIfAbsent(criterion, cr -> Lists.newArrayList())).add(objective);
-                scoreboard.onObjectiveAdded(objective);
-                return Value.FALSE;
+                return Value.NULL;
             }
             scoreboard.addObjective(objectiveName, criterion, Component.literal(objectiveName), criterion.getDefaultRenderType(), false, null);
             return Value.TRUE;

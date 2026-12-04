@@ -69,7 +69,7 @@ import carpet.script.value.Value;
  * @see Param.KeyValuePairs
  * @see Param.Custom
  * @see Optional
- * @see OutputConverter#registerToValue(Class, java.util.function.Function)
+ * @see OutputConverter#register(Class, java.util.function.Function)
  * @see OutputConverter#register(Class, java.util.function.Function)
  * @see ValueCaster#register(Class, String)
  * @see SimpleTypeConverter#registerType(Class, Class, java.util.function.Function, String)

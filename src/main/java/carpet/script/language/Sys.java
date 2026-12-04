@@ -464,22 +464,6 @@ public class Sys
             return Value.NULL;
         });
 
-        //deprecate
-        expression.addContextFunction("vars", 1, (c, t, lv) ->
-        {
-            String prefix = lv.get(0).getString();
-            List<Value> values = new ArrayList<>();
-            if (prefix.startsWith("global"))
-            {
-                c.host.globalVariableNames(expression.module, s -> s.startsWith(prefix)).forEach(s -> values.add(new StringValue(s)));
-            }
-            else
-            {
-                c.getAllVariableNames().stream().filter(s -> s.startsWith(prefix)).forEach(s -> values.add(new StringValue(s)));
-            }
-            return ListValue.wrap(values);
-        });
-
         // lazy cause default expression may not be executed if not needed
         expression.addLazyFunction("system_variable_get", (c, t, lv) ->
         {

@@ -7,13 +7,10 @@ import carpet.script.value.FunctionValue;
 import carpet.script.value.Value;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import org.jspecify.annotations.Nullable;
 import java.nio.file.Path;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -40,7 +37,6 @@ public abstract class ScriptHost
     public Expression.LoadOverride loadOverrides;
     public Expression.@Nullable ExpressionNode root;
 
-    private final Set<String> deprecations = new HashSet<>();
 
     public Random getRandom(long aLong)
     {
@@ -559,19 +555,6 @@ public abstract class ScriptHost
     public void resetErrorSnooper()
     {
         errorSnooper = null;
-    }
-
-    public static final Logger DEPRECATION_LOG = LoggerFactory.getLogger("Scarpet Deprecation Warnings");
-
-    public boolean issueDeprecation(String feature)
-    {
-        if (deprecations.contains(feature))
-        {
-            return false;
-        }
-        deprecations.add(feature);
-        DEPRECATION_LOG.warn("App '" + getVisualName() + "' uses '" + feature + "', which is deprecated for removal. Check the docs for a replacement");
-        return true;
     }
 
     public ScriptServer scriptServer()

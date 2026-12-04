@@ -16,7 +16,6 @@ import carpet.script.exception.ExitStatement;
 import carpet.script.exception.InternalExpressionException;
 import carpet.script.external.Carpet;
 import carpet.script.utils.SnoopyCommandSource;
-import carpet.script.utils.SystemInfo;
 import carpet.script.utils.InputValidator;
 import carpet.script.utils.ScarpetJsonDeserializer;
 import carpet.script.utils.ShapeDispatcher;
@@ -113,19 +112,6 @@ public class Auxiliary
     public static final String MARKER_STRING = "__scarpet_marker";
     private static final Map<String, SoundSource> mixerMap = Arrays.stream(SoundSource.values()).collect(Collectors.toMap(SoundSource::getName, k -> k));
     public static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().registerTypeAdapter(Value.class, new ScarpetJsonDeserializer()).create();
-
-    @Deprecated
-    public static String recognizeResource(Value value, boolean isFloder)
-    {
-        String origfile = value.getString();
-        String file = origfile.toLowerCase(Locale.ROOT).replaceAll("[^A-Za-z0-9\\-+_/]", "");
-        file = Arrays.stream(file.split("/+")).filter(s -> !s.isEmpty()).collect(Collectors.joining("/"));
-        if (file.isEmpty() && !isFloder)
-        {
-            throw new InternalExpressionException("Cannot use " + origfile + " as resource name - must have some letters and numbers");
-        }
-        return file;
-    }
 
     public static void apply(Expression expression)
     {
@@ -314,8 +300,6 @@ public class Auxiliary
             );
             return new NumericValue(particleCount);
         });
-        // deprecated
-        expression.alias("particle_rect", "particle_box");
 
 
         expression.addContextFunction("draw_shape", -1, (c, t, lv) ->
@@ -723,11 +707,6 @@ public class Auxiliary
         expression.addContextFunction("tick_time", 0, (c, t, lv) ->
                 new NumericValue(((CarpetContext) c).server().getTickCount()));
 
-        expression.addContextFunction("world_time", 0, (c, t, lv) -> {
-            c.host.issueDeprecation("world_time()");
-            return new NumericValue(((CarpetContext) c).level().getGameTime());
-        });
-
         expression.addContextFunction("day_time", -1, (c, t, lv) ->
         {
             Value time = new NumericValue(((CarpetContext) c).level().getOverworldClockTime());
@@ -742,13 +721,6 @@ public class Auxiliary
             }
             return time;
         });
-
-        expression.addContextFunction("last_tick_times", -1, (c, t, lv) ->
-        {
-            c.host.issueDeprecation("last_tick_times()");
-            return SystemInfo.get("server_last_tick_times", (CarpetContext) c);
-        });
-
 
         expression.addContextFunction("game_tick", -1, (c, t, lv) -> {
             CarpetContext cc = (CarpetContext) c;
@@ -803,12 +775,6 @@ public class Auxiliary
             return Value.TRUE;
         });
 
-        expression.addContextFunction("seed", -1, (c, t, lv) -> {
-            CommandSourceStack s = ((CarpetContext) c).source();
-            c.host.issueDeprecation("seed()");
-            return new NumericValue(s.getLevel().getSeed());
-        });
-
         expression.addContextFunction("relight", -1, (c, t, lv) ->
         {
             return Value.NULL;
@@ -824,14 +790,8 @@ public class Auxiliary
              */
         });
 
-        // Should this be deprecated for system_info('source_dimension')?
         expression.addContextFunction("current_dimension", 0, (c, t, lv) ->
                 ValueConversions.of(((CarpetContext) c).level()));
-
-        expression.addContextFunction("view_distance", 0, (c, t, lv) -> {
-            c.host.issueDeprecation("view_distance()");
-            return new NumericValue(((CarpetContext) c).server().getPlayerList().getViewDistance());
-        });
 
         // lazy due to passthrough and context changing ability
         expression.addLazyFunction("in_dimension", 2, (c, t, lv) -> {
@@ -1023,34 +983,16 @@ public class Auxiliary
             return BooleanValue.of(success);
         });
 
-        expression.addContextFunction("load_app_data", -1, (c, t, lv) ->
+        expression.addContextFunction("load_app_data", 0, (c, t, lv) ->
         {
             FileArgument fdesc = new FileArgument(null, FileArgument.Type.NBT, null, false, false, FileArgument.Reason.READ, c.host);
-            if (!lv.isEmpty())
-            {
-                c.host.issueDeprecation("load_app_data(...) with arguments");
-                String resource = recognizeResource(lv.get(0), false);
-                boolean shared = lv.size() > 1 && lv.get(1).getBoolean();
-                fdesc = new FileArgument(resource, FileArgument.Type.NBT, null, false, shared, FileArgument.Reason.READ, c.host);
-            }
             return NBTSerializableValue.of(((CarpetScriptHost) c.host).readFileTag(fdesc));
         });
 
-        expression.addContextFunction("store_app_data", -1, (c, t, lv) ->
+        expression.addContextFunction("store_app_data", 1, (c, t, lv) ->
         {
-            if (lv.isEmpty())
-            {
-                throw new InternalExpressionException("'store_app_data' needs NBT tag and an optional file");
-            }
             Value val = lv.get(0);
             FileArgument fdesc = new FileArgument(null, FileArgument.Type.NBT, null, false, false, FileArgument.Reason.CREATE, c.host);
-            if (lv.size() > 1)
-            {
-                c.host.issueDeprecation("store_app_data(...) with more than one argument");
-                String resource = recognizeResource(lv.get(1), false);
-                boolean shared = lv.size() > 2 && lv.get(2).getBoolean();
-                fdesc = new FileArgument(resource, FileArgument.Type.NBT, null, false, shared, FileArgument.Reason.CREATE, c.host);
-            }
             NBTSerializableValue tagValue = (val instanceof final NBTSerializableValue nbtsv)
                     ? nbtsv
                     : new NBTSerializableValue(val.getString());
@@ -1241,11 +1183,6 @@ public class Auxiliary
             return BooleanValue.of(successful[0]);
         });
 
-        expression.addContextFunction("enable_hidden_dimensions", 0, (c, t, lv) -> {
-            CarpetContext cc = (CarpetContext) c;
-            cc.host.issueDeprecation("enable_hidden_dimensions in 1.18.2 and 1.19+");
-            return Value.NULL;
-        });
     }
 
     private static void zipValueToJson(Path path, Value output) throws IOException

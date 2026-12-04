@@ -30,7 +30,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
@@ -329,7 +328,7 @@ public class CarpetEventServer
             return successes;
         }
 
-        public boolean addFromExternal(CommandSourceStack source, String hostName, String funName, Consumer<ScriptHost> hostOnEventHandler, CarpetScriptServer scriptServer)
+        public boolean addFromExternal(CommandSourceStack source, String hostName, String funName, CarpetScriptServer scriptServer)
         {
             ScriptHost host = scriptServer.getAppHostByName(hostName);
             if (host == null)
@@ -338,7 +337,7 @@ public class CarpetEventServer
                 Carpet.Messenger_message(source, "r Unknown app " + hostName);
                 return false;
             }
-            hostOnEventHandler.accept(host);
+            sortByPriority(scriptServer);
             FunctionValue udf = host.getFunction(funName);
             if (udf == null || udf.getArguments().size() != reqArgs)
             {
@@ -466,40 +465,6 @@ public class CarpetEventServer
             public void onTick(MinecraftServer server)
             {
             handler.call(Collections::emptyList,server::createCommandSourceStack);
-            }
-        };
-        public static final Event NETHER_TICK = new Event("tick_nether", 0, true)
-        {
-            @Override
-            public boolean deprecated()
-            {
-                return true;
-            }
-
-            @Override
-            public void onTick(MinecraftServer server)
-            {
-                handler.call(Collections::emptyList, () ->
-                        server.createCommandSourceStack().
-                                withLevel(server.getLevel(Level.NETHER))
-                );
-            }
-        };
-        public static final Event ENDER_TICK = new Event("tick_ender", 0, true)
-        {
-            @Override
-            public boolean deprecated()
-            {
-                return true;
-            }
-
-            @Override
-            public void onTick(MinecraftServer server)
-            {
-                handler.call(Collections::emptyList, () ->
-                        server.createCommandSourceStack().
-                                withLevel(server.getLevel(Level.END))
-                );
             }
         };
         // fixme
@@ -1092,27 +1057,6 @@ public class CarpetEventServer
             }
         };
 
-        @Deprecated
-        public static String getEntityLoadEventName(EntityType<? extends Entity> et)
-        {
-            return "entity_loaded_" + ValueConversions.of(BuiltInRegistries.ENTITY_TYPE.getKey(et)).getString();
-        }
-
-        @Deprecated
-        public static final Map<EntityType<? extends Entity>, Event> ENTITY_LOAD = BuiltInRegistries.ENTITY_TYPE
-                .stream()
-                .map(et -> Map.entry(et, new Event(getEntityLoadEventName(et), 1, true, false)
-                {
-                    @Override
-                    public void onEntityAction(Entity entity, boolean created)
-                    {
-                        handler.call(
-                                () -> Collections.singletonList(new EntityValue(entity)),
-                                () -> entity.level().getServer().createCommandSourceStack().withLevel((ServerLevel) entity.level()).withPermission(Vanilla.MinecraftServer_getRunPermissionLevel(entity.level().getServer()))
-                        );
-                    }
-                })).collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
-
         public static String getEntityHandlerEventName(EntityType<? extends Entity> et)
         {
             return "entity_handler_" + ValueConversions.of(BuiltInRegistries.ENTITY_TYPE.getKey(et)).getString();
@@ -1215,11 +1159,6 @@ public class CarpetEventServer
         public boolean isNeeded()
         {
             return handler.callList.size() > 0;
-        }
-
-        public boolean deprecated()
-        {
-            return false;
         }
 
         //stubs for calls just to ease calls in vanilla code so they don't need to deal with scarpet value types
@@ -1463,7 +1402,7 @@ public class CarpetEventServer
         {
             return false;
         }
-        boolean added = ev.handler.addFromExternal(source, host, funName, h -> onEventAddedToHost(ev, h), scriptServer);
+        boolean added = ev.handler.addFromExternal(source, host, funName, scriptServer);
         if (added)
         {
             Carpet.Messenger_message(source, "gi Added " + funName + " to " + event);
@@ -1475,7 +1414,7 @@ public class CarpetEventServer
     {
         // this is globals only
         Event ev = Event.byName.get(event);
-        onEventAddedToHost(ev, host);
+        ev.handler.sortByPriority(scriptServer);
         boolean success = ev.handler.addEventCallInternal(host, function, args == null ? NOARGS : args);
         if (!success)
         {
@@ -1486,7 +1425,7 @@ public class CarpetEventServer
     public boolean handleCustomEvent(String event, CarpetScriptHost host, FunctionValue function, List<Value> args)
     {
         Event ev = Event.getOrCreateCustom(event, scriptServer);
-        onEventAddedToHost(ev, host);
+        ev.handler.sortByPriority(scriptServer);
         return ev.handler.addEventCallInternal(host, function, args == null ? NOARGS : args);
     }
 
@@ -1494,15 +1433,6 @@ public class CarpetEventServer
     {
         Event ev = Event.getEvent(event, ((CarpetScriptHost) cc.host).scriptServer());
         return ev == null ? -1 : ev.handler.signal(cc.source(), target, callArgs);
-    }
-
-    private void onEventAddedToHost(Event event, ScriptHost host)
-    {
-        if (event.deprecated())
-        {
-            host.issueDeprecation(event.name + " event");
-        }
-        event.handler.sortByPriority(this.scriptServer);
     }
 
     public boolean removeEventFromCommand(CommandSourceStack source, String event, String funName)

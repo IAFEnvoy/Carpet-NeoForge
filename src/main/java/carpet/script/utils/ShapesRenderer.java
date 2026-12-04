@@ -232,7 +232,7 @@ public class ShapesRenderer
         token.run();
     }
 
-    public void addShape(CompoundTag tag)
+    private void addShape(CompoundTag tag)
     {
         ShapeDispatcher.ExpiringShape shape = ShapeDispatcher.fromTag(tag, client.level);
         if (shape == null)

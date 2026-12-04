@@ -71,12 +71,6 @@ public class ClientNetworkHandler
                 }
             }
         });
-        dataHandlers.put("scShape", (p, t) -> { // deprecated // and unused // should remove for 1.17
-            if (CarpetClient.shapes != null)
-            {
-                CarpetClient.shapes.addShape((CompoundTag) t);
-            }
-        });
         dataHandlers.put("scShapes", (p, t) -> {
             if (CarpetClient.shapes != null)
             {

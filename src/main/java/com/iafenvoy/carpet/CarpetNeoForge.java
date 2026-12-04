@@ -1,6 +1,6 @@
 package com.iafenvoy.carpet;
 
-import carpet.CarpetGameTests;
+import com.iafenvoy.carpet.gametest.CarpetGameTests;
 import carpet.CarpetServer;
 import carpet.network.CarpetClientNetwork;
 import carpet.network.CarpetNetwork;

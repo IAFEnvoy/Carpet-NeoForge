@@ -4,7 +4,6 @@ import carpet.script.CarpetContext;
 import carpet.script.exception.InternalExpressionException;
 import carpet.script.exception.ThrowStatement;
 import carpet.script.exception.Throwables;
-import carpet.script.external.Vanilla;
 import carpet.script.utils.EquipmentInventory;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -291,7 +290,7 @@ public class NBTSerializableValue extends Value implements ContainerValueInterfa
                 }
                 else if (e instanceof final AbstractHorse ibi)
                 {
-                    inv = Vanilla.AbstractHorse_getInventory(ibi); // horse only
+                    inv = ibi.getInventory();
                 }
                 else if (e instanceof final LivingEntity le)
                 {
